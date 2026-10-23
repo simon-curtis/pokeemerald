@@ -691,7 +691,7 @@ let _emulatorPid: number | null = null
 export const launchEmulator = createServerFn({ method: 'POST' }).handler(
   async () => {
     const root = getProjectRoot()
-    const rom = join(root, 'pokemon-unreasonable-edition.gba')
+    const rom = join(root, 'pokeemerald.gba')
     const { spawn } = await import('node:child_process')
 
     /* kill any existing instance first */
@@ -705,10 +705,14 @@ export const launchEmulator = createServerFn({ method: 'POST' }).handler(
       detached: true,
       stdio: 'ignore',
     })
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve)
+      child.once('error', reject)
+    })
     child.unref()
     _emulatorPid = child.pid ?? null
 
-    child.on('exit', () => { _emulatorPid = null })
+    child.on('exit', () => { if (_emulatorPid === child.pid) _emulatorPid = null })
 
     return { ok: true, pid: _emulatorPid }
   },

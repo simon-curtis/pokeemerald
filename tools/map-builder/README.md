@@ -1,4 +1,45 @@
-Welcome to your new TanStack Start app!
+# Pokémon map editor
+
+Control the editor directly from an external MCP client. The embedded chat is optional.
+
+## Direct MCP connection
+
+Start the editor with `bun run dev` in this directory and open `http://localhost:3000`. The server uses a fixed port so it cannot silently connect to another editor on a different port.
+
+From the repository root, register the stdio MCP server with Codex:
+
+```bash
+codex mcp add map-builder -- bun run "$PWD/tools/map-builder/src/mcp/server.ts"
+```
+
+For other MCP clients, use `bun` as the command and `run` plus the absolute path to `src/mcp/server.ts` as arguments. No separate agent or model runs inside this server. The MCP process resolves the project from its own location, so the caller's working directory does not matter.
+
+The server exposes the existing map, tileset, event, script, and new-game tools, plus:
+
+- `get_editor_state`: connected browser IDs, current map, tools, panels, overlays, zoom, selection, script editor, build state, and recent build output.
+- `navigate_to_map`: switches the live browser to a map and waits for acknowledgement.
+- `control_editor`: controls tools, panels, selection, overlays, camera, scripts, and build/run/stop. Builds wait for completion and report failure.
+- `speak_text` / `stop_speech`: browser speech controls.
+
+Call `get_editor_state` first. With one browser connected, commands target it automatically. With multiple browsers connected, pass a `clientId` from that tool to select one; commands never guess which browser to change. IDs change when a browser reconnects. Live UI commands require an open editor and return errors on disconnect or timeout. File inspection and editing also work with the browser closed. Changes in the browser and external MCP clients are re-read on each MCP call.
+
+The current session can also use the protocol client directly while its host reloads the MCP tool catalog:
+
+```bash
+bun run mcp:call --list
+bun run mcp:call get_editor_state
+bun run mcp:call navigate_to_map '{"mapName":"LittlerootTown"}'
+bun run mcp:call control_editor '{"action":"set_zoom","zoom":3}'
+bun run mcp:call control_editor '{"action":"build_rom"}'
+```
+
+These commands run from `tools/map-builder`. Set `MAP_BUILDER_EDITOR_URL` on the MCP process to use a different editor URL. Configure your MCP client's tool timeout to at least 360 seconds for full ROM builds. The editor bridge checks project identity and rejects cross-origin browser requests.
+
+Run bridge and startup tests with:
+
+```bash
+bun test src/lib/editor-bridge-plugin.test.ts src/server/new-game-config.test.ts
+```
 
 # Getting Started
 

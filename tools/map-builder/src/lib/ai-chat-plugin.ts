@@ -1,3 +1,4 @@
+import type { EditorCommand } from './editor-protocol'
 import type { Plugin } from 'vite'
 import { spawn } from 'node:child_process'
 import { join, dirname } from 'node:path'
@@ -9,10 +10,7 @@ export type SSEEvent =
   | { type: 'text'; text: string }
   | { type: 'tool_use'; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; name: string; result: string }
-  | { type: 'navigate'; mapName: string }
-  | { type: 'editor_control'; action: string; [key: string]: unknown }
-  | { type: 'speak'; text: string; lang?: string; rate?: number; pitch?: number; voice?: string }
-  | { type: 'stop_speech' }
+  | EditorCommand
   | { type: 'error'; message: string }
   | { type: 'done'; didMutate?: boolean }
 
@@ -180,37 +178,6 @@ export function aiChatPlugin(): Plugin {
                     }
                     if (item.error) {
                       send({ type: 'error', message: item.error.message || `MCP tool ${toolName} failed` })
-                    }
-                    if (toolName === 'navigate_to_map' && !item.error && !item.result?.isError && item.status === 'completed' && typeof item.arguments?.mapName === 'string') {
-                      send({ type: 'navigate', mapName: item.arguments.mapName })
-                    }
-                    if (toolName === 'create_map' && !item.error && !item.result?.isError && item.status === 'completed' && typeof item.arguments?.mapName === 'string') {
-                      send({ type: 'navigate', mapName: item.arguments.mapName })
-                    }
-                    if (toolName === 'remove_map' && !item.error && !item.result?.isError && item.status === 'completed' && item.arguments?.mapName === mapName) {
-                      const textBlock = item.result?.content?.find((block: any) => block.type === 'text')
-                      try {
-                        const payload = JSON.parse(textBlock?.text || '{}')
-                        if (typeof payload.navigateTo === 'string') send({ type: 'navigate', mapName: payload.navigateTo })
-                      } catch { /* removal result need not include a navigation target */ }
-                    }
-                    if (toolName === 'control_editor' && !item.error && !item.result?.isError && item.status === 'completed') {
-                      const args = item.arguments || {}
-                      send({ type: 'editor_control', ...args, action: String(args.action || '') })
-                    }
-                    if (toolName === 'speak_text' && !item.error && !item.result?.isError && item.status === 'completed') {
-                      const args = item.arguments || {}
-                      send({
-                        type: 'speak',
-                        text: String(args.text || ''),
-                        lang: typeof args.lang === 'string' ? args.lang : undefined,
-                        rate: typeof args.rate === 'number' ? args.rate : undefined,
-                        pitch: typeof args.pitch === 'number' ? args.pitch : undefined,
-                        voice: typeof args.voice === 'string' ? args.voice : undefined,
-                      })
-                    }
-                    if (toolName === 'stop_speech' && !item.error && !item.result?.isError && item.status === 'completed') {
-                      send({ type: 'stop_speech' })
                     }
                     const result = item.result
                     const content = result?.content

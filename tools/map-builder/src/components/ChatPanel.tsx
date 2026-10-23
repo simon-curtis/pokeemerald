@@ -1,3 +1,4 @@
+import { applyEditorControl } from '#/lib/editor-controls'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,33 +9,22 @@ import {
   mapListOpenAtom,
   entitiesOpenAtom,
   leftPanelWidthAtom,
-  setLeftPanelWidthAtom,
   setRightPanelWidthAtom,
   selectedObjectAtom,
   activeToolAtom,
-  setActiveToolAtom,
-  setRightPanelAtom,
-  setMapListOpenAtom,
-  setEntitiesOpenAtom,
   overlaysAtom,
   scaleAtom,
   tilemapScaleAtom,
   tilemapFilterAtom,
   selectedMetatileAtom,
-  setSelectedMetatileAtom,
   selectionAtom,
   resizeModeAtom,
-  openScriptEditorAtom,
-  closeScriptEditorAtom,
   scriptEditorOpenAtom,
   scriptMapNameAtom,
   scriptLabelAtom,
   scriptNodesOpenAtom,
 } from '#/atoms/viewer'
-import type { OverlayState } from '#/lib/types'
 import { themeAtom } from '#/atoms/theme'
-import { buildAtom, runAtom, stopAtom } from '#/atoms/build'
-import { cameraCommandSignal } from '#/lib/canvas-signals'
 import {
   messagesAtom,
   isStreamingAtom,
@@ -105,97 +95,6 @@ function toolLabel(name: string): string {
   return TOOL_LABELS[clean] || clean
 }
 
-function applyEditorControl(control: Extract<SSEEvent, { type: 'editor_control' }>, activeMapName: string) {
-  switch (control.action) {
-    case 'set_tool':
-      appStore.set(setActiveToolAtom, control.tool as 'select' | 'object' | 'pan' | 'paint')
-      break
-    case 'set_panel':
-      appStore.set(setRightPanelAtom, control.panel === 'none' ? null : control.panel as 'tilemap' | 'build' | 'properties' | 'ai' | 'script-properties')
-      break
-    case 'set_left_panel':
-      if (control.panel === 'maps') appStore.set(setMapListOpenAtom, control.open === true)
-      if (control.panel === 'entities') appStore.set(setEntitiesOpenAtom, control.open === true)
-      if (control.panel === 'script-nodes') appStore.set(scriptNodesOpenAtom, control.open === true)
-      break
-    case 'set_overlay': {
-      const overlays = appStore.get(overlaysAtom)
-      appStore.set(overlaysAtom, { ...overlays, [control.overlay as keyof OverlayState]: control.visible === true })
-      break
-    }
-    case 'set_zoom':
-      appStore.set(scaleAtom, Math.max(1, Math.min(4, Number(control.zoom))))
-      break
-    case 'set_tilemap_zoom':
-      appStore.set(tilemapScaleAtom, Math.max(2, Math.min(4, Number(control.tilemapZoom))))
-      appStore.set(setRightPanelAtom, 'tilemap')
-      break
-    case 'set_panel_width':
-      if (control.side === 'left') appStore.set(setLeftPanelWidthAtom, Number(control.panelWidth))
-      if (control.side === 'right') appStore.set(setRightPanelWidthAtom, Number(control.panelWidth))
-      break
-    case 'set_tilemap_filter':
-      appStore.set(tilemapFilterAtom, control.filter as 'all' | 'primary' | 'secondary' | 'used')
-      appStore.set(setRightPanelAtom, 'tilemap')
-      break
-    case 'select_event':
-      appStore.set(selectedObjectAtom, {
-        eventArray: String(control.eventArray),
-        eventIndex: Number(control.eventIndex),
-      })
-      appStore.set(selectionAtom, null)
-      appStore.set(setRightPanelAtom, 'properties')
-      break
-    case 'select_cells':
-      appStore.set(selectedObjectAtom, null)
-      appStore.set(selectionAtom, {
-        x1: Number(control.x1), y1: Number(control.y1),
-        x2: Number(control.x2), y2: Number(control.y2),
-      })
-      break
-    case 'clear_selection':
-      appStore.set(selectionAtom, null)
-      appStore.set(selectedObjectAtom, null)
-      appStore.set(setSelectedMetatileAtom, null)
-      break
-    case 'select_metatile':
-      appStore.set(setSelectedMetatileAtom, Number(control.metatileId))
-      appStore.set(setRightPanelAtom, 'tilemap')
-      break
-    case 'set_resize_mode':
-      appStore.set(resizeModeAtom, control.enabled === true)
-      break
-    case 'set_theme':
-      appStore.set(themeAtom, control.theme as 'dark' | 'light')
-      break
-    case 'open_script_editor':
-      appStore.set(openScriptEditorAtom, activeMapName, String(control.label))
-      break
-    case 'close_script_editor':
-      appStore.set(closeScriptEditorAtom)
-      break
-    case 'center_on':
-    case 'pan_canvas':
-      cameraCommandSignal.set({
-        mapName: activeMapName,
-        mode: control.action === 'center_on' ? 'center' : 'pan',
-        x: Number(control.x),
-        y: Number(control.y),
-      })
-      break
-    case 'build_rom':
-      appStore.set(buildAtom)
-      appStore.set(setRightPanelAtom, 'build')
-      break
-    case 'run_game':
-      appStore.set(runAtom)
-      appStore.set(setRightPanelAtom, 'build')
-      break
-    case 'stop_game':
-      appStore.set(stopAtom)
-      break
-  }
-}
 
 export default function ChatPanel({ mapName }: { mapName: string }) {
   const navigate = useNavigate()
@@ -382,7 +281,7 @@ export default function ChatPanel({ mapName }: { mapName: string }) {
                 await navigate({ to: '/map/$name', params: { name: targetMap } })
                 activeMapName = targetMap
               }
-              applyEditorControl(event, activeMapName)
+              await applyEditorControl(event, activeMapName)
               break
             }
             case 'speak': {

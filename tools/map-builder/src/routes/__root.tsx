@@ -12,6 +12,8 @@ import { appStore } from '#/atoms/store'
 import { themeAtom } from '#/atoms/theme'
 import { migrateAllStorage } from '#/atoms/viewer'
 
+import { useEditorBridge } from '#/lib/useEditorBridge'
+
 import appCss from '../styles.css?url'
 
 interface MyRouterContext {
@@ -43,6 +45,7 @@ function ThemeSync() {
 }
 
 function RootComponent() {
+  useEditorBridge()
   const { queryClient } = Route.useRouteContext()
   return (
     <Provider store={appStore}>

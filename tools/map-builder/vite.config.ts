@@ -3,9 +3,11 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { mapDataHotReload } from './src/lib/hot-reload-plugin'
+import { editorBridgePlugin } from './src/lib/editor-bridge-plugin'
 import { aiChatPlugin } from './src/lib/ai-chat-plugin'
 
 export default defineConfig({
+  server: { strictPort: true },
   fmt: {
     singleQuote: true,
     semi: false,
@@ -20,5 +22,5 @@ export default defineConfig({
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
     options: { typeAware: false, typeCheck: false },
   },
-  plugins: lazyPlugins(() => [tailwindcss(), mapDataHotReload(), aiChatPlugin(), tanstackStart(), viteReact()]),
+  plugins: lazyPlugins(() => [tailwindcss(), mapDataHotReload(), editorBridgePlugin(), aiChatPlugin(), tanstackStart(), viteReact()]),
 })

@@ -17,18 +17,42 @@ import {
   clearMapDataCaches,
 } from '#/server/map-data'
 import { buildObjectData, buildMetatileInfo } from '#/server/metadata'
-import { loadTilesetData } from '#/server/tileset'
+import { loadTilesetData, clearTilesetCache } from '#/server/tileset'
 import { generateScript } from '#/lib/script-builder/codegen'
 import { NODE_SCHEMAS } from '#/lib/script-builder/node-registry'
 import { autoLayout } from '#/lib/script-builder/auto-layout'
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { getEditorState, sendEditorCommand } from './editor-client'
 import { constantFiles, listGameConstants, newGameConfigSchema, readNewGameConfig, writeNewGameConfig } from '#/server/new-game-config'
 
 const server = new McpServer({
   name: 'map-builder',
   version: '1.0.0',
+}, {
+  instructions: 'Control the Pokemon map editor directly. Use get_editor_state to inspect connected browsers and their current map, selection, zoom and build state. Use navigate_to_map/control_editor for live UI actions; these wait for browser acknowledgement. If multiple editors are open, pass clientId. File tools also work with the browser closed. Inspect map and tileset data before editing. Build/run through control_editor. Custom new-game changes require rebuilding and selecting NEW GAME.',
 })
+
+server.tool(
+  'get_editor_state',
+  'Read connected editor browsers and their current map, UI, selection, zoom, script editor, and latest build result. Use clientId to target controls if multiple browsers are connected.',
+  async () => {
+    try {
+      return { content: [{ type: 'text' as const, text: JSON.stringify(await getEditorState(), null, 2) }] }
+    } catch (error) {
+      return { content: [{ type: 'text' as const, text: String(error) }], isError: true }
+    }
+  },
+)
+
+async function navigateAfterFileChange(mapName: string, clientId?: string): Promise<string> {
+  try {
+    await sendEditorCommand({ type: 'navigate', mapName }, clientId)
+    return ` Editor opened ${mapName}.`
+  } catch (error) {
+    return ` Files saved; editor navigation was not applied: ${String(error)}`
+  }
+}
 
 server.tool(
   'get_new_game_config',
@@ -101,15 +125,19 @@ server.tool(
 server.tool(
   'navigate_to_map',
   'Navigate the map editor to a map. Use list_maps to find the exact map folder name. Call this whenever the user asks to go to, open, or switch to a location.',
-  { mapName: z.string().describe('Exact map folder name from list_maps, e.g. "LittlerootTown_BrendansHouse_1F"') },
-  async ({ mapName }) => {
+  {
+    mapName: z.string().describe('Exact map folder name from list_maps, e.g. "LittlerootTown_BrendansHouse_1F"'),
+    clientId: z.string().optional().describe('Editor connection from get_editor_state; required if multiple editors are open'),
+  },
+  async ({ mapName, clientId }) => {
     if (!getMapNames().includes(mapName)) {
       return {
         content: [{ type: 'text' as const, text: `Map not found: ${mapName}. Use list_maps to find an available map name.` }],
         isError: true,
       }
     }
-    return { content: [{ type: 'text' as const, text: `Navigating the editor to ${mapName}.` }] }
+    const result = await sendEditorCommand({ type: 'navigate', mapName }, clientId)
+    return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] }
   },
 )
 
@@ -128,8 +156,9 @@ server.tool(
     primaryTileset: z.string().default('gTileset_General').describe('Primary tileset label'),
     secondaryTileset: z.string().default('gTileset_Petalburg').describe('Secondary tileset label'),
     fillMetatileId: z.number().int().min(0).max(1023).default(0).describe('Initial metatile ID for every cell'),
+    clientId: z.string().optional().describe('Editor to open the new map in; use get_editor_state if multiple editors are connected'),
   },
-  async ({ mapName, width, height, group, templateMap, primaryTileset, secondaryTileset, fillMetatileId }) => {
+  async ({ mapName, width, height, group, templateMap, primaryTileset, secondaryTileset, fillMetatileId, clientId }) => {
     const root = getProjectRoot()
     const mapsDir = join(root, 'data', 'maps')
     const mapDir = join(mapsDir, mapName)
@@ -215,7 +244,7 @@ server.tool(
     clearMapDataCaches()
 
     return {
-      content: [{ type: 'text' as const, text: `Created ${mapName} (${width}×${height}) in ${group}. Map ID: ${mapId}; layout: ${layoutId}.` }],
+      content: [{ type: 'text' as const, text: `Created ${mapName} (${width}×${height}) in ${group}. Map ID: ${mapId}; layout: ${layoutId}.` + await navigateAfterFileChange(mapName, clientId) }],
     }
   },
 )
@@ -291,8 +320,15 @@ server.tool(
 
     clearMapDataCaches()
     const navigateTo = getMapNames()[0]
+    let editorNavigation = ''
+    try {
+      const { clients } = await getEditorState()
+      for (const client of clients) {
+        if (client.state.mapName === mapName) editorNavigation += await navigateAfterFileChange(navigateTo, client.clientId)
+      }
+    } catch { /* File editing also works with the editor closed. */ }
     return {
-      content: [{ type: 'text' as const, text: JSON.stringify({ removed: mapName, layoutRemoved: !layoutStillUsed, changedReferences, navigateTo }) }],
+      content: [{ type: 'text' as const, text: JSON.stringify({ removed: mapName, layoutRemoved: !layoutStillUsed, changedReferences, navigateTo, editorNavigation }) }],
     }
   },
 )
@@ -305,6 +341,7 @@ server.tool(
   `Control the live editor UI: tools, panels, overlays, zoom, selection, camera, scripts, resize mode, theme, and ROM build/run/stop.
 Use one action per call. Map-specific actions accept mapName and automatically open that map. center_on uses integer metatile coordinates; pan_canvas uses camera pixel offsets.`,
   {
+    clientId: z.string().optional().describe('Editor connection from get_editor_state; required if multiple editors are open'),
     action: z.enum([
       'set_tool', 'set_panel', 'set_left_panel', 'set_overlay', 'set_zoom',
       'set_tilemap_filter', 'select_event', 'select_cells', 'select_metatile',
@@ -386,7 +423,8 @@ Use one action per call. Map-specific actions accept mapName and automatically o
         }
       }
     }
-    return { content: [{ type: 'text' as const, text: `Editor action ${args.action} requested.` }] }
+    const result = await sendEditorCommand({ type: 'editor_control', ...args }, args.clientId)
+    return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] }
   },
 )
 
@@ -394,19 +432,21 @@ server.tool(
   'speak_text',
   'Speak text aloud in the editor browser using SpeechSynthesis. An optional voice name/URI can choose a browser voice.',
   {
+    clientId: z.string().optional(),
     text: z.string().min(1).max(2000),
     lang: z.string().optional().describe('BCP-47 language tag, e.g. en-GB'),
     rate: z.number().min(0.5).max(2).optional(),
     pitch: z.number().min(0).max(2).optional(),
     voice: z.string().optional().describe('Browser speech voice name or URI'),
   },
-  async () => ({ content: [{ type: 'text' as const, text: 'Speech request sent to the editor browser.' }] }),
+  async args => ({ content: [{ type: 'text' as const, text: JSON.stringify(await sendEditorCommand({ type: 'speak', ...args }, args.clientId)) }] }),
 )
 
 server.tool(
   'stop_speech',
   'Stop any speech currently playing in the editor browser.',
-  async () => ({ content: [{ type: 'text' as const, text: 'Speech stop request sent to the editor browser.' }] }),
+  { clientId: z.string().optional() },
+  async ({ clientId }) => ({ content: [{ type: 'text' as const, text: JSON.stringify(await sendEditorCommand({ type: 'stop_speech' }, clientId)) }] }),
 )
 
 /* ------------------------------------------------------------------ */
@@ -1392,3 +1432,11 @@ server.tool(
 /* ------------------------------------------------------------------ */
 const transport = new StdioServerTransport()
 await server.connect(transport)
+const onmessage = transport.onmessage
+transport.onmessage = message => {
+  if ('method' in message && message.method === 'tools/call') {
+    clearMapDataCaches()
+    clearTilesetCache()
+  }
+  onmessage?.(message)
+}

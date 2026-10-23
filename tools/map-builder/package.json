@@ -6,6 +6,8 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "mcp": "bun run src/mcp/server.ts",
+    "mcp:call": "bun run src/mcp/client.ts",
     "dev": "vp dev --port 3000",
     "build": "vp build",
     "preview": "vp preview",
