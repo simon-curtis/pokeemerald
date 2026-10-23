@@ -13,19 +13,60 @@ import {
   loadLayoutsJson,
   saveLayoutsJson,
   invalidateGridCache,
+  mapIdToName,
+  clearMapDataCaches,
 } from '#/server/map-data'
 import { buildObjectData, buildMetatileInfo } from '#/server/metadata'
 import { loadTilesetData } from '#/server/tileset'
 import { generateScript } from '#/lib/script-builder/codegen'
 import { NODE_SCHEMAS } from '#/lib/script-builder/node-registry'
 import { autoLayout } from '#/lib/script-builder/auto-layout'
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { constantFiles, listGameConstants, newGameConfigSchema, readNewGameConfig, writeNewGameConfig } from '#/server/new-game-config'
 
 const server = new McpServer({
   name: 'map-builder',
   version: '1.0.0',
 })
+
+server.tool(
+  'get_new_game_config',
+  'Inspect the new-game spawn/intro configuration and the scripts that govern the standard opening. Custom starts bypass the truck animation; map scripts still run. Existing saves are unaffected.',
+  async () => ({ content: [{ type: 'text' as const, text: JSON.stringify({
+    config: readNewGameConfig(getProjectRoot()),
+    startup: ['src/new_game.c: NewGameInitData', 'src/overworld.c: CB2_NewGame'],
+    introMaps: ['InsideOfTruck', 'LittlerootTown', 'LittlerootTown_BrendansHouse_1F', 'LittlerootTown_MaysHouse_1F'],
+    notes: 'Use get_scripts to inspect intro state checks, list_game_constants for symbols, and set_new_game_config to set spawn and initial story state. Use create_script for custom map events. Build with control_editor(build_rom), then start a NEW GAME; continuing a save keeps its old state.',
+  }, null, 2) }] }),
+)
+
+server.tool(
+  'list_game_constants',
+  'Find valid initial flags, variables, respawn locations, or object sprite symbols. Filter by a substring, e.g. LITTLEROOT or BOX. OBJ_EVENT_GFX_MOVING_BOX is existing cardboard-box artwork usable with place_event.',
+  {
+    kind: z.enum(['flags', 'variables', 'respawns', 'objectGraphics']),
+    query: z.string().default(''),
+  },
+  async ({ kind, query }) => ({ content: [{ type: 'text' as const, text: JSON.stringify({
+    source: `include/constants/${constantFiles[kind]}`,
+    constants: listGameConstants(getProjectRoot(), kind, query),
+  }, null, 2) }] }),
+)
+
+server.tool(
+  'set_new_game_config',
+  `Replace the new-game configuration. mode=default removes startup hooks and restores the original truck opening. mode=custom installs engine hooks, sets map, tile coordinates, facing and respawn and BYPASSES the truck animation. The project remains vanilla until a custom opening is explicitly requested. Initial flags/variables apply after the normal game reset, before map scripts run. Inspect get_scripts for relevant intro state first; this does not automatically skip every story event. Only persistent variables are allowed. No existing save changes. Rebuild the ROM and start a NEW GAME to test.`,
+  { config: newGameConfigSchema },
+  async ({ config }) => {
+    try {
+      const saved = writeNewGameConfig(getProjectRoot(), config)
+      return { content: [{ type: 'text' as const, text: `Saved new-game configuration:\n${JSON.stringify(saved, null, 2)}\nRebuild with control_editor(action="build_rom"), then start a NEW GAME.` }] }
+    } catch (error) {
+      return { content: [{ type: 'text' as const, text: `Configuration unchanged: ${error instanceof Error ? error.message : String(error)}` }], isError: true }
+    }
+  },
+)
 
 /* ------------------------------------------------------------------ */
 /*  list_maps                                                         */
@@ -37,6 +78,335 @@ server.tool(
     const names = getMapNames()
     return { content: [{ type: 'text' as const, text: names.join('\n') }] }
   },
+)
+
+server.tool(
+  'list_map_groups',
+  'List valid map groups and the maps currently assigned to each group. Use the group name when creating a map.',
+  async () => {
+    const groupsPath = join(getProjectRoot(), 'data', 'maps', 'map_groups.json')
+    const groupsData = JSON.parse(readFileSync(groupsPath, 'utf-8')) as Record<string, unknown>
+    const groupOrder = Array.isArray(groupsData.group_order) ? groupsData.group_order as string[] : []
+    const groups = groupOrder.map((name) => ({
+      name,
+      maps: Array.isArray(groupsData[name]) ? groupsData[name] : [],
+    }))
+    return { content: [{ type: 'text' as const, text: JSON.stringify(groups, null, 2) }] }
+  },
+)
+
+/* ------------------------------------------------------------------ */
+/*  navigate_to_map                                                   */
+/* ------------------------------------------------------------------ */
+server.tool(
+  'navigate_to_map',
+  'Navigate the map editor to a map. Use list_maps to find the exact map folder name. Call this whenever the user asks to go to, open, or switch to a location.',
+  { mapName: z.string().describe('Exact map folder name from list_maps, e.g. "LittlerootTown_BrendansHouse_1F"') },
+  async ({ mapName }) => {
+    if (!getMapNames().includes(mapName)) {
+      return {
+        content: [{ type: 'text' as const, text: `Map not found: ${mapName}. Use list_maps to find an available map name.` }],
+        isError: true,
+      }
+    }
+    return { content: [{ type: 'text' as const, text: `Navigating the editor to ${mapName}.` }] }
+  },
+)
+
+/* ------------------------------------------------------------------ */
+/*  create_map / remove_map                                           */
+/* ------------------------------------------------------------------ */
+server.tool(
+  'create_map',
+  'Create a new blank map, layout, binary tile grid, scripts files, and map-group entry. The editor opens the new map after creation.',
+  {
+    mapName: z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/).describe('Unique map folder name, e.g. "ForestClearing"'),
+    width: z.number().int().min(1).max(200).describe('Map width in metatiles'),
+    height: z.number().int().min(1).max(200).describe('Map height in metatiles'),
+    group: z.string().default('gMapGroup_SpecialArea').describe('Existing map group from data/maps/map_groups.json'),
+    templateMap: z.string().default('Route101').describe('Existing map whose music and general map properties to copy'),
+    primaryTileset: z.string().default('gTileset_General').describe('Primary tileset label'),
+    secondaryTileset: z.string().default('gTileset_Petalburg').describe('Secondary tileset label'),
+    fillMetatileId: z.number().int().min(0).max(1023).default(0).describe('Initial metatile ID for every cell'),
+  },
+  async ({ mapName, width, height, group, templateMap, primaryTileset, secondaryTileset, fillMetatileId }) => {
+    const root = getProjectRoot()
+    const mapsDir = join(root, 'data', 'maps')
+    const mapDir = join(mapsDir, mapName)
+    const groupsPath = join(mapsDir, 'map_groups.json')
+    const groupsData = JSON.parse(readFileSync(groupsPath, 'utf-8')) as Record<string, any>
+    const names = getMapNames()
+    const layoutsData = loadLayoutsJson()
+    const mapSlug = mapName.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+    const mapId = `MAP_${mapSlug}`
+    const layoutId = `LAYOUT_${mapSlug}`
+    const layoutDir = join(root, 'data', 'layouts', mapName)
+
+    if (names.includes(mapName) || existsSync(mapDir)) {
+      return { content: [{ type: 'text' as const, text: `Map already exists: ${mapName}` }], isError: true }
+    }
+    if (!names.includes(templateMap)) {
+      return { content: [{ type: 'text' as const, text: `Template map not found: ${templateMap}. Use list_maps to choose an existing map.` }], isError: true }
+    }
+    if (names.some((existingName) => loadMapJson(existingName).id === mapId)) {
+      return { content: [{ type: 'text' as const, text: `Map ID already exists: ${mapId}. Choose a distinct map name.` }], isError: true }
+    }
+    if (!groupsData.group_order?.includes(group) || !Array.isArray(groupsData[group])) {
+      return { content: [{ type: 'text' as const, text: `Unknown map group: ${group}.` }], isError: true }
+    }
+    if (groupsData[group].length >= 255) {
+      return { content: [{ type: 'text' as const, text: `Map group ${group} is full.` }], isError: true }
+    }
+    if (layoutsData.layouts.some((layout) => layout.id === layoutId) || existsSync(layoutDir)) {
+      return { content: [{ type: 'text' as const, text: `Layout already exists: ${layoutId}` }], isError: true }
+    }
+    if (!tilesetLabelToDir(primaryTileset) || !tilesetLabelToDir(secondaryTileset)) {
+      return { content: [{ type: 'text' as const, text: 'Unknown tileset label. Use list_tilesets to choose valid labels.' }], isError: true }
+    }
+    const tilesetData = loadTilesetData(primaryTileset, secondaryTileset)
+    if (fillMetatileId >= tilesetData.primaryMetatiles.length + tilesetData.secondaryMetatiles.length) {
+      return { content: [{ type: 'text' as const, text: `Metatile ${fillMetatileId} is not present in the selected tilesets.` }], isError: true }
+    }
+
+    const template = loadMapJson(templateMap)
+    const { layout: templateLayout } = findLayoutForMap(templateMap)
+    const borderPath = templateLayout.border_filepath.startsWith('/')
+      ? templateLayout.border_filepath
+      : join(root, templateLayout.border_filepath)
+    const canReuseBorder = primaryTileset === templateLayout.primary_tileset && secondaryTileset === templateLayout.secondary_tileset
+    const border = canReuseBorder && existsSync(borderPath) ? readFileSync(borderPath) : Buffer.alloc(8)
+    const blockdata = Buffer.alloc(width * height * 2)
+    for (let offset = 0; offset < blockdata.length; offset += 2) blockdata.writeUInt16LE(fillMetatileId, offset)
+
+    const layoutName = `${mapName}_Layout`
+    const newLayout = {
+      id: layoutId,
+      name: layoutName,
+      width,
+      height,
+      primary_tileset: primaryTileset,
+      secondary_tileset: secondaryTileset,
+      border_filepath: `data/layouts/${mapName}/border.bin`,
+      blockdata_filepath: `data/layouts/${mapName}/map.bin`,
+    }
+    const mapData = {
+      ...template,
+      id: mapId,
+      name: mapName,
+      layout: layoutId,
+      connections: [],
+      object_events: [],
+      warp_events: [],
+      coord_events: [],
+      bg_events: [],
+    }
+
+    mkdirSync(mapDir, { recursive: true })
+    mkdirSync(layoutDir, { recursive: true })
+    writeFileSync(join(layoutDir, 'border.bin'), border)
+    writeFileSync(join(layoutDir, 'map.bin'), blockdata)
+    writeFileSync(join(mapDir, 'map.json'), JSON.stringify(mapData, null, 2) + '\n')
+    writeFileSync(join(mapDir, 'scripts.inc'), '')
+    writeFileSync(join(mapDir, 'scripts.graph.json'), JSON.stringify({ nodes: [], edges: [] }, null, 2) + '\n')
+    layoutsData.layouts.push(newLayout)
+    saveLayoutsJson(layoutsData)
+    groupsData[group].push(mapName)
+    writeFileSync(groupsPath, JSON.stringify(groupsData, null, 2) + '\n')
+    clearMapDataCaches()
+
+    return {
+      content: [{ type: 'text' as const, text: `Created ${mapName} (${width}×${height}) in ${group}. Map ID: ${mapId}; layout: ${layoutId}.` }],
+    }
+  },
+)
+
+server.tool(
+  'remove_map',
+  'Remove a map from map_groups.json and delete its map folder. Deletes its layout files only if no other maps use that layout; removes warp and connection references from other maps.',
+  { mapName: z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/).describe('Exact map folder name to remove') },
+  async ({ mapName }) => {
+    const root = getProjectRoot()
+    const mapsDir = join(root, 'data', 'maps')
+    const groupsPath = join(mapsDir, 'map_groups.json')
+    const groupsData = JSON.parse(readFileSync(groupsPath, 'utf-8')) as Record<string, any>
+    const mapNames = getMapNames()
+    if (!mapNames.includes(mapName)) {
+      return { content: [{ type: 'text' as const, text: `Map not found: ${mapName}.` }], isError: true }
+    }
+    if (mapNames.length <= 1) {
+      return { content: [{ type: 'text' as const, text: 'Cannot remove the last map in the project.' }], isError: true }
+    }
+    const containingGroup = (groupsData.group_order as string[]).find((group) => groupsData[group].includes(mapName))
+    if (containingGroup && groupsData[containingGroup].length <= 1) {
+      return { content: [{ type: 'text' as const, text: `Cannot remove the last map in ${containingGroup}.` }], isError: true }
+    }
+    const mapData = loadMapJson(mapName)
+    const mapId = mapData.id
+    const { layout } = findLayoutForMap(mapName)
+
+    for (const group of groupsData.group_order as string[]) {
+      groupsData[group] = groupsData[group].filter((name: string) => name !== mapName)
+    }
+    if (Array.isArray(groupsData.connections_include_order)) {
+      groupsData.connections_include_order = groupsData.connections_include_order.filter((name: string) => name !== mapName)
+    }
+    writeFileSync(groupsPath, JSON.stringify(groupsData, null, 2) + '\n')
+
+    const changedReferences: string[] = []
+    for (const otherName of mapNames) {
+      if (otherName === mapName) continue
+      const other = loadMapJson(otherName)
+      let changed = false
+      const beforeConnections = other.connections.length
+      other.connections = other.connections.filter((connection: any) => connection.map !== mapId)
+      if (other.connections.length !== beforeConnections) changed = true
+      for (const warp of other.warp_events || []) {
+        if (warp.dest_map === mapId) {
+          warp.dest_map = 'MAP_NONE'
+          warp.dest_warp_id = '0'
+          changed = true
+        }
+      }
+      for (const event of other.object_events || []) {
+        if (event.target_map === mapId) {
+          event.target_map = 'MAP_NONE'
+          changed = true
+        }
+      }
+      if (changed) {
+        saveMapJson(otherName, other)
+        changedReferences.push(otherName)
+      }
+    }
+
+    rmSync(join(mapsDir, mapName), { recursive: true, force: true })
+    const layoutsData = loadLayoutsJson()
+    const layoutStillUsed = mapNames.some((otherName) => otherName !== mapName && loadMapJson(otherName).layout === layout.id)
+    if (!layoutStillUsed) {
+      layoutsData.layouts = layoutsData.layouts.filter((entry) => entry.id !== layout.id)
+      saveLayoutsJson(layoutsData)
+      const layoutDir = join(root, 'data', 'layouts', layout.name.replace(/_Layout$/, ''))
+      rmSync(layoutDir, { recursive: true, force: true })
+    }
+
+    clearMapDataCaches()
+    const navigateTo = getMapNames()[0]
+    return {
+      content: [{ type: 'text' as const, text: JSON.stringify({ removed: mapName, layoutRemoved: !layoutStillUsed, changedReferences, navigateTo }) }],
+    }
+  },
+)
+
+/* ------------------------------------------------------------------ */
+/*  control_editor                                                    */
+/* ------------------------------------------------------------------ */
+server.tool(
+  'control_editor',
+  `Control the live editor UI: tools, panels, overlays, zoom, selection, camera, scripts, resize mode, theme, and ROM build/run/stop.
+Use one action per call. Map-specific actions accept mapName and automatically open that map. center_on uses integer metatile coordinates; pan_canvas uses camera pixel offsets.`,
+  {
+    action: z.enum([
+      'set_tool', 'set_panel', 'set_left_panel', 'set_overlay', 'set_zoom',
+      'set_tilemap_filter', 'select_event', 'select_cells', 'select_metatile',
+      'set_resize_mode', 'set_theme', 'open_script_editor', 'close_script_editor',
+      'center_on', 'pan_canvas', 'set_tilemap_zoom', 'set_panel_width', 'clear_selection',
+      'build_rom', 'run_game', 'stop_game',
+    ]),
+    mapName: z.string().optional().describe('Map to open before a map-specific control action'),
+    tool: z.enum(['select', 'object', 'pan', 'paint']).optional().describe('Active map-canvas tool for set_tool'),
+    panel: z.enum(['tilemap', 'build', 'properties', 'ai', 'script-properties', 'maps', 'entities', 'script-nodes', 'none']).optional().describe('Panel for set_panel or set_left_panel; none closes the right panel'),
+    open: z.boolean().optional().describe('Whether a left panel should be open'),
+    side: z.enum(['left', 'right']).optional().describe('Panel side for set_panel_width'),
+    panelWidth: z.number().int().optional().describe('Panel width in pixels for set_panel_width (left: 140–500, right: 200–700)'),
+    overlay: z.enum(['grid', 'collision', 'ids', 'category', 'provenance', 'sprites', 'events']).optional().describe('Map overlay for set_overlay'),
+    visible: z.boolean().optional().describe('Whether the selected overlay is visible'),
+    zoom: z.number().min(1).max(4).optional().describe('Canvas zoom level for set_zoom'),
+    tilemapZoom: z.number().int().min(2).max(4).optional().describe('Tileset palette zoom for set_tilemap_zoom (2x, 3x, or 4x)'),
+    filter: z.enum(['all', 'primary', 'secondary', 'used']).optional().describe('Tileset palette filter'),
+    eventArray: z.enum(['object_events', 'warp_events', 'coord_events', 'bg_events']).optional().describe('Event array for select_event'),
+    eventIndex: z.number().int().min(0).optional().describe('Index within eventArray'),
+    x1: z.number().int().optional().describe('Selection left edge, in metatiles'),
+    y1: z.number().int().optional().describe('Selection top edge, in metatiles'),
+    x2: z.number().int().optional().describe('Selection right edge, in metatiles'),
+    y2: z.number().int().optional().describe('Selection bottom edge, in metatiles'),
+    metatileId: z.number().int().min(0).max(1023).optional().describe('Metatile to select in the tileset palette'),
+    enabled: z.boolean().optional().describe('Whether resize mode should be enabled'),
+    theme: z.enum(['dark', 'light']).optional().describe('Editor theme'),
+    label: z.string().optional().describe('Script label to open in the node editor'),
+    x: z.number().optional().describe('Tile coordinate for center_on, pixel offset for pan_canvas'),
+    y: z.number().optional().describe('Tile coordinate for center_on, pixel offset for pan_canvas'),
+  },
+  async (args) => {
+    const required: Record<string, string[]> = {
+      set_tool: ['tool'], set_panel: ['panel'], set_left_panel: ['panel', 'open'],
+      set_overlay: ['overlay', 'visible'], set_zoom: ['zoom'], set_tilemap_filter: ['filter'],
+      select_event: ['mapName', 'eventArray', 'eventIndex'], select_cells: ['mapName', 'x1', 'y1', 'x2', 'y2'],
+      select_metatile: ['mapName', 'metatileId'], set_resize_mode: ['enabled'], set_theme: ['theme'],
+      open_script_editor: ['mapName', 'label'], center_on: ['mapName', 'x', 'y'], pan_canvas: ['mapName', 'x', 'y'],
+      set_tilemap_zoom: ['tilemapZoom'], set_panel_width: ['side', 'panelWidth'],
+    }
+    const missing = (required[args.action] || []).filter((key) => (args as any)[key] === undefined)
+    if (missing.length) {
+      return { content: [{ type: 'text' as const, text: `Missing required fields for ${args.action}: ${missing.join(', ')}` }], isError: true }
+    }
+    if (args.mapName && !getMapNames().includes(args.mapName)) {
+      return { content: [{ type: 'text' as const, text: `Map not found: ${args.mapName}` }], isError: true }
+    }
+    if (args.action === 'set_panel' && (args.panel === 'maps' || args.panel === 'entities' || args.panel === 'script-nodes')) {
+      return { content: [{ type: 'text' as const, text: 'Use set_left_panel to open or close maps, entities, and script-nodes panels.' }], isError: true }
+    }
+    if (args.action === 'set_left_panel' && !['maps', 'entities', 'script-nodes'].includes(args.panel || '')) {
+      return { content: [{ type: 'text' as const, text: 'set_left_panel accepts maps, entities, or script-nodes.' }], isError: true }
+    }
+    if (args.action === 'set_panel_width') {
+      const minWidth = args.side === 'left' ? 140 : 200
+      const maxWidth = args.side === 'left' ? 500 : 700
+      if (args.panelWidth! < minWidth || args.panelWidth! > maxWidth) {
+        return { content: [{ type: 'text' as const, text: `Panel width must be between ${minWidth} and ${maxWidth} pixels for the ${args.side} side.` }], isError: true }
+      }
+    }
+    if (args.action === 'set_tilemap_zoom' && (args.tilemapZoom! < 2 || args.tilemapZoom! > 4)) {
+      return { content: [{ type: 'text' as const, text: 'Tileset palette zoom must be 2, 3, or 4.' }], isError: true }
+    }
+    if (args.mapName && ['center_on', 'select_cells', 'select_event'].includes(args.action)) {
+      const { layout, mapData } = findLayoutForMap(args.mapName)
+      if (args.action === 'center_on' && (args.x! < 0 || args.x! >= layout.width || args.y! < 0 || args.y! >= layout.height)) {
+        return { content: [{ type: 'text' as const, text: `Coordinates are outside ${args.mapName} (${layout.width}×${layout.height}).` }], isError: true }
+      }
+      if (args.action === 'center_on' && (!Number.isInteger(args.x) || !Number.isInteger(args.y))) {
+        return { content: [{ type: 'text' as const, text: 'center_on requires integer metatile coordinates.' }], isError: true }
+      }
+      if (args.action === 'select_cells' && (args.x1! < 0 || args.y1! < 0 || args.x2! >= layout.width || args.y2! >= layout.height || args.x1! > args.x2! || args.y1! > args.y2!)) {
+        return { content: [{ type: 'text' as const, text: `Selection is outside ${args.mapName} (${layout.width}×${layout.height}) or has reversed bounds.` }], isError: true }
+      }
+      if (args.action === 'select_event') {
+        const events = (mapData as any)[args.eventArray!]
+        if (!Array.isArray(events) || args.eventIndex! >= events.length) {
+          return { content: [{ type: 'text' as const, text: `${args.eventArray}[${args.eventIndex}] does not exist on ${args.mapName}.` }], isError: true }
+        }
+      }
+    }
+    return { content: [{ type: 'text' as const, text: `Editor action ${args.action} requested.` }] }
+  },
+)
+
+server.tool(
+  'speak_text',
+  'Speak text aloud in the editor browser using SpeechSynthesis. An optional voice name/URI can choose a browser voice.',
+  {
+    text: z.string().min(1).max(2000),
+    lang: z.string().optional().describe('BCP-47 language tag, e.g. en-GB'),
+    rate: z.number().min(0.5).max(2).optional(),
+    pitch: z.number().min(0).max(2).optional(),
+    voice: z.string().optional().describe('Browser speech voice name or URI'),
+  },
+  async () => ({ content: [{ type: 'text' as const, text: 'Speech request sent to the editor browser.' }] }),
+)
+
+server.tool(
+  'stop_speech',
+  'Stop any speech currently playing in the editor browser.',
+  async () => ({ content: [{ type: 'text' as const, text: 'Speech stop request sent to the editor browser.' }] }),
 )
 
 /* ------------------------------------------------------------------ */
@@ -91,6 +461,31 @@ server.tool(
     }
 
     return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] }
+  },
+)
+
+server.tool(
+  'list_events',
+  'List map events with stable array/index selectors, coordinates, kind, label, graphics, and script. Use this before selecting or editing a specific event.',
+  {
+    mapName: z.string(),
+    eventArray: z.enum(['object_events', 'warp_events', 'coord_events', 'bg_events']).optional(),
+  },
+  async ({ mapName, eventArray }) => {
+    const mapData = loadMapJson(mapName)
+    const arrays = eventArray ? [eventArray] : ['object_events', 'warp_events', 'coord_events', 'bg_events']
+    const events = arrays.flatMap((arrayName) => ((mapData as any)[arrayName] || []).map((event: any, eventIndex: number) => ({
+      eventArray: arrayName,
+      eventIndex,
+      kind: arrayName === 'object_events' ? event.trainer_type !== 'TRAINER_TYPE_NONE' ? 'trainer' : event.graphics_id === 'OBJ_EVENT_GFX_ITEM_BALL' ? 'item' : 'npc' : arrayName,
+      x: event.x,
+      y: event.y,
+      label: event.local_id || null,
+      graphics: event.graphics_id || null,
+      script: event.script || null,
+      raw: event,
+    })))
+    return { content: [{ type: 'text' as const, text: JSON.stringify({ mapName, events }, null, 2) }] }
   },
 )
 
@@ -208,6 +603,11 @@ server.tool(
   },
   async ({ mapName, properties }) => {
     const { layout } = findLayoutForMap(mapName)
+    const allowedProperties = new Set(['primary_tileset', 'secondary_tileset'])
+    const unsupported = Object.keys(properties).filter((key) => !allowedProperties.has(key))
+    if (unsupported.length) {
+      return { content: [{ type: 'text' as const, text: `Unsupported layout field(s): ${unsupported.join(', ')}. Change dimensions with resize_map.` }], isError: true }
+    }
     const layoutsData = loadLayoutsJson()
     const entry = layoutsData.layouts.find((l) => l.id === layout.id)
     if (!entry) {
@@ -256,6 +656,13 @@ server.tool(
   },
   async ({ mapName, properties }) => {
     const mapData = loadMapJson(mapName)
+    const protectedProperties = new Set([
+      'id', 'name', 'layout', 'object_events', 'warp_events', 'coord_events', 'bg_events', 'connections',
+    ])
+    const unsupported = Object.keys(properties).filter((key) => protectedProperties.has(key))
+    if (unsupported.length) {
+      return { content: [{ type: 'text' as const, text: `Cannot edit structural map field(s): ${unsupported.join(', ')}. Use the event, connection, or layout tools for those changes.` }], isError: true }
+    }
 
     const before: Record<string, unknown> = {}
     for (const k of Object.keys(properties)) {
@@ -282,16 +689,18 @@ server.tool(
 /* ------------------------------------------------------------------ */
 server.tool(
   'paint_metatiles',
-  `Paint metatiles on the map grid. Each tile specifies x, y, and metatileId.
+  `Paint metatiles on the map grid. Each tile specifies x, y, and metatileId; collision (0–3) and elevation (0–15) are optional.
 Use get_tileset_info to see available metatile IDs and their categories.
-Preserves existing collision and elevation values — only the metatile ID is changed.
+Preserves collision and elevation values unless those fields are supplied. Coordinates must be inside the map and IDs must exist in its selected tilesets.
 For bulk fills, provide all tiles in a single call.`,
   {
     mapName: z.string().describe('Map folder name'),
     tiles: z.array(z.object({
-      x: z.number().int().describe('X coordinate (0-based)'),
-      y: z.number().int().describe('Y coordinate (0-based)'),
-      metatileId: z.number().int().describe('Metatile ID to paint'),
+      x: z.number().int().min(0).describe('X coordinate (0-based)'),
+      y: z.number().int().min(0).describe('Y coordinate (0-based)'),
+      metatileId: z.number().int().min(0).max(1023).describe('Metatile ID to paint'),
+      collision: z.number().int().min(0).max(3).optional().describe('Optional collision value'),
+      elevation: z.number().int().min(0).max(15).optional().describe('Optional elevation value'),
     })).min(1).describe('Array of tiles to paint'),
   },
   async ({ mapName, tiles }) => {
@@ -304,18 +713,25 @@ For bulk fills, provide all tiles in a single call.`,
       ? layout.blockdata_filepath
       : join(root, layout.blockdata_filepath)
     const buf = readFileSync(binPath)
+    const tilesetData = loadTilesetData(layout.primary_tileset, layout.secondary_tileset)
+    const metatileCount = tilesetData.primaryMetatiles.length + tilesetData.secondaryMetatiles.length
 
-    let painted = 0
-    let skipped = 0
+    for (const tile of tiles) {
+      if (tile.x >= w || tile.y >= h) {
+        return { content: [{ type: 'text' as const, text: `(${tile.x},${tile.y}) is outside ${mapName} (${w}×${h}); no tiles were changed.` }], isError: true }
+      }
+      if (tile.metatileId >= metatileCount) {
+        return { content: [{ type: 'text' as const, text: `Metatile ${tile.metatileId} is not present in ${layout.primary_tileset} + ${layout.secondary_tileset}; no tiles were changed.` }], isError: true }
+      }
+    }
+
     for (const t of tiles) {
-      if (t.x < 0 || t.x >= w || t.y < 0 || t.y >= h) { skipped++; continue }
       const offset = (t.y * w + t.x) * 2
       const existing = buf.readUInt16LE(offset)
-      const collision = (existing >> 10) & 0x3
-      const elevation = (existing >> 12) & 0xf
+      const collision = t.collision ?? ((existing >> 10) & 0x3)
+      const elevation = t.elevation ?? ((existing >> 12) & 0xf)
       const word = (t.metatileId & 0x3ff) | (collision << 10) | (elevation << 12)
       buf.writeUInt16LE(word, offset)
-      painted++
     }
 
     writeFileSync(binPath, buf)
@@ -324,7 +740,101 @@ For bulk fills, provide all tiles in a single call.`,
     return {
       content: [{
         type: 'text' as const,
-        text: `Painted ${painted} metatile(s) on ${mapName}${skipped ? ` (${skipped} out-of-bounds skipped)` : ''}.`,
+        text: `Painted ${tiles.length} metatile(s) on ${mapName}.`,
+      }],
+    }
+  },
+)
+
+/* ------------------------------------------------------------------ */
+/*  resize_map                                                        */
+/* ------------------------------------------------------------------ */
+server.tool(
+  'resize_map',
+  'Resize or crop a map grid, preserving tiles, collision, elevation, events, and connected-map offsets where possible.',
+  {
+    mapName: z.string(),
+    newWidth: z.number().int().min(1).max(200),
+    newHeight: z.number().int().min(1).max(200),
+    anchor: z.enum(['top-left', 'top', 'top-right', 'left', 'center', 'right', 'bottom-left', 'bottom', 'bottom-right']).default('center'),
+    fillMetatileId: z.number().int().min(0).max(1023).default(0),
+  },
+  async ({ mapName, newWidth, newHeight, anchor, fillMetatileId }) => {
+    const { layout, mapData } = findLayoutForMap(mapName)
+    const oldWidth = layout.width
+    const oldHeight = layout.height
+    const deltaWidth = newWidth - oldWidth
+    const deltaHeight = newHeight - oldHeight
+    const dx = anchor.includes('right') ? deltaWidth : anchor.includes('left') ? 0 : Math.floor(deltaWidth / 2)
+    const dy = anchor.includes('bottom') ? deltaHeight : anchor.includes('top') ? 0 : Math.floor(deltaHeight / 2)
+    const grid = parseMapBin(layout.blockdata_filepath, oldWidth, oldHeight)
+    const buffer = Buffer.alloc(newWidth * newHeight * 2)
+
+    for (let y = 0; y < newHeight; y++) {
+      for (let x = 0; x < newWidth; x++) {
+        const oldX = x - dx
+        const oldY = y - dy
+        let word = fillMetatileId
+        if (oldX >= 0 && oldX < oldWidth && oldY >= 0 && oldY < oldHeight) {
+          const [metatileId, collision, elevation] = grid[oldY][oldX]
+          word = (metatileId & 0x3ff) | ((collision & 0x3) << 10) | ((elevation & 0xf) << 12)
+        }
+        buffer.writeUInt16LE(word, (y * newWidth + x) * 2)
+      }
+    }
+
+    const root = getProjectRoot()
+    const binPath = layout.blockdata_filepath.startsWith('/') ? layout.blockdata_filepath : join(root, layout.blockdata_filepath)
+    writeFileSync(binPath, buffer)
+    invalidateGridCache(layout.blockdata_filepath)
+
+    const layoutsData = loadLayoutsJson()
+    const layoutEntry = layoutsData.layouts.find((entry) => entry.id === layout.id)
+    if (layoutEntry) {
+      layoutEntry.width = newWidth
+      layoutEntry.height = newHeight
+      saveLayoutsJson(layoutsData)
+    }
+
+    const clipped: string[] = []
+    for (const arrayName of ['object_events', 'warp_events', 'coord_events', 'bg_events']) {
+      const events = (mapData as any)[arrayName]
+      if (!Array.isArray(events)) continue
+      for (let index = 0; index < events.length; index++) {
+        const event = events[index]
+        event.x += dx
+        event.y += dy
+        if (event.x < 0 || event.x >= newWidth || event.y < 0 || event.y >= newHeight) {
+          clipped.push(`${arrayName}[${index}] now at (${event.x},${event.y})`)
+        }
+      }
+    }
+
+    const reverseDirection: Record<string, string> = { up: 'down', down: 'up', left: 'right', right: 'left' }
+    const neighbors: string[] = []
+    for (const connection of mapData.connections || []) {
+      if (connection.direction === 'up' || connection.direction === 'down') connection.offset += dx
+      else connection.offset += dy
+      const neighborName = mapIdToName(connection.map)
+      if (!neighborName) continue
+      neighbors.push(neighborName)
+      try {
+        const neighbor = loadMapJson(neighborName)
+        for (const reciprocal of neighbor.connections || []) {
+          if (reciprocal.direction === reverseDirection[connection.direction] && reciprocal.map === mapData.id) {
+            reciprocal.offset -= connection.direction === 'up' || connection.direction === 'down' ? dx : dy
+          }
+        }
+        saveMapJson(neighborName, neighbor)
+      } catch { /* leave missing neighbor maps untouched */ }
+    }
+    saveMapJson(mapName, mapData)
+    clearMapDataCaches()
+
+    return {
+      content: [{
+        type: 'text' as const,
+        text: `Resized ${mapName} from ${oldWidth}×${oldHeight} to ${newWidth}×${newHeight} using ${anchor} anchor.${clipped.length ? ` Clipped events: ${clipped.join('; ')}.` : ''}${neighbors.length ? ` Updated connections: ${[...new Set(neighbors)].join(', ')}.` : ''}`,
       }],
     }
   },
@@ -344,7 +854,10 @@ server.tool(
     properties: z.record(z.unknown()).optional().describe('Optional properties to set on the new event'),
   },
   async ({ mapName, kind, x, y, properties }) => {
-    const mapData = loadMapJson(mapName)
+    const { layout, mapData } = findLayoutForMap(mapName)
+    if (x < 0 || x >= layout.width || y < 0 || y >= layout.height) {
+      return { content: [{ type: 'text' as const, text: `(${x},${y}) is outside ${mapName} (${layout.width}×${layout.height}).` }], isError: true }
+    }
 
     const KIND_TO_ARRAY: Record<string, string> = {
       npc: 'object_events', trainer: 'object_events', item: 'object_events',
@@ -380,6 +893,13 @@ server.tool(
     }
 
     if (properties) Object.assign(newObj, properties)
+    if (
+      typeof newObj.x !== 'number' || typeof newObj.y !== 'number' ||
+      !Number.isInteger(newObj.x) || !Number.isInteger(newObj.y) ||
+      newObj.x < 0 || newObj.x >= layout.width || newObj.y < 0 || newObj.y >= layout.height
+    ) {
+      return { content: [{ type: 'text' as const, text: `Event coordinates must remain inside ${mapName} (${layout.width}×${layout.height}); no event was added.` }], isError: true }
+    }
 
     arr.push(newObj)
     ;(mapData as any)[eventArray] = arr
@@ -408,10 +928,18 @@ server.tool(
     properties: z.record(z.unknown()).describe('Properties to set (merged with existing)'),
   },
   async ({ mapName, eventArray, eventIndex, properties }) => {
-    const mapData = loadMapJson(mapName)
+    const { layout, mapData } = findLayoutForMap(mapName)
     const arr: any[] = (mapData as any)[eventArray]
     if (!arr || eventIndex < 0 || eventIndex >= arr.length) {
       return { content: [{ type: 'text' as const, text: `Error: ${eventArray}[${eventIndex}] does not exist.` }], isError: true }
+    }
+
+    if ('x' in properties || 'y' in properties) {
+      const nextX = 'x' in properties ? properties.x : arr[eventIndex].x
+      const nextY = 'y' in properties ? properties.y : arr[eventIndex].y
+      if (typeof nextX !== 'number' || typeof nextY !== 'number' || !Number.isInteger(nextX) || !Number.isInteger(nextY) || nextX < 0 || nextX >= layout.width || nextY < 0 || nextY >= layout.height) {
+        return { content: [{ type: 'text' as const, text: `Event coordinates must be integer metatile coordinates inside ${mapName} (${layout.width}×${layout.height}).` }], isError: true }
+      }
     }
 
     const before = { ...arr[eventIndex] }
@@ -428,6 +956,33 @@ server.tool(
         text: `Updated ${eventArray}[${eventIndex}]:\n${changes}`,
       }],
     }
+  },
+)
+
+server.tool(
+  'move_event',
+  'Move an existing event to new metatile coordinates without changing its other properties.',
+  {
+    mapName: z.string(),
+    eventArray: z.enum(['object_events', 'warp_events', 'coord_events', 'bg_events']),
+    eventIndex: z.number().int().min(0),
+    x: z.number().int().min(0),
+    y: z.number().int().min(0),
+  },
+  async ({ mapName, eventArray, eventIndex, x, y }) => {
+    const { layout, mapData } = findLayoutForMap(mapName)
+    const events = (mapData as any)[eventArray]
+    if (!Array.isArray(events) || !events[eventIndex]) {
+      return { content: [{ type: 'text' as const, text: `${eventArray}[${eventIndex}] does not exist on ${mapName}.` }], isError: true }
+    }
+    if (x >= layout.width || y >= layout.height) {
+      return { content: [{ type: 'text' as const, text: `(${x},${y}) is outside ${mapName} (${layout.width}×${layout.height}).` }], isError: true }
+    }
+    const previous = { x: events[eventIndex].x, y: events[eventIndex].y }
+    events[eventIndex].x = x
+    events[eventIndex].y = y
+    saveMapJson(mapName, mapData)
+    return { content: [{ type: 'text' as const, text: `Moved ${eventArray}[${eventIndex}] from (${previous.x},${previous.y}) to (${x},${y}) on ${mapName}.` }] }
   },
 )
 
@@ -469,6 +1024,9 @@ server.tool(
   'Read the current script file for a map, returning labels and assembly code',
   { mapName: z.string().describe('Map folder name') },
   async ({ mapName }) => {
+    if (!getMapNames().includes(mapName)) {
+      return { content: [{ type: 'text' as const, text: `Map not found: ${mapName}. Use list_maps to choose a map.` }], isError: true }
+    }
     const root = getProjectRoot()
     const incPath = join(root, 'data', 'maps', mapName, 'scripts.inc')
     try {
@@ -534,6 +1092,9 @@ For branching, provide explicit edges with sourceHandle (e.g. "flow_true", "flow
     }).optional().describe('Auto-wire: set this event\'s script field to the new label'),
   },
   async ({ mapName, label, nodes: inputNodes, edges: inputEdges, attachTo }) => {
+    if (!getMapNames().includes(mapName)) {
+      return { content: [{ type: 'text' as const, text: `Map not found: ${mapName}. Use list_maps to choose a map.` }], isError: true }
+    }
     const root = getProjectRoot()
     const mapDir = join(root, 'data', 'maps', mapName)
     const incPath = join(mapDir, 'scripts.inc')
@@ -697,6 +1258,9 @@ server.tool(
     label: z.string().describe('Script label to delete'),
   },
   async ({ mapName, label }) => {
+    if (!getMapNames().includes(mapName)) {
+      return { content: [{ type: 'text' as const, text: `Map not found: ${mapName}. Use list_maps to choose a map.` }], isError: true }
+    }
     const root = getProjectRoot()
     const incPath = join(root, 'data', 'maps', mapName, 'scripts.inc')
 
@@ -770,13 +1334,18 @@ server.tool(
     const root = getProjectRoot()
     const storyDir = join(root, 'story')
 
+    if (!existsSync(storyDir)) {
+      return { content: [{ type: 'text' as const, text: 'No story documents are available in this project.' }] }
+    }
+
     const topLevel = readdirSync(storyDir)
       .filter((f) => f.endsWith('.md'))
       .map((f) => f.replace('.md', ''))
 
-    const mapDocs = readdirSync(join(storyDir, 'maps'))
+    const mapsDir = join(storyDir, 'maps')
+    const mapDocs = existsSync(mapsDir) ? readdirSync(mapsDir)
       .filter((f) => f.endsWith('.md'))
-      .map((f) => `maps/${f.replace('.md', '')}`)
+      .map((f) => `maps/${f.replace('.md', '')}`) : []
 
     const docs = [...topLevel, ...mapDocs]
     return { content: [{ type: 'text' as const, text: docs.join('\n') }] }
@@ -789,10 +1358,26 @@ server.tool(
 server.tool(
   'get_story_doc',
   'Read a story document by name. Use list_story_docs first to see available docs. Returns the full markdown content.',
-  { name: z.string().describe('Document name from list_story_docs, e.g. "STORY" or "maps/01_nulltown"') },
+  { name: z.string().describe('Document name from list_story_docs, e.g. "STORY" or "maps/01_littleroot"') },
   async ({ name }) => {
     const root = getProjectRoot()
-    const filePath = join(root, 'story', `${name}.md`)
+    const storyDir = join(root, 'story')
+    const allowed = new Set<string>()
+    if (existsSync(storyDir)) {
+      for (const file of readdirSync(storyDir)) {
+        if (file.endsWith('.md')) allowed.add(file.slice(0, -3))
+      }
+      const mapsDir = join(storyDir, 'maps')
+      if (existsSync(mapsDir)) {
+        for (const file of readdirSync(mapsDir)) {
+          if (file.endsWith('.md')) allowed.add(`maps/${file.slice(0, -3)}`)
+        }
+      }
+    }
+    if (!allowed.has(name)) {
+      return { content: [{ type: 'text' as const, text: `Error: Story doc "${name}" not found. Use list_story_docs to see available names.` }], isError: true }
+    }
+    const filePath = join(storyDir, `${name}.md`)
     try {
       const content = readFileSync(filePath, 'utf-8')
       return { content: [{ type: 'text' as const, text: content }] }

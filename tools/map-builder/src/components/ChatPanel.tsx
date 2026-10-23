@@ -1,7 +1,40 @@
 import { useMemo, useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtomValue, useSetAtom } from 'jotai/react'
-import { rightPanelAtom, rightPanelWidthAtom, setRightPanelWidthAtom, selectedObjectAtom } from '#/atoms/viewer'
+import {
+  rightPanelAtom,
+  rightPanelWidthAtom,
+  mapListOpenAtom,
+  entitiesOpenAtom,
+  leftPanelWidthAtom,
+  setLeftPanelWidthAtom,
+  setRightPanelWidthAtom,
+  selectedObjectAtom,
+  activeToolAtom,
+  setActiveToolAtom,
+  setRightPanelAtom,
+  setMapListOpenAtom,
+  setEntitiesOpenAtom,
+  overlaysAtom,
+  scaleAtom,
+  tilemapScaleAtom,
+  tilemapFilterAtom,
+  selectedMetatileAtom,
+  setSelectedMetatileAtom,
+  selectionAtom,
+  resizeModeAtom,
+  openScriptEditorAtom,
+  closeScriptEditorAtom,
+  scriptEditorOpenAtom,
+  scriptMapNameAtom,
+  scriptLabelAtom,
+  scriptNodesOpenAtom,
+} from '#/atoms/viewer'
+import type { OverlayState } from '#/lib/types'
+import { themeAtom } from '#/atoms/theme'
+import { buildAtom, runAtom, stopAtom } from '#/atoms/build'
+import { cameraCommandSignal } from '#/lib/canvas-signals'
 import {
   messagesAtom,
   isStreamingAtom,
@@ -35,10 +68,12 @@ import Markdown from 'react-markdown'
 
 const TOOL_LABELS: Record<string, string> = {
   get_map_info: 'Inspecting map',
+  list_events: 'Listing map events',
   list_maps: 'Listing maps',
-  list_events: 'Listing events',
+  list_map_groups: 'Listing map groups',
   place_event: 'Placing event',
   edit_event: 'Editing event',
+  move_event: 'Moving event',
   delete_event: 'Deleting event',
   get_scripts: 'Reading scripts',
   create_script: 'Building script',
@@ -50,6 +85,13 @@ const TOOL_LABELS: Record<string, string> = {
   get_tileset_info: 'Inspecting tileset',
   list_story_docs: 'Listing story docs',
   get_story_doc: 'Reading story doc',
+  navigate_to_map: 'Opening map',
+  control_editor: 'Controlling editor',
+  create_map: 'Creating map',
+  remove_map: 'Removing map',
+  resize_map: 'Resizing map',
+  speak_text: 'Speaking',
+  stop_speech: 'Stopping speech',
 }
 
 /** Strip MCP server prefix from tool names, e.g. mcp__map-builder__get_map_info → get_map_info */
@@ -63,7 +105,100 @@ function toolLabel(name: string): string {
   return TOOL_LABELS[clean] || clean
 }
 
+function applyEditorControl(control: Extract<SSEEvent, { type: 'editor_control' }>, activeMapName: string) {
+  switch (control.action) {
+    case 'set_tool':
+      appStore.set(setActiveToolAtom, control.tool as 'select' | 'object' | 'pan' | 'paint')
+      break
+    case 'set_panel':
+      appStore.set(setRightPanelAtom, control.panel === 'none' ? null : control.panel as 'tilemap' | 'build' | 'properties' | 'ai' | 'script-properties')
+      break
+    case 'set_left_panel':
+      if (control.panel === 'maps') appStore.set(setMapListOpenAtom, control.open === true)
+      if (control.panel === 'entities') appStore.set(setEntitiesOpenAtom, control.open === true)
+      if (control.panel === 'script-nodes') appStore.set(scriptNodesOpenAtom, control.open === true)
+      break
+    case 'set_overlay': {
+      const overlays = appStore.get(overlaysAtom)
+      appStore.set(overlaysAtom, { ...overlays, [control.overlay as keyof OverlayState]: control.visible === true })
+      break
+    }
+    case 'set_zoom':
+      appStore.set(scaleAtom, Math.max(1, Math.min(4, Number(control.zoom))))
+      break
+    case 'set_tilemap_zoom':
+      appStore.set(tilemapScaleAtom, Math.max(2, Math.min(4, Number(control.tilemapZoom))))
+      appStore.set(setRightPanelAtom, 'tilemap')
+      break
+    case 'set_panel_width':
+      if (control.side === 'left') appStore.set(setLeftPanelWidthAtom, Number(control.panelWidth))
+      if (control.side === 'right') appStore.set(setRightPanelWidthAtom, Number(control.panelWidth))
+      break
+    case 'set_tilemap_filter':
+      appStore.set(tilemapFilterAtom, control.filter as 'all' | 'primary' | 'secondary' | 'used')
+      appStore.set(setRightPanelAtom, 'tilemap')
+      break
+    case 'select_event':
+      appStore.set(selectedObjectAtom, {
+        eventArray: String(control.eventArray),
+        eventIndex: Number(control.eventIndex),
+      })
+      appStore.set(selectionAtom, null)
+      appStore.set(setRightPanelAtom, 'properties')
+      break
+    case 'select_cells':
+      appStore.set(selectedObjectAtom, null)
+      appStore.set(selectionAtom, {
+        x1: Number(control.x1), y1: Number(control.y1),
+        x2: Number(control.x2), y2: Number(control.y2),
+      })
+      break
+    case 'clear_selection':
+      appStore.set(selectionAtom, null)
+      appStore.set(selectedObjectAtom, null)
+      appStore.set(setSelectedMetatileAtom, null)
+      break
+    case 'select_metatile':
+      appStore.set(setSelectedMetatileAtom, Number(control.metatileId))
+      appStore.set(setRightPanelAtom, 'tilemap')
+      break
+    case 'set_resize_mode':
+      appStore.set(resizeModeAtom, control.enabled === true)
+      break
+    case 'set_theme':
+      appStore.set(themeAtom, control.theme as 'dark' | 'light')
+      break
+    case 'open_script_editor':
+      appStore.set(openScriptEditorAtom, activeMapName, String(control.label))
+      break
+    case 'close_script_editor':
+      appStore.set(closeScriptEditorAtom)
+      break
+    case 'center_on':
+    case 'pan_canvas':
+      cameraCommandSignal.set({
+        mapName: activeMapName,
+        mode: control.action === 'center_on' ? 'center' : 'pan',
+        x: Number(control.x),
+        y: Number(control.y),
+      })
+      break
+    case 'build_rom':
+      appStore.set(buildAtom)
+      appStore.set(setRightPanelAtom, 'build')
+      break
+    case 'run_game':
+      appStore.set(runAtom)
+      appStore.set(setRightPanelAtom, 'build')
+      break
+    case 'stop_game':
+      appStore.set(stopAtom)
+      break
+  }
+}
+
 export default function ChatPanel({ mapName }: { mapName: string }) {
+  const navigate = useNavigate()
   const rightPanel = useAtomValue(rightPanelAtom)
   const rightPanelWidth = useAtomValue(rightPanelWidthAtom)
   const setRightPanelWidth = useSetAtom(setRightPanelWidthAtom)
@@ -151,11 +286,51 @@ export default function ChatPanel({ mapName }: { mapName: string }) {
       .filter((m) => m.content)
       .map((m) => ({ role: m.role, content: m.content }))
 
+    const editorState = {
+      mapName,
+      activeTool: appStore.get(activeToolAtom),
+      rightPanel: appStore.get(rightPanelAtom),
+      panelWidths: {
+        left: appStore.get(leftPanelWidthAtom),
+        right: appStore.get(rightPanelWidthAtom),
+      },
+      leftPanels: {
+        maps: appStore.get(mapListOpenAtom),
+        entities: appStore.get(entitiesOpenAtom),
+        scriptNodes: appStore.get(scriptNodesOpenAtom),
+      },
+      overlays: appStore.get(overlaysAtom),
+      mapZoom: appStore.get(scaleAtom),
+      tilemapZoom: appStore.get(tilemapScaleAtom),
+      tilemapFilter: appStore.get(tilemapFilterAtom),
+      selectedMetatile: appStore.get(selectedMetatileAtom),
+      selectedObject: appStore.get(selectedObjectAtom),
+      selection: appStore.get(selectionAtom),
+      resizeMode: appStore.get(resizeModeAtom),
+      theme: appStore.get(themeAtom),
+      speech: typeof window !== 'undefined' && 'speechSynthesis' in window
+        ? {
+            available: true,
+            voices: window.speechSynthesis.getVoices().map((voice) => ({
+              name: voice.name,
+              voiceURI: voice.voiceURI,
+              lang: voice.lang,
+              default: voice.default,
+            })),
+          }
+        : { available: false, voices: [] },
+      scriptEditor: {
+        open: appStore.get(scriptEditorOpenAtom),
+        mapName: appStore.get(scriptMapNameAtom),
+        label: appStore.get(scriptLabelAtom),
+      },
+    }
+
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mapName, history, userMessage: fullMessage }),
+        body: JSON.stringify({ mapName, history, userMessage: fullMessage, editorState }),
       })
 
       if (!response.ok) {
@@ -169,6 +344,7 @@ export default function ChatPanel({ mapName }: { mapName: string }) {
       const decoder = new TextDecoder()
       let sseBuffer = ''
       let didMutate = false
+      let activeMapName = mapName
 
       while (true) {
         const { done, value } = await reader.read()
@@ -196,6 +372,39 @@ export default function ChatPanel({ mapName }: { mapName: string }) {
               setToolResult(cleanToolName(event.name), event.result)
               scrollToBottom()
               break
+            case 'navigate':
+              await navigate({ to: '/map/$name', params: { name: event.mapName } })
+              activeMapName = event.mapName
+              break
+            case 'editor_control': {
+              const targetMap = typeof event.mapName === 'string' ? event.mapName : activeMapName
+              if (targetMap !== activeMapName) {
+                await navigate({ to: '/map/$name', params: { name: targetMap } })
+                activeMapName = targetMap
+              }
+              applyEditorControl(event, activeMapName)
+              break
+            }
+            case 'speak': {
+              if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+                setError('Browser speech synthesis is unavailable')
+                break
+              }
+              window.speechSynthesis.cancel()
+              const utterance = new SpeechSynthesisUtterance(event.text)
+              if (event.lang) utterance.lang = event.lang
+              if (event.rate !== undefined) utterance.rate = event.rate
+              if (event.pitch !== undefined) utterance.pitch = event.pitch
+              if (event.voice) {
+                const voice = window.speechSynthesis.getVoices().find((candidate) => candidate.name === event.voice || candidate.voiceURI === event.voice)
+                if (voice) utterance.voice = voice
+              }
+              window.speechSynthesis.speak(utterance)
+              break
+            }
+            case 'stop_speech':
+              if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+              break
             case 'error':
               setError(event.message)
               break
@@ -210,9 +419,10 @@ export default function ChatPanel({ mapName }: { mapName: string }) {
       scrollToBottom()
 
       if (didMutate) {
-        queryClient.invalidateQueries({ queryKey: ['metadata', mapName] })
-        queryClient.invalidateQueries({ queryKey: ['mapPng', mapName] })
-        queryClient.invalidateQueries({ queryKey: ['foregroundPng', mapName] })
+        queryClient.invalidateQueries({ queryKey: ['maps'] })
+        queryClient.invalidateQueries({ queryKey: ['metadata'] })
+        queryClient.invalidateQueries({ queryKey: ['mapPng'] })
+        queryClient.invalidateQueries({ queryKey: ['foregroundPng'] })
       }
     } catch (e: any) {
       setError(e.message || 'Network error')

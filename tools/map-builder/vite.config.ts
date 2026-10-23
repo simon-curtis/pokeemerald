@@ -1,5 +1,4 @@
-import { defineConfig } from 'vite'
-import tsconfigPaths from 'vite-tsconfig-paths'
+import { defineConfig, lazyPlugins } from 'vite-plus'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -7,12 +6,19 @@ import { mapDataHotReload } from './src/lib/hot-reload-plugin'
 import { aiChatPlugin } from './src/lib/ai-chat-plugin'
 
 export default defineConfig({
-  plugins: [
-    tsconfigPaths({ projects: ['./tsconfig.json'] }),
-    tailwindcss(),
-    mapDataHotReload(),
-    aiChatPlugin(),
-    tanstackStart(),
-    viteReact(),
-  ],
+  fmt: {
+    singleQuote: true,
+    semi: false,
+    arrowParens: 'avoid',
+    printWidth: 120,
+    trailingComma: 'es5',
+  },
+  check: { fmt: false },
+  resolve: { tsconfigPaths: true },
+  lint: {
+    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+    rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+    options: { typeAware: false, typeCheck: false },
+  },
+  plugins: lazyPlugins(() => [tailwindcss(), mapDataHotReload(), aiChatPlugin(), tanstackStart(), viteReact()]),
 })

@@ -8,7 +8,7 @@ and tileset attributes, then overlays object/event positions from map.json.
 Usage:
     python3 tools/map-builder/scripts/layout_viewer.py <MapName>
     python3 tools/map-builder/scripts/layout_viewer.py Route101
-    python3 tools/map-builder/scripts/layout_viewer.py Nulltown --legend
+    python3 tools/map-builder/scripts/layout_viewer.py LittlerootTown --legend
     python3 tools/map-builder/scripts/layout_viewer.py Route101 --no-objects
     python3 tools/map-builder/scripts/layout_viewer.py Route101 --metatiles
 """
@@ -166,7 +166,7 @@ def render_grid(tile_grid, primary_attrs, secondary_attrs, overlay, width, heigh
 
 def main():
     parser = argparse.ArgumentParser(description="ASCII layout viewer for pokeemerald maps")
-    parser.add_argument("map_name", help="Map directory name (e.g. Route101, Nulltown)")
+    parser.add_argument("map_name", help="Map directory name (e.g. Route101, LittlerootTown)")
     parser.add_argument("--no-objects", action="store_true", help="Hide object/event overlay")
     parser.add_argument("--legend", action="store_true", help="Show object legend below the map")
     parser.add_argument("--metatiles", action="store_true", help="Show raw metatile IDs")

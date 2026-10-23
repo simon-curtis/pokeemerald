@@ -11,7 +11,9 @@ function createSignal<T>(initial: T) {
     },
     subscribe: (l: () => void) => {
       listeners.add(l)
-      return () => listeners.delete(l)
+      return () => {
+        listeners.delete(l)
+      }
     },
   }
 }
@@ -21,6 +23,16 @@ export const hoverCellSignal = createSignal<number | null>(null)
 
 /** Camera position — written by MapCanvas on pan/zoom, read by ResizeCropOverlay */
 export const cameraSignal = createSignal({ x: 0, y: 0 })
+
+export interface CameraCommand {
+  mapName: string
+  mode: 'center' | 'pan'
+  x: number
+  y: number
+}
+
+/** One-shot camera commands sent by MCP editor controls. */
+export const cameraCommandSignal = createSignal<CameraCommand | null>(null)
 
 /** React hook to subscribe to a signal */
 export function useSignal<T>(signal: { subscribe: (l: () => void) => () => void; get: () => T }): T {

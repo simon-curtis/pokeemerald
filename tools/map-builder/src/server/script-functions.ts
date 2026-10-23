@@ -6,7 +6,9 @@ import { parseIncToGraph } from '#/lib/script-builder/inc-parser'
 
 /* ── Read the graph JSON sidecar ── */
 
-export const getScriptGraph = createServerFn({ method: 'GET' }).handler(
+export const getScriptGraph = createServerFn({ method: 'GET' })
+  .inputValidator((data: { mapName: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string } }) => {
     const root = getProjectRoot()
     const graphPath = join(root, 'data', 'maps', ctx.data.mapName, 'scripts.graph.json')
@@ -21,7 +23,9 @@ export const getScriptGraph = createServerFn({ method: 'GET' }).handler(
 
 /* ── Save the graph JSON sidecar ── */
 
-export const saveScriptGraph = createServerFn({ method: 'POST' }).handler(
+export const saveScriptGraph = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; nodes: any[]; edges: any[] }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; nodes: any[]; edges: any[] } }) => {
     const root = getProjectRoot()
     const dir = join(root, 'data', 'maps', ctx.data.mapName)
@@ -34,7 +38,9 @@ export const saveScriptGraph = createServerFn({ method: 'POST' }).handler(
 
 /* ── Save generated .inc file ── */
 
-export const saveScriptFile = createServerFn({ method: 'POST' }).handler(
+export const saveScriptFile = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; code: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; code: string } }) => {
     const root = getProjectRoot()
     const dir = join(root, 'data', 'maps', ctx.data.mapName)
@@ -47,7 +53,9 @@ export const saveScriptFile = createServerFn({ method: 'POST' }).handler(
 
 /* ── Import graph from existing .inc file ── */
 
-export const importScriptGraph = createServerFn({ method: 'GET' }).handler(
+export const importScriptGraph = createServerFn({ method: 'GET' })
+  .inputValidator((data: { mapName: string; scriptLabel?: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; scriptLabel?: string } }) => {
     const root = getProjectRoot()
     const incPath = join(root, 'data', 'maps', ctx.data.mapName, 'scripts.inc')
@@ -109,7 +117,9 @@ async function findGlobalScript(
 
 /* ── Get map.json event script references ── */
 
-export const getMapEvents = createServerFn({ method: 'GET' }).handler(
+export const getMapEvents = createServerFn({ method: 'GET' })
+  .inputValidator((data: { mapName: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string } }) => {
     try {
       const mapJson = loadMapJson(ctx.data.mapName)
@@ -126,7 +136,9 @@ export const getMapEvents = createServerFn({ method: 'GET' }).handler(
 
 /* ── Read existing .inc file (for future parser) ── */
 
-export const getScriptFile = createServerFn({ method: 'GET' }).handler(
+export const getScriptFile = createServerFn({ method: 'GET' })
+  .inputValidator((data: { mapName: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string } }) => {
     const root = getProjectRoot()
     const incPath = join(root, 'data', 'maps', ctx.data.mapName, 'scripts.inc')

@@ -2,6 +2,7 @@ import type { TileCell } from './map-data'
 import type { TilesetData } from './tileset'
 import { getBehavior, classifyBehavior } from './tileset'
 import type { MapJson } from './map-data'
+import type { JsonValue } from '#/lib/types'
 
 /* ---------- types (shared with client) ---------- */
 
@@ -24,7 +25,7 @@ export interface MapObject {
   facing: number
   eventArray: string
   eventIndex: number
-  rawData: Record<string, unknown>
+  rawData: Record<string, JsonValue>
 }
 
 export interface MetatileInfo {

@@ -1,12 +1,12 @@
-Welcome to your new TanStack Start app! 
+Welcome to your new TanStack Start app!
 
 # Getting Started
 
-To run this application:
+This app uses Bun and Vite+. To install dependencies and start the editor:
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 # Building For Production
@@ -14,67 +14,102 @@ npm run dev
 To build this application for production:
 
 ```bash
-npm run build
+bun run build
 ```
 
-## Testing
+## Checks
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+Run Vite+ linting and the `tsrs` type check with:
 
 ```bash
-npm run test
+bun run check
 ```
+
+The TypeScript type check uses [tsrs](https://github.com/oxc-project/tsrs):
+
+```bash
+bun run typecheck
+```
+
+No test suite is configured yet. Vite+ formatting is available through `bunx vp fmt`; the existing code has not been reformatted as part of this toolchain migration.
 
 ## Styling
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `npm install @tailwindcss/vite tailwindcss -D`
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-
-
-```bash
-npm run lint
-npm run format
-npm run check
-```
-
+This project uses Tailwind CSS for styling.
 
 # TanStack Chat Application
 
-Am example chat application built with TanStack Start, TanStack Store, and Claude AI.
+An example chat application built with TanStack Start, TanStack Store, and Codex.
 
-## .env Updates
+## Codex setup
 
-```env
-ANTHROPIC_API_KEY=your_anthropic_api_key
+Install and authenticate Codex CLI, and make sure `codex` and `bun` are on `PATH`. Map chat uses GPT-6 Luna with low reasoning, the Fast service tier, and the local map-builder MCP server.
+
+## Agent controls
+
+The local MCP server exposes map inspection and navigation, editor UI controls, map creation/removal/resizing, tile painting, event editing, script editing, browser speech synthesis, and ROM build/run controls. The chat sends the current editor state to Codex so it can act on the visible map and panel state.
+
+Useful tool workflows:
+
+- Use `list_maps` and `navigate_to_map` to move between maps.
+- Use `list_map_groups` before `create_map`; use `list_tilesets` and `get_tileset_info` before painting.
+- Use `paint_metatiles` for tile IDs, collision, and elevation. It validates the full batch before writing.
+- Use `list_events` before selecting, moving, editing, or deleting an event.
+- Use `control_editor` for tools, panels, overlays, zoom, selection, camera, theme, scripts, and build/run controls.
+- Use `speak_text` and `stop_speech` for browser speech synthesis.
+
+### New-game opening controls
+
+- `get_new_game_config` reads the active configuration and identifies the standard intro maps/scripts.
+- `list_game_constants` searches flags, variables, respawns, and object graphics by substring. For example, `{"kind":"objectGraphics","query":"BOX"}` finds `OBJ_EVENT_GFX_MOVING_BOX`, which can be used with `place_event`.
+- `set_new_game_config` replaces the configuration. Custom mode sets the spawn map, coordinates, facing, respawn, and initial flags/variables, and skips the engine's truck animation. Map scripts still run; inspect them with `get_scripts` before choosing intro state.
+
+Example tool arguments for a custom start (this only configures startup; it does not place a box or write a story):
+
+```json
+{
+  "config": {
+    "mode": "custom",
+    "mapName": "LittlerootTown",
+    "x": 14,
+    "y": 9,
+    "facing": "south",
+    "respawn": "HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F",
+    "flags": [
+      { "flag": "FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_TRUCK", "set": true },
+      { "flag": "FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_TRUCK", "set": true }
+    ],
+    "variables": [
+      { "variable": "VAR_LITTLEROOT_INTRO_STATE", "value": 7 }
+    ]
+  }
+}
 ```
+
+Coordinates must be inside the layout and fit the engine's signed 8-bit warp coordinates (0–127). Choose a walkable, unoccupied tile. Temporary variables/flags are rejected because map loading clears them. Respawn defaults to Brendan's bedroom; select the appropriate location explicitly when changing the opening. Flags and variables apply after normal new-game initialization and before map scripts. These settings do not automatically advance other story progression, grant a starter, or change the title-screen professor introduction.
+
+The default project uses vanilla engine sources. Requesting a custom opening installs startup hooks in `src/new_game.c` and `src/overworld.c` and saves configuration in `include/new_game_config.h`. To restore the standard truck opening and remove those hooks and the configuration header, call `set_new_game_config` with `{"config":{"mode":"default"}}`. Unrecognized engine edits cause the tool to stop before writing. After any startup change, use `control_editor` with `action: "build_rom"`, then `action: "run_game"`, and select **NEW GAME**. Existing saves retain their previous location and story state.
+
+Run startup configuration validation tests with `bun test src/server/new-game-config.test.ts`.
 
 ## ✨ Features
 
 ### AI Capabilities
-- 🤖 Powered by Claude 3.5 Sonnet 
+
+- 🤖 Powered by Codex with GPT-6 Luna (low reasoning, Fast tier)
 - 📝 Rich markdown formatting with syntax highlighting
 - 🎯 Customizable system prompts for tailored AI behavior
-- 🔄 Real-time message updates and streaming responses (coming soon)
+- 🔄 Real-time message updates and streaming responses
 
 ### User Experience
+
 - 🎨 Modern UI with Tailwind CSS and Lucide icons
 - 🔍 Conversation management and history
-- 🔐 Secure API key management
+- 🔐 Codex CLI authentication
 - 📋 Markdown rendering with code highlighting
 
 ### Technical Features
+
 - 📦 Centralized state management with TanStack Store
 - 🔌 Extensible architecture for multiple AI providers
 - 🛠️ TypeScript for type safety
@@ -82,11 +117,12 @@ ANTHROPIC_API_KEY=your_anthropic_api_key
 ## Architecture
 
 ### Tech Stack
+
 - **Frontend Framework**: TanStack Start
 - **Routing**: TanStack Router
 - **State Management**: TanStack Store
 - **Styling**: Tailwind CSS
-- **AI Integration**: Anthropic's Claude API
+- **AI Integration**: Codex CLI with the local map-builder MCP server
 
 ## Shadcn
 
@@ -95,8 +131,6 @@ Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
 ```bash
 pnpm dlx shadcn@latest add button
 ```
-
-
 
 ## Routing
 
@@ -115,7 +149,7 @@ Now that you have two routes you can use a `Link` component to navigate between 
 To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
 
 ```tsx
-import { Link } from "@tanstack/react-router";
+import { Link } from '@tanstack/react-router'
 ```
 
 Then anywhere in your JSX you can use it like so:
@@ -183,11 +217,11 @@ const getServerTime = createServerFn({
 // Use in a component
 function MyComponent() {
   const [time, setTime] = useState('')
-  
+
   useEffect(() => {
     getServerTime().then(setTime)
   }, [])
-  
+
   return <div>Server time: {time}</div>
 }
 ```

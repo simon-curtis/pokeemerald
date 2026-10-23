@@ -3,7 +3,7 @@
 
 Usage:
     python3 tools/map-builder/scripts/fix_curly_quotes.py <file>
-    python3 tools/map-builder/scripts/fix_curly_quotes.py data/maps/Nulltown/scripts.inc
+    python3 tools/map-builder/scripts/fix_curly_quotes.py data/maps/LittlerootTown/scripts.inc
 """
 import sys
 

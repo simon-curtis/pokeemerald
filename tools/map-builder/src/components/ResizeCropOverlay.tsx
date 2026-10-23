@@ -159,11 +159,6 @@ export default function ResizeCropOverlay({ mapName, mapWidth, mapHeight, connec
   const cropH = sBottom - sTop
 
   /* For the dim overlay, also compute the original map edges on screen */
-  const soLeft = toScreenX(Math.min(0, newLeft))
-  const soTop = toScreenY(Math.min(0, newTop))
-  const soRight = toScreenX(Math.max(origRight, newRight))
-  const soBottom = toScreenY(Math.max(origBottom, newBottom))
-
   const newW = mapWidth - cropLeft - cropRight
   const newH = mapHeight - cropTop - cropBottom
   const hasChanges = cropLeft !== 0 || cropRight !== 0 || cropTop !== 0 || cropBottom !== 0

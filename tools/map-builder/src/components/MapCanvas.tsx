@@ -22,7 +22,7 @@ import {
   leftPanelWidthAtom,
   rightPanelWidthAtom,
 } from '#/atoms/viewer'
-import { hoverCellSignal, cameraSignal } from '#/lib/canvas-signals'
+import { hoverCellSignal, cameraSignal, cameraCommandSignal } from '#/lib/canvas-signals'
 import { draggingEntityKind } from './EntityPalettePanel'
 
 /* Hoisted outside component — avoids recreation on every mousemove */
@@ -332,6 +332,20 @@ export default function MapCanvas({ mapName, metadata, mapPngBase64, foregroundP
     cameraSignal.set({ x, y })
     scheduleRedraw()
   }, [scheduleRedraw])
+
+  useEffect(() => cameraCommandSignal.subscribe(() => {
+    const command = cameraCommandSignal.get()
+    if (!command || command.mapName !== mapName) return
+    if (command.mode === 'center') {
+      setCamera(
+        (command.x + 0.5) * 16 * scale - viewportSize.w / 2,
+        (command.y + 0.5) * 16 * scale - viewportSize.h / 2,
+      )
+    } else {
+      setCamera(command.x, command.y)
+    }
+    cameraCommandSignal.set(null)
+  }), [mapName, scale, viewportSize.w, viewportSize.h, setCamera])
 
   /** Canvas rect cache — updated on resize/layout changes, avoids getBoundingClientRect per mousemove */
   const canvasRectRef = useRef<DOMRect | null>(null)

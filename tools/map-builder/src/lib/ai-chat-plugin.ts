@@ -1,24 +1,34 @@
 import type { Plugin } from 'vite'
 import { spawn } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
-const MODEL = 'haiku'
+const MODEL = 'gpt-6-luna'
 
 /** SSE event types sent to the client */
 export type SSEEvent =
   | { type: 'text'; text: string }
   | { type: 'tool_use'; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; name: string; result: string }
+  | { type: 'navigate'; mapName: string }
+  | { type: 'editor_control'; action: string; [key: string]: unknown }
+  | { type: 'speak'; text: string; lang?: string; rate?: number; pitch?: number; voice?: string }
+  | { type: 'stop_speech' }
   | { type: 'error'; message: string }
-  | { type: 'done' }
+  | { type: 'done'; didMutate?: boolean }
 
 const MCP_SERVER_PATH = join(dirname(new URL(import.meta.url).pathname), '..', 'mcp', 'server.ts')
 const MAP_BUILDER_ROOT = join(dirname(new URL(import.meta.url).pathname), '..', '..')
 
-const SYSTEM_PROMPT = `You are an AI assistant embedded in a Pokemon ROM hack map editor (Pokemon Unreasonable Edition, based on pokeemerald).
+const SYSTEM_PROMPT = `You are an AI assistant embedded in a Pokémon Emerald map editor based on pokeemerald.
 
-You help the user understand and plan changes to their maps. You have MCP tools to inspect and modify map data — use them instead of writing files directly.
+You can inspect and change maps and control the live editor through MCP tools. When the user asks for an action, carry it out with those tools instead of only describing how to do it. Do not write project files directly.
+
+When the user asks to go to, open, or switch to a location, use list_maps to find the exact map name and then call navigate_to_map. The editor will switch maps automatically; never claim that you cannot navigate it. For Littleroot Town homes, Brendan's house is the male protagonist's home and May's house is the female protagonist's home. If the protagonist's gender is unclear, ask which house they mean.
+
+You can also control the canvas, panels, overlays, selection, tileset palette, zoom, theme, scripts, resizing, builds, and emulator through control_editor. Use list_events to find/select map events, move_event to reposition one, paint_metatiles to place tiles or set collision/elevation, create_map/remove_map for map lifecycle, and speak_text/stop_speech for browser speech synthesis. For a tile change, inspect available metatiles first with get_tileset_info. Before creating a map, use list_map_groups to choose a valid group; choose sensible dimensions and tilesets, then open the new map.
+
+## New-game opening
+For a different game opening, use get_new_game_config and inspect the intro maps with get_scripts, then set_new_game_config. Custom mode bypasses the hardcoded truck animation and sets the map, tile position, facing, respawn and initial flags/variables. Map scripts still run, so choose story state deliberately. Use list_game_constants to discover valid flags, variables, respawn and objectGraphics symbols. Existing cardboard-box artwork is OBJ_EVENT_GFX_MOVING_BOX; it can be placed with place_event. Changes are saved immediately, but engine/startup changes need control_editor build_rom and a NEW GAME in the emulator. Continuing an old save will not test a new opening. Do not claim these startup capabilities are unavailable.
 
 ## Coordinate system
 - Origin (0,0) is top-left. X increases rightward, Y increases downward.
@@ -58,37 +68,16 @@ Common patterns:
 Use attachTo in create_script to auto-wire the event's script field to the new label. This saves a separate edit_event call.
 
 ## Story & lore
-You have access to story documents via list_story_docs and get_story_doc tools.
-Use them to look up lore, character details, location backstory, and act scripts when writing NPC dialogue or planning map events.
-Key lore: Pokemon Unreasonable Edition — dark comedy ROM hack. Absurdia runs on Resonance Energy (emotional bonds as electricity). Bureau profits from grief. Nuzlocke is canon. Deadpan delivery, NPCs are never in on the joke.
+If story documents are available, use list_story_docs and get_story_doc to look up lore and character details. Otherwise use the map data and scripts as the source of truth; never invent setting details.
 
 Be concise and helpful.`
 
-function writeMcpConfig(): string {
-  const configPath = join(MAP_BUILDER_ROOT, '.mcp-chat-config.json')
-  const config = {
-    mcpServers: {
-      'map-builder': {
-        command: 'bun',
-        args: ['run', MCP_SERVER_PATH],
-        cwd: MAP_BUILDER_ROOT,
-      },
-    },
-  }
-  writeFileSync(configPath, JSON.stringify(config, null, 2))
-  return configPath
-}
-
 export function aiChatPlugin(): Plugin {
-  let mcpConfigPath: string
-
   return {
     name: 'ai-chat-sse',
     apply: 'serve',
 
     configureServer(server) {
-      mcpConfigPath = writeMcpConfig()
-
       server.middlewares.use('/api/chat', (req, res) => {
         if (req.method !== 'POST') {
           res.writeHead(405)
@@ -99,7 +88,12 @@ export function aiChatPlugin(): Plugin {
         let body = ''
         req.on('data', (chunk: Buffer) => { body += chunk.toString() })
         req.on('end', () => {
-          let parsed: { mapName: string; history: Array<{ role: string; content: string }>; userMessage: string }
+          let parsed: {
+            mapName: string
+            history: Array<{ role: string; content: string }>
+            userMessage: string
+            editorState?: Record<string, unknown>
+          }
           try {
             parsed = JSON.parse(body)
           } catch {
@@ -108,7 +102,7 @@ export function aiChatPlugin(): Plugin {
             return
           }
 
-          const { mapName, history, userMessage } = parsed
+          const { mapName, history, userMessage, editorState } = parsed
 
           /* Set up SSE headers */
           res.writeHead(200, {
@@ -122,28 +116,32 @@ export function aiChatPlugin(): Plugin {
           }
 
           /* Build the prompt with conversation history */
-          let prompt = `The user is currently viewing map: ${mapName}\n\n`
+          let prompt = `${SYSTEM_PROMPT}\n\nThe user is currently viewing map: ${mapName}\nCurrent editor UI state: ${JSON.stringify(editorState || { mapName })}\nUse this state as context when deciding whether to change the UI.\n\n`
           for (const msg of (history || [])) {
             prompt += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}\n\n`
           }
           prompt += `User: ${userMessage}`
 
-          /* Spawn claude with MCP tools */
+          /* Run Codex with the local map-builder MCP server */
           const args = [
-            '-p',
-            '--output-format', 'stream-json',
-            '--verbose',
+            '--ask-for-approval', 'never',
+            'exec',
+            '--json',
             '--model', MODEL,
-            '--tools', '',
-            '--permission-mode', 'bypassPermissions',
-            '--system-prompt', SYSTEM_PROMPT,
-            '--mcp-config', mcpConfigPath,
-            '--max-turns', '10',
-            '--no-session-persistence',
+            '-c', 'model_reasoning_effort="low"',
+            '-c', 'service_tier="fast"',
+            '-c', 'mcp_servers.map-builder.command="bun"',
+            '-c', `mcp_servers.map-builder.args=${JSON.stringify(['run', MCP_SERVER_PATH])}`,
+            '-c', `mcp_servers.map-builder.cwd=${JSON.stringify(MAP_BUILDER_ROOT)}`,
+            '-c', 'mcp_servers.map-builder.default_tools_approval_mode="approve"',
+            '--sandbox', 'read-only',
+            '--ephemeral',
+            '-',
           ]
 
-          const child = spawn('claude', args, {
+          const child = spawn('codex', args, {
             stdio: ['pipe', 'pipe', 'pipe'],
+            cwd: MAP_BUILDER_ROOT,
             env: { ...process.env },
           })
 
@@ -165,27 +163,66 @@ export function aiChatPlugin(): Plugin {
               try {
                 const msg = JSON.parse(line)
 
-                if (msg.type === 'assistant' && msg.message?.content) {
-                  for (const block of msg.message.content) {
-                    if (block.type === 'text' && block.text) {
-                      send({ type: 'text', text: block.text })
-                    } else if (block.type === 'tool_use' && block.name) {
-                      const cleanName = block.name.replace(/^mcp__[^_]+__/, '')
-                      toolUseNames.set(block.id, cleanName)
-                      send({ type: 'tool_use', name: cleanName, input: block.input || {} })
-                      if (['place_event', 'edit_event', 'delete_event', 'create_script', 'delete_script', 'edit_layout', 'edit_map_properties', 'paint_metatiles'].includes(cleanName)) {
-                        didMutate = true
-                      }
-                    } else if (block.type === 'tool_result') {
-                      const name = toolUseNames.get(block.tool_use_id) || 'unknown'
-                      const text = Array.isArray(block.content)
-                        ? block.content.map((c: any) => c.text || '').join('')
-                        : String(block.content || '')
-                      send({ type: 'tool_result', name, result: text })
+                const item = msg.item
+                if (item?.type === 'agent_message' && item.text) {
+                  send({ type: 'text', text: item.text })
+                } else if (item?.type === 'mcp_tool_call' && item.tool) {
+                  const toolName = item.tool
+                  if (msg.type === 'item.started') {
+                    toolUseNames.set(item.id, toolName)
+                    send({ type: 'tool_use', name: toolName, input: item.arguments || {} })
+                  } else if (msg.type === 'item.completed') {
+                    if (
+                      ['set_new_game_config', 'place_event', 'edit_event', 'move_event', 'delete_event', 'create_script', 'delete_script', 'edit_layout', 'edit_map_properties', 'paint_metatiles', 'resize_map', 'create_map', 'remove_map'].includes(toolName) &&
+                      !item.error && !item.result?.isError && item.status === 'completed'
+                    ) {
+                      didMutate = true
                     }
+                    if (item.error) {
+                      send({ type: 'error', message: item.error.message || `MCP tool ${toolName} failed` })
+                    }
+                    if (toolName === 'navigate_to_map' && !item.error && !item.result?.isError && item.status === 'completed' && typeof item.arguments?.mapName === 'string') {
+                      send({ type: 'navigate', mapName: item.arguments.mapName })
+                    }
+                    if (toolName === 'create_map' && !item.error && !item.result?.isError && item.status === 'completed' && typeof item.arguments?.mapName === 'string') {
+                      send({ type: 'navigate', mapName: item.arguments.mapName })
+                    }
+                    if (toolName === 'remove_map' && !item.error && !item.result?.isError && item.status === 'completed' && item.arguments?.mapName === mapName) {
+                      const textBlock = item.result?.content?.find((block: any) => block.type === 'text')
+                      try {
+                        const payload = JSON.parse(textBlock?.text || '{}')
+                        if (typeof payload.navigateTo === 'string') send({ type: 'navigate', mapName: payload.navigateTo })
+                      } catch { /* removal result need not include a navigation target */ }
+                    }
+                    if (toolName === 'control_editor' && !item.error && !item.result?.isError && item.status === 'completed') {
+                      const args = item.arguments || {}
+                      send({ type: 'editor_control', ...args, action: String(args.action || '') })
+                    }
+                    if (toolName === 'speak_text' && !item.error && !item.result?.isError && item.status === 'completed') {
+                      const args = item.arguments || {}
+                      send({
+                        type: 'speak',
+                        text: String(args.text || ''),
+                        lang: typeof args.lang === 'string' ? args.lang : undefined,
+                        rate: typeof args.rate === 'number' ? args.rate : undefined,
+                        pitch: typeof args.pitch === 'number' ? args.pitch : undefined,
+                        voice: typeof args.voice === 'string' ? args.voice : undefined,
+                      })
+                    }
+                    if (toolName === 'stop_speech' && !item.error && !item.result?.isError && item.status === 'completed') {
+                      send({ type: 'stop_speech' })
+                    }
+                    const result = item.result
+                    const content = result?.content
+                    const resultText = Array.isArray(content)
+                      ? content.map((block: any) => block.text || '').join('')
+                      : result?.structured_content
+                        ? JSON.stringify(result.structured_content)
+                        : JSON.stringify(result ?? {})
+                    send({ type: 'tool_result', name: toolUseNames.get(item.id) || toolName, result: resultText })
                   }
-                } else if (msg.type === 'error' || msg.is_error) {
-                  send({ type: 'error', message: msg.result || msg.error || 'Unknown error' })
+                } else if (msg.type === 'turn.failed' || msg.type === 'error') {
+                  send({ type: 'error', message: msg.error?.message || msg.message || 'Codex turn failed' })
                 }
               } catch { /* skip unparseable lines */ }
             }
@@ -196,13 +233,14 @@ export function aiChatPlugin(): Plugin {
             if (errText) send({ type: 'error', message: errText })
           })
 
-          child.on('close', () => {
-            send({ type: 'done', didMutate } as any)
+          child.on('close', (code) => {
+            if (code !== 0) send({ type: 'error', message: `Codex exited with status ${code}` })
+            send({ type: 'done', didMutate })
             res.end()
           })
 
           child.on('error', (err) => {
-            send({ type: 'error', message: `Failed to spawn claude: ${err.message}` })
+            send({ type: 'error', message: `Failed to spawn Codex: ${err.message}` })
             send({ type: 'done' })
             res.end()
           })

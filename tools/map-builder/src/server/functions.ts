@@ -21,6 +21,7 @@ import { getSpritesForMap } from './sprites'
 import { parseMapScripts } from '#/lib/script-builder/inc-parser'
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import type { Cell, MapObject, MetatileInfo } from './metadata'
+import type { JsonValue } from '#/lib/types'
 
 /* ---------- rendered PNG cache ---------- */
 
@@ -104,7 +105,7 @@ export interface MapMetadata {
   atlas_cols: number
   sprites: Record<string, SpriteFrame>
   connections: ConnectionInfo[]
-  mapProperties: Record<string, unknown>
+  mapProperties: Record<string, JsonValue>
 }
 
 function buildConnectionData(mapData: any): ConnectionInfo[] {
@@ -130,7 +131,9 @@ function buildConnectionData(mapData: any): ConnectionInfo[] {
   return connections
 }
 
-export const getMapMetadata = createServerFn({ method: 'GET' }).handler(
+export const getMapMetadata = createServerFn({ method: 'GET' })
+  .inputValidator((data: { name: string }) => data)
+  .handler(
   async (ctx: { data: { name: string } }): Promise<MapMetadata> => {
     const name = ctx.data.name
     const { layout, mapData } = findLayoutForMap(name)
@@ -147,7 +150,7 @@ export const getMapMetadata = createServerFn({ method: 'GET' }).handler(
     const connections = buildConnectionData(mapData)
 
     /* Extract map-level properties (skip event arrays and connections — shown elsewhere) */
-    const mapProperties: Record<string, unknown> = {}
+    const mapProperties: Record<string, JsonValue> = {}
     for (const [k, v] of Object.entries(mapData)) {
       if (!MAP_SKIP.has(k)) mapProperties[k] = v
     }
@@ -157,7 +160,7 @@ export const getMapMetadata = createServerFn({ method: 'GET' }).handler(
       const incPath = join(getProjectRoot(), 'data', 'maps', name, 'scripts.inc')
       const incCode = readFileSync(incPath, 'utf-8')
       const mapScriptInfo = parseMapScripts(incCode)
-      mapProperties._mapScripts = mapScriptInfo
+      mapProperties._mapScripts = mapScriptInfo as unknown as JsonValue
     } catch { /* no scripts.inc */ }
 
     return {
@@ -178,7 +181,9 @@ export const getMapMetadata = createServerFn({ method: 'GET' }).handler(
 
 /* ---------- rendered map PNG ---------- */
 
-export const getMapPng = createServerFn({ method: 'GET' }).handler(
+export const getMapPng = createServerFn({ method: 'GET' })
+  .inputValidator((data: { name: string }) => data)
+  .handler(
   async (ctx: { data: { name: string } }) => {
     return getOrRenderMapPng(ctx.data.name)
   },
@@ -186,7 +191,9 @@ export const getMapPng = createServerFn({ method: 'GET' }).handler(
 
 /* ---------- foreground overlay PNG (top metatile layer) ---------- */
 
-export const getForegroundPng = createServerFn({ method: 'GET' }).handler(
+export const getForegroundPng = createServerFn({ method: 'GET' })
+  .inputValidator((data: { name: string }) => data)
+  .handler(
   async (ctx: { data: { name: string } }) => {
     return getOrRenderFgPng(ctx.data.name)
   },
@@ -194,7 +201,9 @@ export const getForegroundPng = createServerFn({ method: 'GET' }).handler(
 
 /* ---------- tilemap atlas PNG ---------- */
 
-export const getAtlasPng = createServerFn({ method: 'GET' }).handler(
+export const getAtlasPng = createServerFn({ method: 'GET' })
+  .inputValidator((data: { name: string }) => data)
+  .handler(
   async (ctx: { data: { name: string } }) => {
     const name = ctx.data.name
     const { layout } = findLayoutForMap(name)
@@ -246,7 +255,9 @@ interface ResizeParams {
   fillTile: number
 }
 
-export const resizeMap = createServerFn({ method: 'POST' }).handler(
+export const resizeMap = createServerFn({ method: 'POST' })
+  .inputValidator((data: ResizeParams) => data)
+  .handler(
   async (ctx: { data: ResizeParams }) => {
     const { mapName, newWidth, newHeight, dx, dy, fillTile } = ctx.data
     if (newWidth < 1 || newHeight < 1 || newWidth > 200 || newHeight > 200) {
@@ -357,7 +368,9 @@ interface TilePaint {
   metatileId: number
 }
 
-export const paintTiles = createServerFn({ method: 'POST' }).handler(
+export const paintTiles = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; tiles: TilePaint[] }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; tiles: TilePaint[] } }) => {
     const { mapName, tiles } = ctx.data
     if (!tiles.length) return { ok: true }
@@ -393,7 +406,9 @@ export const paintTiles = createServerFn({ method: 'POST' }).handler(
 
 /* ---------- move object ---------- */
 
-export const moveObject = createServerFn({ method: 'POST' }).handler(
+export const moveObject = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; eventArray: string; eventIndex: number; x: number; y: number }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; eventArray: string; eventIndex: number; x: number; y: number } }) => {
     const { mapName, eventArray, eventIndex, x, y } = ctx.data
     const VALID_ARRAYS = ['object_events', 'warp_events', 'coord_events', 'bg_events']
@@ -414,7 +429,7 @@ export const moveObject = createServerFn({ method: 'POST' }).handler(
 
 /* ---------- add object ---------- */
 
-function defaultObjectEvent(mapName: string, x: number, y: number, kind: string): Record<string, unknown> {
+function defaultObjectEvent(x: number, y: number, kind: string): Record<string, unknown> {
   const base = {
     graphics_id: 'OBJ_EVENT_GFX_BOY_1',
     x, y,
@@ -515,7 +530,9 @@ function appendScriptStub(mapName: string, prefix: string): string {
   return label
 }
 
-export const addObject = createServerFn({ method: 'POST' }).handler(
+export const addObject = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; kind: string; eventArray: string; x: number; y: number }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; kind: string; eventArray: string; x: number; y: number } }) => {
     const { mapName, kind, eventArray, x, y } = ctx.data
     const VALID_ARRAYS = ['object_events', 'warp_events', 'coord_events', 'bg_events']
@@ -525,7 +542,7 @@ export const addObject = createServerFn({ method: 'POST' }).handler(
     const arr = (mapData as any)[eventArray] || []
 
     let newObj: Record<string, unknown>
-    if (eventArray === 'object_events') newObj = defaultObjectEvent(mapName, x, y, kind)
+    if (eventArray === 'object_events') newObj = defaultObjectEvent(x, y, kind)
     else if (eventArray === 'warp_events') newObj = defaultWarpEvent(x, y)
     else if (eventArray === 'coord_events') newObj = defaultCoordEvent(x, y, kind)
     else newObj = defaultBgEvent(x, y, kind)
@@ -547,7 +564,9 @@ export const addObject = createServerFn({ method: 'POST' }).handler(
 
 /* ---------- create script for object ---------- */
 
-export const createObjectScript = createServerFn({ method: 'POST' }).handler(
+export const createObjectScript = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; eventArray: string; eventIndex: number; kind: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; eventArray: string; eventIndex: number; kind: string } }) => {
     const { mapName, eventArray, eventIndex, kind } = ctx.data
     const VALID_ARRAYS = ['object_events', 'warp_events', 'coord_events', 'bg_events']
@@ -581,7 +600,9 @@ export const createObjectScript = createServerFn({ method: 'POST' }).handler(
 
 /* ---------- delete object ---------- */
 
-export const deleteObject = createServerFn({ method: 'POST' }).handler(
+export const deleteObject = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string; eventArray: string; eventIndex: number }) => data)
+  .handler(
   async (ctx: { data: { mapName: string; eventArray: string; eventIndex: number } }) => {
     const { mapName, eventArray, eventIndex } = ctx.data
     const VALID_ARRAYS = ['object_events', 'warp_events', 'coord_events', 'bg_events']
@@ -601,7 +622,9 @@ export const deleteObject = createServerFn({ method: 'POST' }).handler(
 
 /* ---------- compile map (regenerate .inc files from map.json) ---------- */
 
-export const compileMap = createServerFn({ method: 'POST' }).handler(
+export const compileMap = createServerFn({ method: 'POST' })
+  .inputValidator((data: { mapName: string }) => data)
+  .handler(
   async (ctx: { data: { mapName: string } }) => {
     const { mapName } = ctx.data
     const root = getProjectRoot()
@@ -665,8 +688,6 @@ export const buildRom = createServerFn({ method: 'POST' }).handler(
 /* ---------- emulator process tracking ---------- */
 
 let _emulatorPid: number | null = null
-let _emulatorExitCb: (() => void) | null = null
-
 export const launchEmulator = createServerFn({ method: 'POST' }).handler(
   async () => {
     const root = getProjectRoot()

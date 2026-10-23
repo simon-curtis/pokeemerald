@@ -53,6 +53,7 @@ export interface MapJson {
 const _mapJsonCache = new Map<string, MapJson>()
 
 export function loadMapJson(mapName: string): MapJson {
+  assertKnownMapName(mapName)
   const cached = _mapJsonCache.get(mapName)
   if (cached) return cached
   const p = join(PROJECT_ROOT, 'data', 'maps', mapName, 'map.json')
@@ -62,6 +63,7 @@ export function loadMapJson(mapName: string): MapJson {
 }
 
 export function saveMapJson(mapName: string, data: MapJson): void {
+  assertKnownMapName(mapName)
   const p = join(PROJECT_ROOT, 'data', 'maps', mapName, 'map.json')
   writeFileSync(p, JSON.stringify(data, null, 2) + '\n', 'utf-8')
   _mapJsonCache.set(mapName, data)
@@ -78,7 +80,10 @@ export function mapIdToName(mapId: string): string | null {
     const groups: Record<string, string[]> = JSON.parse(
       readFileSync(join(mapsDir, 'map_groups.json'), 'utf-8'),
     )
-    for (const maps of Object.values(groups)) {
+    const groupOrder = Array.isArray(groups.group_order) ? groups.group_order : []
+    for (const groupName of groupOrder) {
+      const maps = groups[groupName]
+      if (!Array.isArray(maps)) continue
       for (const name of maps) {
         const p = join(mapsDir, name, 'map.json')
         if (existsSync(p)) {
@@ -121,13 +126,22 @@ export function getMapNames(): string[] {
   const p = join(PROJECT_ROOT, 'data', 'maps', 'map_groups.json')
   const groups: Record<string, string[]> = JSON.parse(readFileSync(p, 'utf-8'))
   const names: string[] = []
-  for (const maps of Object.values(groups)) {
+  const groupOrder = Array.isArray(groups.group_order) ? groups.group_order : []
+  for (const groupName of groupOrder) {
+    const maps = groups[groupName]
+    if (!Array.isArray(maps)) continue
     for (const m of maps) {
       names.push(m)
     }
   }
   _mapNamesCache = [...new Set(names)].sort()
   return _mapNamesCache
+}
+
+function assertKnownMapName(mapName: string): void {
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(mapName) || !getMapNames().includes(mapName)) {
+    throw new Error(`Unknown map: ${mapName}`)
+  }
 }
 
 /* ---------- tileset path resolution ---------- */

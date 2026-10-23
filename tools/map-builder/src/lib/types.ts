@@ -8,6 +8,8 @@ export interface Cell {
   category: string
 }
 
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
 export interface MapObject {
   x: number
   y: number
@@ -20,7 +22,7 @@ export interface MapObject {
   /** Index within that array */
   eventIndex: number
   /** Raw event data from map.json */
-  rawData: Record<string, unknown>
+  rawData: Record<string, JsonValue>
 }
 
 export interface MetatileInfo {
@@ -62,7 +64,7 @@ export interface MapMetadata {
   atlas_cols: number
   sprites: Record<string, SpriteFrame>
   connections: ConnectionInfo[]
-  mapProperties: Record<string, unknown>
+  mapProperties: Record<string, JsonValue>
 }
 
 export interface OverlayState {

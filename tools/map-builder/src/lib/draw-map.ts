@@ -106,7 +106,7 @@ export function drawMap(
   width: number,
   height: number,
   cells: Cell[],
-  objects: MapObject[],
+  _objects: MapObject[],
   provenance: (ProvenanceEntry | null)[] | null,
   state: DrawMapState,
 ) {

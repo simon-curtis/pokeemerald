@@ -8,9 +8,9 @@ export interface MapScriptEntry {
 }
 
 export interface OnFrameEntry {
-  var: string          /* VAR_NULLTOWN_STATE */
+  var: string          /* VAR_LITTLEROOT_TOWN_STATE */
   value: string        /* 2 */
-  label: string        /* Nulltown_EventScript_Screamer */
+  label: string        /* LittlerootTown_EventScript_Example */
 }
 
 export interface MapScriptInfo {

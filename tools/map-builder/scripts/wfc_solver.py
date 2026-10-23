@@ -1150,7 +1150,7 @@ def main():
                         help="Random seed for reproducibility")
     parser.add_argument("--connect", action="append", default=[],
                         help="Pin edge to connected map: 'direction:MapName:offset' "
-                             "(e.g. 'down:Nulltown:3')")
+                             "(e.g. 'down:LittlerootTown:3')")
     parser.add_argument("--name", default=None,
                         help="Map name — auto-detects connections from existing map.json")
     args = parser.parse_args()
@@ -1163,7 +1163,7 @@ def main():
             connections = map_data.get("connections") or []
             for conn in connections:
                 # Convert MAP_FOO_BAR to FooBar
-                map_id = conn["map"]  # e.g. MAP_NULLTOWN
+                map_id = conn["map"]  # e.g. MAP_LITTLEROOT_TOWN
                 name_part = map_id.replace("MAP_", "")
                 # Convert SNAKE_CASE to PascalCase
                 map_name = "".join(w.capitalize() for w in name_part.split("_"))
