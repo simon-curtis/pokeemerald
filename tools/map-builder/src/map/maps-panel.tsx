@@ -2,9 +2,11 @@ import { Input } from '@ui-sdk/react/input'
 import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/react/tree'
 import { IconChevronRight, IconSearch } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
+import type { Peer } from '../app/api'
 import type { OperationOutput } from '../operations/operations'
 import { reservedGroup } from '../project/maps'
 import { field } from '../ui/styles'
+import { PeerDot } from './peers'
 
 type Groups = OperationOutput<'list_maps'>
 
@@ -23,7 +25,7 @@ function userGroups(groups: Groups) {
   return groups.filter((entry) => entry.group !== reservedGroup)
 }
 
-function MapsPanel({ groups, current, onOpen }: { groups: Groups; current: string; onOpen: (url: string) => void }) {
+function MapsPanel({ groups, current, peers, onOpen }: { groups: Groups; current: string; peers: readonly Peer[]; onOpen: (url: string) => void }) {
   const [query, setQuery] = useState('')
   const home = groups.find((entry) => entry.maps.includes(current))?.group
   const [expanded, setExpanded] = useState<string[]>(home ? [home] : [])
@@ -63,7 +65,16 @@ function MapsPanel({ groups, current, onOpen }: { groups: Groups; current: strin
             <TreeGroup>
               {entry.maps.map((map) => (
                 <TreeItem key={map} value={map}>
-                  <TreeItemLabel className={row}>{map}</TreeItemLabel>
+                  <TreeItemLabel className={row}>
+                    <span className="truncate">{map}</span>
+                    <span className="ml-auto flex gap-0.5">
+                      {peers
+                        .filter((peer) => peer.map === map)
+                        .map((peer) => (
+                          <PeerDot key={peer.client} peer={peer} />
+                        ))}
+                    </span>
+                  </TreeItemLabel>
                 </TreeItem>
               ))}
             </TreeGroup>

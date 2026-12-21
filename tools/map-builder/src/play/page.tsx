@@ -1,6 +1,6 @@
 import { IconArrowLeft, IconMaximize, IconPlayerPause, IconPlayerPlay, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
-import { call, listen, type BuildEvent } from '../app/api'
+import { announce, call, listen, type BuildEvent } from '../app/api'
 import { Bar, BarButton, BarSeparator } from '../ui/toolbar'
 import { control, keycap } from '../ui/styles'
 import { GameConsole } from './console'
@@ -51,6 +51,7 @@ function PlayPage() {
   const [paused, setPaused] = useState(false)
   const [muted, setMuted] = useState(false)
 
+  useEffect(() => announce({ page: 'play' }), [stage.kind])
   useEffect(() => {
     const abort = new AbortController()
     const start = async () => {

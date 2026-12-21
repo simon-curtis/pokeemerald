@@ -45,6 +45,17 @@ With `--supervised`, an engine update that changes the editor installs its packa
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
 
+## Working together
+
+Everyone signed in to the same server edits the same project at once.
+
+- **Who is here:** the map toolbar shows an avatar for each other editor; pressing one opens the map they are on. The map list marks maps others have open, and on a shared map each person's cell is outlined with their name.
+- **Live edits:** painting, placing or changing characters and events, and map settings reach the other editors of that map as they happen, with no reload. Any other change to a file an editor has open reloads it there.
+- **Undo is your own:** undo and redo step through your edits only. Undoing a paint leaves alone any cell someone else has painted since.
+- **Events and settings are whole values:** two people changing the same map's events or settings in the same moment end with the later change, and undoing an events edit puts back the list as you had it.
+
+The browser reports its page, map, mode and cell with `POST /api/presence`, and the event stream at `/api/events?client=<id>` carries `presence` (everyone connected) and `edit` (an operation another editor ran) beside `change` and `build`.
+
 ## Projects
 
 A project is a blank game on its own branch `game/<name>`, checked out as a worktree next to the main checkout (`<checkout>.<name>`). **New project** in the Map menu creates one from the last commit of the tree the editor is open on, and refuses while that tree has uncommitted changes. Worktrees are made with [worktrunk](https://github.com/max-sixty/worktrunk) (`wt`), which has to be on the `PATH`.

@@ -1,8 +1,8 @@
-import { createUndoStack } from '@ui-sdk/core'
-import { call } from '../app/api'
+import { call, type Edit } from '../app/api'
 import { atlasFor, type Atlas } from '../app/graphics'
 import type { OperationOutput } from '../operations/operations'
-import { applied, type CellChange } from './cells'
+import { applied, withLayer, type CellChange, type CellLayer } from './cells'
+import { MapHistory, stillHolding, type Step } from './history'
 import type { Placed } from './render'
 
 type MapView = OperationOutput<'get_map'>
@@ -26,6 +26,9 @@ interface MapState extends MapDocument {
 }
 
 type Size = MapView['layout']
+type RemoteCell = { readonly x: number; readonly y: number } & Partial<Record<CellLayer, number>>
+
+const cellLayers: readonly CellLayer[] = ['metatile', 'collision', 'elevation']
 
 const offsets: Partial<Record<string, (map: Size, neighbor: Size, offset: number) => [column: number, row: number]>> = {
   up: (_, neighbor, offset) => [offset, -neighbor.height],
@@ -75,7 +78,7 @@ class MapSession {
   private loaded: Loaded
   private document: MapDocument
   private current: MapState
-  private readonly history: ReturnType<typeof createUndoStack<MapDocument>>
+  private readonly history = new MapHistory<EventLists, Properties>()
   private readonly listeners = new Set<() => void>()
   private queue: Promise<unknown> = Promise.resolve()
   private pendingSaves = 0
@@ -84,7 +87,6 @@ class MapSession {
   private constructor(loaded: Loaded) {
     this.loaded = loaded
     this.document = loaded.document
-    this.history = createUndoStack(loaded.document)
     this.current = this.snapshot()
   }
 
@@ -104,11 +106,14 @@ class MapSession {
   }
 
   paint(changes: readonly CellChange[]) {
-    if (changes.length > 0) this.commit({ ...this.document, cells: applied(this.document.cells, changes, 'after') })
+    if (changes.length === 0) return
+    this.history.record({ kind: 'cells', changes })
+    this.write(changes, 'after')
   }
 
   setEvents(events: EventLists) {
-    this.commit({ ...this.document, events })
+    this.history.record({ kind: 'events', before: this.document.events, after: events })
+    this.writeEvents(events)
   }
 
   editEvents(edit: (map: MapView['map']) => MapView['map']) {
@@ -126,17 +131,29 @@ class MapSession {
   }
 
   setProperties(properties: Properties) {
-    this.commit({ ...this.document, properties: { ...this.document.properties, ...properties } })
+    const after = { ...this.document.properties, ...properties }
+    this.history.record({ kind: 'properties', before: this.document.properties, after })
+    this.writeProperties(after)
   }
 
   undo() {
-    const previous = this.history.undo()
-    if (previous) this.show(previous)
+    const step = this.history.undo()
+    if (step) this.replay(step, 'before')
   }
 
   redo() {
-    const next = this.history.redo()
-    if (next) this.show(next)
+    const step = this.history.redo()
+    if (step) this.replay(step, 'after')
+  }
+
+  receive(edit: Edit) {
+    const input = edit.input as { map: string; changes?: readonly RemoteCell[]; events?: EventLists; properties?: Properties }
+    if (input.map !== this.name) return
+    if (edit.name === 'paint' && input.changes) this.document = { ...this.document, cells: this.painted(input.changes) }
+    if (edit.name === 'set_events' && input.events) this.document = { ...this.document, events: input.events }
+    if (edit.name === 'set_properties' && input.properties)
+      this.document = { ...this.document, properties: { ...this.document.properties, ...input.properties } }
+    this.publish()
   }
 
   async leave(url: string) {
@@ -161,34 +178,53 @@ class MapSession {
     this.adopt(await load(this.name))
   }
 
-  private commit(next: MapDocument) {
-    this.history.record(next)
-    this.show(next)
-  }
-
   private adopt(loaded: Loaded) {
     this.loaded = loaded
     this.document = loaded.document
-    this.history.reset(loaded.document)
+    this.history.reset()
     this.publish()
   }
 
-  private show(next: MapDocument) {
-    const map = this.name
-    const previous = this.document
-    this.document = next
-    if (next.cells !== previous.cells) {
-      const width = this.loaded.view.layout.width
-      const changes = [...next.cells].flatMap((cell, index) =>
-        cell === previous.cells[index]
-          ? []
-          : [{ x: index % width, y: Math.floor(index / width), metatile: cell & 0x3ff, collision: (cell >> 10) & 3, elevation: cell >> 12 }],
-      )
-      if (changes.length > 0) this.save(() => call('paint', { map, changes }))
-    }
-    if (next.events !== previous.events) this.save(() => call('set_events', { map, events: next.events }))
-    if (next.properties !== previous.properties) this.save(() => call('set_properties', { map, properties: next.properties }))
+  private replay(step: Step<EventLists, Properties>, toward: 'before' | 'after') {
+    if (step.kind === 'cells') return this.write(stillHolding(this.document.cells, step.changes, toward === 'before' ? 'after' : 'before'), toward)
+    if (step.kind === 'events') return this.writeEvents(step[toward])
+    this.writeProperties(step[toward])
+  }
+
+  private write(changes: readonly CellChange[], toward: 'before' | 'after') {
+    const [map, width] = [this.name, this.loaded.view.layout.width]
+    this.document = { ...this.document, cells: applied(this.document.cells, changes, toward) }
+    const cells = changes.map((change) => {
+      const cell = change[toward]
+      return { x: change.index % width, y: Math.floor(change.index / width), metatile: cell & 0x3ff, collision: (cell >> 10) & 3, elevation: cell >> 12 }
+    })
+    if (cells.length > 0) this.save(() => call('paint', { map, changes: cells }))
     this.publish()
+  }
+
+  private writeEvents(events: EventLists) {
+    const map = this.name
+    this.document = { ...this.document, events }
+    this.save(() => call('set_events', { map, events }))
+    this.publish()
+  }
+
+  private writeProperties(properties: Properties) {
+    const map = this.name
+    this.document = { ...this.document, properties }
+    this.save(() => call('set_properties', { map, properties }))
+    this.publish()
+  }
+
+  private painted(changes: readonly RemoteCell[]) {
+    const { width, height } = this.loaded.view.layout
+    const cells = this.document.cells.slice()
+    for (const change of changes) {
+      if (change.x >= width || change.y >= height) continue
+      const index = change.y * width + change.x
+      cells[index] = cellLayers.reduce((cell, layer) => (change[layer] === undefined ? cell : withLayer(cell, layer, change[layer])), cells[index])
+    }
+    return cells
   }
 
   private save(write: () => Promise<unknown>) {
@@ -213,8 +249,8 @@ class MapSession {
       view,
       atlas,
       neighbors,
-      canUndo: this.history.canUndo(),
-      canRedo: this.history.canRedo(),
+      canUndo: this.history.canUndo,
+      canRedo: this.history.canRedo,
       saving: this.pendingSaves > 0,
       ...(this.failure === undefined ? {} : { failure: this.failure }),
     }
