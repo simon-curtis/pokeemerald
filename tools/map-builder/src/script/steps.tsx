@@ -121,18 +121,6 @@ function Palette({ recipes, asking, onPick, onClose }: { recipes: readonly Recip
 function CardBody({ card, onText }: { card: Card; onText: (label: string, text: string) => void }) {
   return (
     <>
-      <div className="relative text-[11px] text-[#aaa]" style={{ height: Math.max(1, card.sockets.length) * sizes.slot }}>
-        {!card.entry && (
-          <span className="absolute left-4 flex items-center" style={{ top: 0, height: sizes.slot }}>
-            in
-          </span>
-        )}
-        {card.sockets.map((socket, index) => (
-          <span key={socket.pin} className="absolute right-4 flex items-center" style={{ top: index * sizes.slot, height: sizes.slot }}>
-            {socket.name}
-          </span>
-        ))}
-      </div>
       {card.fields.map((field) =>
         field.kind === 'text' ? (
           <div key={field.index} className="px-2.5 py-1" style={{ height: sizes.text }}>
@@ -155,6 +143,15 @@ function CardBody({ card, onText }: { card: Card; onText: (label: string, text: 
           </div>
         ),
       )}
+      {card.sockets.length > 1 && (
+        <div className="relative text-[11px] text-[#aaa]" style={{ height: sizes.slot }}>
+          {card.sockets.map((socket) => (
+            <span key={socket.pin} className="absolute bottom-1.5 -translate-x-1/2" style={{ left: socket.x }}>
+              {socket.name}
+            </span>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -171,7 +168,6 @@ function StepsGraph(props: StepsGraphProps) {
   const handle = usePrimitive(stepGraph, {
     nodes,
     width: sizes.width,
-    inletY: sizes.header + sizes.slot / 2,
     positions: props.positions as Record<string, MovePoint>,
     selected: [...props.selected],
     onPositionsChange: props.onPositionsChange,
@@ -240,8 +236,8 @@ function StepsGraph(props: StepsGraphProps) {
                   <Port
                     value={`in:${card.id}`}
                     data-port={`in:${card.id}`}
-                    className={`${port} -left-[5px]`}
-                    style={{ top: sizes.header + sizes.slot / 2 - 5, background: paint.wire }}
+                    className={`${port} -top-[5px]`}
+                    style={{ left: sizes.width / 2 - 5, background: paint.wire }}
                   />
                 )}
                 {card.sockets.map((socket) => (
@@ -250,8 +246,8 @@ function StepsGraph(props: StepsGraphProps) {
                     value={`out:${card.id}:${socket.pin}`}
                     data-port={`out:${card.id}:${socket.pin}`}
                     data-wired={socket.to === undefined ? undefined : ''}
-                    className={`${port} -right-[5px] cursor-crosshair`}
-                    style={{ top: socket.y - 5, background: paint.wire }}
+                    className={`${port} -bottom-[5px] cursor-crosshair`}
+                    style={{ left: socket.x - 5, background: paint.wire }}
                   />
                 ))}
               </NodePart>
