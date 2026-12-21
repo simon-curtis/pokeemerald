@@ -28,10 +28,13 @@ Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks anoth
 
 ## Pages
 
-- `/?map=<Name>`: the map editor, which works in one of three modes (`1`, `2`, `3`):
+- `/?map=<Name>`: the map editor, which works in one of four modes (`1` to `4`):
   - **Tiles** paints metatiles from the palette with the pencil, rectangle, fill and multi-tile stamps. A painted tile takes its usual movement with it: the collision and level it most often has in the original game's maps, or walkable ground for a tile those maps never use.
   - **Movement** paints only where the player can walk, from named swatches (ground, blocked, water, stairs or ramp, raised, bridge, or any collision and level), and tints every cell that is not plain walkable ground.
-  - **Events** places, moves, edits and deletes events.
+  - **Characters** places object events from a grid of every sprite: pick one, then click a tile. A selected character shows its movement, script and trainer settings first, with the remaining fields under **More**.
+  - **Events** places, moves, edits and deletes warps, triggers, weather, signs, hidden items and secret bases.
+
+  Characters and Events each fade the other's markers, and clicking a faded one switches to its mode.
 
   Map properties and resize are under **Map settings and size** in the Map menu, which also covers new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
 

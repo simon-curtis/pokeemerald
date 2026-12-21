@@ -2,6 +2,7 @@ import { useShortcut } from '@ui-sdk/react/shortcuts'
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconBolt,
   IconBorderAll,
   IconBrush,
   IconBucketDroplet,
@@ -46,6 +47,7 @@ import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Ch
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { button, control, popup, primaryButton } from '../ui/styles'
 import { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog } from './dialogs'
+import { CharacterPicker } from './character-picker'
 import { EventPanel, scriptUrl } from './event-panel'
 import { MapPanel } from './map-panel'
 import { MapsPanel, mapUrl, type Groups } from './maps-panel'
@@ -69,7 +71,7 @@ const tools: readonly Choice<Tool>[] = [
   { value: 'place', label: 'Place event', shortcut: 'o', icon: <IconSquareRoundedPlus {...icon} /> },
   { value: 'pan', label: 'Pan', shortcut: 'h', icon: <IconHandStop {...icon} /> },
 ]
-type Mode = 'tiles' | 'movement' | 'events'
+type Mode = 'tiles' | 'movement' | 'characters' | 'events'
 type Shown = 'grid' | 'movement' | 'ids' | 'behaviors' | 'events'
 
 const modeLabel = (text: string, glyph: ReactNode) => (
@@ -81,20 +83,23 @@ const modeLabel = (text: string, glyph: ReactNode) => (
 const modes: readonly Choice<Mode>[] = [
   { value: 'tiles', label: 'Paint tiles', shortcut: '1', icon: modeLabel('Tiles', <IconStack2 {...icon} />) },
   { value: 'movement', label: 'Paint where the player can walk', shortcut: '2', icon: modeLabel('Movement', <IconWall {...icon} />) },
-  { value: 'events', label: 'Place and edit events', shortcut: '3', icon: modeLabel('Events', <IconUsers {...icon} />) },
+  { value: 'characters', label: 'Place and edit characters', shortcut: '3', icon: modeLabel('Characters', <IconUsers {...icon} />) },
+  { value: 'events', label: 'Place and edit warps, triggers and signs', shortcut: '4', icon: modeLabel('Events', <IconBolt {...icon} />) },
 ]
 const modeTools: Readonly<Record<Mode, readonly Tool[]>> = {
   tiles: ['select', 'pencil', 'rectangle', 'fill', 'pick', 'pan'],
   movement: ['select', 'pencil', 'rectangle', 'fill', 'pick', 'pan'],
+  characters: ['select', 'place', 'pan'],
   events: ['select', 'place', 'pan'],
 }
-const modeTool: Readonly<Record<Mode, Tool>> = { tiles: 'pencil', movement: 'pencil', events: 'select' }
+const modeTool: Readonly<Record<Mode, Tool>> = { tiles: 'pencil', movement: 'pencil', characters: 'select', events: 'select' }
+const placingModes: readonly Mode[] = ['characters', 'events']
 const shownChoices: readonly Choice<Shown>[] = [
   { value: 'grid', label: 'Grid', shortcut: "'", icon: <IconBorderAll {...icon} /> },
   { value: 'movement', label: 'Movement overlay', icon: <IconWall {...icon} /> },
   { value: 'ids', label: 'Metatile ids', icon: <IconHash {...icon} /> },
   { value: 'behaviors', label: 'Behaviors', icon: <IconCategory {...icon} /> },
-  { value: 'events', label: 'Event markers', icon: <IconUsers {...icon} /> },
+  { value: 'events', label: 'Characters and event markers', icon: <IconUsers {...icon} /> },
 ]
 
 const view = persisted('map-builder.view', {
@@ -122,7 +127,7 @@ function useSession(name: string | null) {
 
 type Dialog = 'new-map' | 'tilesets' | 'remove-map' | 'new-game' | 'new-project' | 'projects' | null
 
-const templateChoices = eventTemplates.map((template) => ({ value: template, label: template.replace('_', ' ') }))
+const templateChoices = eventTemplates.filter((template) => template !== 'object').map((template) => ({ value: template, label: template.replace('_', ' ') }))
 const paletteFilters: readonly Choice<PaletteFilter>[] = (['all', 'primary', 'secondary', 'used'] as const).map((value) => ({
   value,
   label: `Show ${value} metatiles`,
@@ -144,7 +149,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [settings, setSettings] = useState(false)
   const [metatiles, setMetatiles] = useState<Stamp>({ width: 1, height: 1, cells: [1] })
   const [clipboard, setClipboard] = useState<Stamp | null>(null)
-  const [template, setTemplate] = useState<EventTemplate>('object')
+  const [template, setTemplate] = useState<EventTemplate>('warp')
+  const [character, setCharacter] = useState('OBJ_EVENT_GFX_BOY_1')
   const [selected, setSelected] = useState<string | null>(null)
   const [region, setRegion] = useState<Region | null>(null)
   const [frame, setFrame] = useState<Region | null>(null)
@@ -181,6 +187,11 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
       return null
     }
   }, [selected, state.events])
+  const selectedCharacter = selectedEvent?.kind === 'object' ? selectedEvent : null
+  const placeAnother = () => {
+    setSelected(null)
+    setTool('place')
+  }
   const script = selectedEvent && typeof selectedEvent.record.script === 'string' && selectedEvent.record.script !== 'NULL' ? selectedEvent.record.script : null
   const building = build.status === 'running'
 
@@ -200,7 +211,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const chooseTool = (next: Tool) => modeTools[mode].includes(next) && setTool(next)
   const select = (id: string | null) => {
     setSelected(id)
-    if (id) changeMode('events')
+    if (id) changeMode(id.startsWith('object:') ? 'characters' : 'events')
   }
   const copyRegion = () => region && setClipboard(copied(grid, region))
   const clearRegion = () => {
@@ -228,7 +239,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const place = (cell: Cell) => {
     let placed: string | null = null
     session.editEvents((map) => {
-      const [next, id] = withEvent(map, template, cell.x, cell.y)
+      const [next, id] = mode === 'characters' ? withEvent(map, 'object', cell.x, cell.y, { graphics_id: character }) : withEvent(map, template, cell.x, cell.y)
       placed = id
       return next
     })
@@ -420,7 +431,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                 stamp={stamp}
                 layers={activeLayers}
                 overlays={overlays}
-                showEvents={mode === 'events' || preferences.shown.includes('events')}
+                showEvents={placingModes.includes(mode) || preferences.shown.includes('events')}
+                {...(mode === 'characters' ? { dimmed: 'markers' as const } : mode === 'events' ? { dimmed: 'characters' as const } : {})}
                 {...(frame ? { frame } : {})}
                 selected={selected}
                 region={region}
@@ -497,6 +509,28 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
             </>
           ) : mode === 'movement' ? (
             <MovementPanel brush={movement} onChange={setMovement} />
+          ) : mode === 'characters' ? (
+            <>
+              <div className="flex flex-col gap-2 border-b border-edge p-2">
+                <CharacterPicker
+                  value={selectedCharacter ? String(selectedCharacter.record.graphics_id) : character}
+                  sprites={sprites}
+                  onCommit={(graphics) => {
+                    setCharacter(graphics)
+                    if (selectedCharacter) return session.editEvents((map) => withEventChanged(map, selectedCharacter.id, { graphics_id: graphics }))
+                    setTool('place')
+                  }}
+                />
+                {selectedCharacter ? (
+                  <button type="button" className={`${button} self-start`} onClick={placeAnother}>
+                    Place another
+                  </button>
+                ) : (
+                  <p className="text-xs text-muted">Pick a character, then click a tile to place them.</p>
+                )}
+              </div>
+              {selectedCharacter && <EventPanel key={selectedCharacter.id} session={session} event={selectedCharacter} onRemoved={() => setSelected(null)} />}
+            </>
           ) : (
             <>
               <div className="flex flex-col gap-2 border-b border-edge p-2">
@@ -520,8 +554,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   ))}
                 </ToggleGroup>
               </div>
-              {selectedEvent && (
-                <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} sprites={sprites} onRemoved={() => setSelected(null)} />
+              {selectedEvent && !selectedCharacter && (
+                <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} onRemoved={() => setSelected(null)} />
               )}
             </>
           )}
