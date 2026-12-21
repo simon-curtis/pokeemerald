@@ -1,7 +1,9 @@
 import type { MovePoint } from '@ui-sdk/core'
 import { usePart, usePrimitive, type PartProps } from '@ui-sdk/react/primitive'
 import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react'
+import type { Peer } from '../app/api'
 import { spriteUrl, type SpriteSize } from '../app/graphics'
+import { peerColor } from './peers'
 import { eventsOf, type MapEvent } from '../project/events'
 import type { CellChange, CellLayer, Region, Stamp } from './cells'
 import { drawOver, drawUnder, tile, type Overlay, type Scene, type SightLine } from './render'
@@ -19,6 +21,7 @@ interface MapCanvasProps {
   overlays: readonly Overlay[]
   showEvents: boolean
   dimmed?: 'characters' | 'markers'
+  peers: readonly Peer[]
   frame?: Region
   selected: string | null
   region: Region | null
@@ -104,7 +107,7 @@ function Sprite({ event, size }: { event: MapEvent; size?: SpriteSize }) {
 }
 
 function MapCanvas(props: MapCanvasProps) {
-  const { state, sprites, overlays, showEvents, dimmed, frame, selected, region, apiRef, children } = props
+  const { state, sprites, overlays, showEvents, dimmed, peers, frame, selected, region, apiRef, children } = props
   const { layout } = state.view
   const events = useMemo(() => eventsOf({ ...state.view.map, ...state.events }), [state.view.map, state.events])
   const placed = useMemo<PlacedEvent[]>(
@@ -221,6 +224,21 @@ function MapCanvas(props: MapCanvasProps) {
               >
                 <span className="rounded bg-panel/90 px-1.5 py-0.5 text-[9px]">{neighbor.name}</span>
               </a>
+            ))}
+            {peers.map((peer) => (
+              <span
+                key={peer.client}
+                aria-label={`${peer.user} is here`}
+                className="pointer-events-none absolute z-20 rounded-[1px] transition-[left,top] duration-100"
+                style={{ left: (peer.x ?? 0) * tile, top: (peer.y ?? 0) * tile, width: tile, height: tile, boxShadow: `0 0 0 1.5px ${peerColor(peer.user)}` }}
+              >
+                <span
+                  className="absolute bottom-full left-0 mb-0.5 rounded-sm px-0.5 text-[5px] leading-[7px] font-semibold whitespace-nowrap text-black"
+                  style={{ background: peerColor(peer.user) }}
+                >
+                  {peer.user}
+                </span>
+              </span>
             ))}
             {showEvents &&
               events.map((event) => (

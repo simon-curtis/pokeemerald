@@ -5,6 +5,7 @@ import type { BuildState } from '../operations/builds'
 import { operationNames, perform, type OperationName, type Services } from '../operations/operations'
 import type { Access } from './access'
 import type { AgentClient, AgentRelay } from './relay'
+import { whereSchema, type Room } from './room'
 import type { AttributedFiles, FileChange, ProjectWatcher } from './watcher'
 
 interface EditorServerOptions {
@@ -12,6 +13,7 @@ interface EditorServerOptions {
   readonly files: AttributedFiles
   readonly watcher: ProjectWatcher
   readonly relay: AgentRelay
+  readonly room: Room
   readonly access: Access
   readonly port: number
   readonly projectName: string
@@ -29,6 +31,7 @@ const openPages: Readonly<Record<string, string>> = { '/login.html': 'login.html
 const immutable = 'public, max-age=31536000, immutable'
 const keepAliveInterval = 20_000
 const encoder = new TextEncoder()
+const liveOperations: ReadonlySet<string> = new Set(['paint', 'set_events', 'set_properties'])
 
 function json(value: unknown, status = 200) {
   return Response.json(value ?? null, { status, headers: { 'cache-control': 'no-store' } })
@@ -76,7 +79,11 @@ class EditorServer {
     if (!url.pathname.startsWith('/api/')) return this.asset(url.pathname, user)
     if (user === undefined) return json({ error: 'Unauthorized', signIn: access.signInPage }, 401)
     const call = /^\/api\/call\/([a-z_]+)$/.exec(url.pathname)
-    if (call && request.method === 'POST') return this.call(request, call[1])
+    if (call && request.method === 'POST') return this.call(request, call[1], user)
+    if (request.method === 'POST' && url.pathname === '/api/presence') {
+      this.options.room.moved(user, whereSchema.parse(await request.json()))
+      return json({ seen: true })
+    }
     if (request.method === 'POST' && url.pathname === '/api/agent/call') {
       const { tool, input, client } = (await request.json()) as { tool: string; input: unknown; client?: string }
       return json(await relay.call(tool, input, client))
@@ -90,7 +97,7 @@ class EditorServer {
         signedIn: access.signInPage !== undefined,
         build: this.summary(services.builds.state),
       })
-    if (url.pathname === '/api/events') return this.events(request)
+    if (url.pathname === '/api/events') return this.events(request, url.searchParams.get('client'))
     if (url.pathname === '/api/agent/clients') return json(relay.clients)
     if (url.pathname === '/api/agent') {
       const data = { id: url.searchParams.get('client') ?? crypto.randomUUID(), page: url.searchParams.get('page') ?? '' }
@@ -112,12 +119,16 @@ class EditorServer {
     return json({ error: 'Not found' }, 404)
   }
 
-  private async call(request: Request, name: string) {
+  private async call(request: Request, name: string, user: string) {
     if (!operationNames.includes(name as OperationName)) return json({ error: `No operation named ${name}` }, 404)
     if (!request.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Expected a JSON body' }, 415)
     const input: unknown = await request.json()
     const source = request.headers.get('x-editor-client') ?? 'server'
-    return json(await this.options.files.attributed(source, () => perform(this.options.services, name as OperationName, input)))
+    const live = liveOperations.has(name) ? String((input as { map?: unknown }).map) : undefined
+    const by = live === undefined ? { source } : { source, live }
+    const output = await this.options.files.attributed(by, () => perform(this.options.services, name as OperationName, input))
+    if (live !== undefined) this.options.room.edited({ source, user, name, input })
+    return json(output)
   }
 
   private async asset(pathname: string, user: string | undefined) {
@@ -143,18 +154,23 @@ class EditorServer {
     return { status: state.status }
   }
 
-  private events(request: Request) {
-    const { watcher, services } = this.options
+  private events(request: Request, client: string | null) {
+    const { watcher, services, room } = this.options
     const stream = new ReadableStream<Uint8Array>({
       start: (controller) => {
         const send = (event: string, data: unknown) => controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
         const stopWatching = watcher.subscribe((change: FileChange) => send('change', change))
+        const stopRoom = room.subscribe((event) => (event.kind === 'presence' ? send('presence', event.peers) : send('edit', event.edit)))
+        if (client) room.connected(client)
+        send('presence', room.peers)
         const stopBuilds = services.builds.subscribe((state, line) => send('build', { ...this.summary(state), ...(line === undefined ? {} : { line }) }))
         const keepAlive = setInterval(() => controller.enqueue(encoder.encode(': keep-alive\n\n')), keepAliveInterval)
         send('build', { ...this.summary(services.builds.state), lines: services.builds.state.lines })
         request.signal.addEventListener('abort', () => {
           stopWatching()
           stopBuilds()
+          stopRoom()
+          if (client) room.disconnected(client)
           clearInterval(keepAlive)
           controller.close()
         })

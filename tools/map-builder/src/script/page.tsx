@@ -16,7 +16,7 @@ import {
 } from '@tabler/icons-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { connectAgent } from '../app/agent'
-import { call, listen } from '../app/api'
+import { announce, call, listen } from '../app/api'
 import { appearance, usePersisted } from '../app/preferences'
 import type { Block, Row } from '../project/scripts/flow'
 import { Confirm } from '../ui/dialogs'
@@ -330,6 +330,7 @@ function Editor({ session }: { session: ScriptSession }) {
     addEventListener('beforeunload', guard)
     return () => removeEventListener('beforeunload', guard)
   }, [state.dirty])
+  useEffect(() => announce({ page: 'script' }), [])
   useEffect(
     () =>
       listen({

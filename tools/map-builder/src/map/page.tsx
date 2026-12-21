@@ -33,7 +33,7 @@ import { Menu, MenuContent, MenuContextTrigger } from '@ui-sdk/react/menu'
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { connectAgent } from '../app/agent'
-import { call, listen, signOut, visitor, type Visitor, restarted } from '../app/api'
+import { call, listen, signOut, visitor, type Visitor, restarted, announce, type Peer } from '../app/api'
 import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
@@ -58,6 +58,7 @@ import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
 import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, withUsualMovement } from './movement'
 import { MovementPanel } from './movement-panel'
+import { PeerAvatars } from './peers'
 import { MapSession } from './session'
 import type { Cell, Tool } from './tile-map'
 
@@ -161,6 +162,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [projects, setProjects] = useState<readonly { name: string }[]>([])
   const [signedIn, setSignedIn] = useState<Visitor | null>(null)
   const boot = useRef('')
+  const [peers, setPeers] = useState<readonly Peer[]>([])
   const api = useRef<TileMapApi>(null)
   const build = useBuild((finished) =>
     finished.status === 'succeeded'
@@ -357,14 +359,17 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   useEffect(
     () =>
       listen({
+        presence: setPeers,
+        edit: (edit) => session.receive(edit),
         change: (change) => {
-          if (!session.depends(change.path)) return
+          if (change.live === session.name || !session.depends(change.path)) return
           if (change.path.startsWith('data/tilesets/')) forgetAtlases()
           void session.reload()
         },
       }),
     [session],
   )
+  useEffect(() => announce({ page: 'map', map: session.name, mode, ...(cursor ? { x: cursor.x, y: cursor.y } : {}) }), [session, mode, cursor?.x, cursor?.y])
   useEffect(() => {
     if (!state.saving) return
     const guard = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -397,6 +402,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <BarSeparator />
         <BarSwitches label="Shown on the map" value={preferences.shown} choices={shownChoices} onValueChange={(shown) => view.set({ shown })} />
         <span className="flex-1" />
+        <PeerAvatars peers={peers} onVisit={(peer) => peer.map && peer.map !== session.name && leave(mapUrl(peer.map))} />
         {engineBehind > 0 && (
           <BarButton
             label={`${commitCount(engineBehind)}: ${engine.status?.incoming[0]}`}
@@ -424,7 +430,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
       </Bar>
       <Panels>
         <Panel label="Maps" grain defaultSize={16} minSize={10}>
-          <MapsPanel groups={groups} current={state.view.name} onOpen={leave} />
+          <MapsPanel groups={groups} current={state.view.name} peers={peers} onOpen={leave} />
         </Panel>
         <PanelHandle label="Resize map list" />
         <Panel label="Map">
@@ -437,6 +443,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                 stamp={stamp}
                 layers={activeLayers}
                 overlays={overlays}
+                peers={peers.filter((peer) => peer.page === 'map' && peer.map === session.name && peer.x !== undefined)}
                 showEvents={placingModes.includes(mode) || preferences.shown.includes('events')}
                 {...(mode === 'characters' ? { dimmed: 'markers' as const } : mode === 'events' ? { dimmed: 'characters' as const } : {})}
                 {...(frame ? { frame } : {})}

@@ -16,6 +16,7 @@ import { LocalAccess, PublicAccess } from './access'
 import { Accounts, Sessions, defaultAccountsPath } from './accounts'
 import { EditorServer } from './http'
 import { AgentRelay } from './relay'
+import { Room } from './room'
 import { SupervisedRelease, UnsupervisedRelease } from './release'
 import { announcementPath, packageDirectory, type Announcement } from './announcement'
 import { AttributedFiles, ProjectWatcher } from './watcher'
@@ -59,6 +60,7 @@ const builds = new BuildRunner({
 })
 const watcher = new ProjectWatcher(root, files)
 const relay = new AgentRelay()
+const room = new Room()
 const access = values['public-origin']
   ? new PublicAccess({
       origin: values['public-origin'],
@@ -83,6 +85,7 @@ const server = new EditorServer({
   files,
   watcher,
   relay,
+  room,
   access,
   port: apiPort,
   projectName: basename(root),

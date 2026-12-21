@@ -6,6 +6,12 @@ import type { ProjectFiles } from '../project/files'
 interface FileChange {
   readonly path: string
   readonly source?: string
+  readonly live?: string
+}
+
+interface Attribution {
+  readonly source: string
+  readonly live?: string
 }
 
 type ChangeListener = (change: FileChange) => void
@@ -16,18 +22,22 @@ const settleDelay = 120
 const ownWriteWindow = 2000
 
 class AttributedFiles implements ProjectFiles {
-  private readonly written = new Map<string, { source: string; at: number }>()
-  private readonly source = new AsyncLocalStorage<string>()
+  private readonly written = new Map<string, { by: Attribution; at: number }>()
+  private readonly attribution = new AsyncLocalStorage<Attribution>()
 
   constructor(private readonly inner: ProjectFiles) {}
 
-  attributed<Result>(source: string, work: () => Promise<Result>) {
-    return this.source.run(source, work)
+  attributed<Result>(by: Attribution, work: () => Promise<Result>) {
+    return this.attribution.run(by, work)
   }
 
   writer(path: string) {
     const record = this.written.get(path)
-    return record && Date.now() - record.at < ownWriteWindow ? record.source : undefined
+    return record && Date.now() - record.at < ownWriteWindow ? record.by : undefined
+  }
+
+  private noted(path: string) {
+    this.written.set(path, { by: this.attribution.getStore() ?? { source: 'server' }, at: Date.now() })
   }
 
   readText = (path: string) => this.inner.readText(path)
@@ -37,17 +47,17 @@ class AttributedFiles implements ProjectFiles {
   walk = (directory: string) => this.inner.walk(directory)
 
   writeText(path: string, text: string) {
-    this.written.set(path, { source: this.source.getStore() ?? 'server', at: Date.now() })
+    this.noted(path)
     return this.inner.writeText(path, text)
   }
 
   writeBytes(path: string, bytes: Uint8Array) {
-    this.written.set(path, { source: this.source.getStore() ?? 'server', at: Date.now() })
+    this.noted(path)
     return this.inner.writeBytes(path, bytes)
   }
 
   remove(path: string) {
-    this.written.set(path, { source: this.source.getStore() ?? 'server', at: Date.now() })
+    this.noted(path)
     return this.inner.remove(path)
   }
 }
@@ -88,8 +98,8 @@ class ProjectWatcher {
       path,
       setTimeout(() => {
         this.settling.delete(path)
-        const source = this.files.writer(path)
-        this.listeners.forEach((listener) => listener(source === undefined ? { path } : { path, source }))
+        const change = { path, ...this.files.writer(path) }
+        this.listeners.forEach((listener) => listener(change))
       }, settleDelay),
     )
   }
