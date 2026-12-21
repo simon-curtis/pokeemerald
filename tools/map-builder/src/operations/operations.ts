@@ -6,6 +6,7 @@ import { newGameSchema } from '../project/new-game'
 import { Project, ProjectError, propertyKeys } from '../project/project'
 import { ScriptDocument } from '../project/scripts/document'
 import { ScriptFlow } from '../project/scripts/flow'
+import type { UsualMovement } from '../project/movement'
 import { mapScriptsPath } from '../project/scripts/library'
 import type { BuildRunner } from './builds'
 import type { EngineUpdates } from './engine'
@@ -18,6 +19,7 @@ interface Services {
   readonly projects: GameProjects
   readonly servers: ProjectServers
   readonly engine: EngineUpdates
+  readonly movement: UsualMovement
 }
 
 interface Operation<Input extends z.ZodType, Output> {
@@ -332,11 +334,12 @@ const operations = {
     description: 'Describe the metatile atlas of a tileset pair.',
     input: z.strictObject({ primary: identifier, secondary: z.string().regex(/^[A-Za-z0-9_]+$/) }),
     tool: false,
-    run: async ({ project }, { primary, secondary }) => {
+    run: async ({ project, movement }, { primary, secondary }) => {
       const atlas = await project.atlas(primary, secondary)
       return {
         metatileCounts: atlas.metatileCounts,
         behaviors: atlas.behaviors,
+        movement: movement.forPair(primary, secondary, atlas.metatileCounts[1]),
         version: new Bun.CryptoHasher('sha256').update(atlas.png).digest('hex').slice(0, 16),
       }
     },

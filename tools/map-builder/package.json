@@ -7,6 +7,7 @@
     "start": "vp build && bun src/server/main.ts",
     "mcp": "bun src/mcp/main.ts",
     "account": "bun src/server/account.ts",
+    "movement-census": "bun src/project/movement-census.ts",
     "build": "vp build",
     "test": "bun test",
     "corpus": "bun test corpus",

@@ -28,7 +28,13 @@ Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks anoth
 
 ## Pages
 
-- `/?map=<Name>`: the map editor. Tile tools (pencil, rectangle, fill, eyedropper, multi-tile stamps) paint metatiles, collision and elevation. Events are placed, moved, edited and deleted on the map. The inspector holds the metatile palette, event fields, map properties and resize. Menus cover new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
+- `/?map=<Name>`: the map editor, which works in one of three modes (`1`, `2`, `3`):
+  - **Tiles** paints metatiles from the palette with the pencil, rectangle, fill and multi-tile stamps. A painted tile takes its usual movement with it: the collision and level it most often has in the original game's maps, or walkable ground for a tile those maps never use.
+  - **Movement** paints only where the player can walk, from named swatches (ground, blocked, water, stairs or ramp, raised, bridge, or any collision and level), and tints every cell that is not plain walkable ground.
+  - **Events** places, moves, edits and deletes events.
+
+  Map properties and resize are under **Map settings and size** in the Map menu, which also covers new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
+
 - `/script.html?map=<Name>`, `?label=<Label>` or `?path=<file>`: the script editor. Each labelled section is a node and each statement a row. Rows that jump or refer to another section have a port; drag it to a section, or focus the row and press `C`, to retarget it. Saving writes the whole file and refuses if the file changed on disk since it was opened.
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
@@ -81,6 +87,10 @@ src/script/       script editor page
 src/ui/           styled wrappers over UI-SDK components
 fixtures/engine/  a miniature engine tree the unit tests read
 ```
+
+## Usual movement
+
+`src/project/usual-movement.json` holds, for each tileset, the movement each of its metatiles usually has. `bun run movement-census <tree>` rebuilds it from a tree that still has the original maps, and prints how often those maps agree with it.
 
 ## Checks
 

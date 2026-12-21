@@ -9,7 +9,6 @@ import {
   IconHandStop,
   IconHash,
   IconMoon,
-  IconMountain,
   IconPointer,
   IconRectangle,
   IconSquareRoundedPlus,
@@ -30,9 +29,8 @@ import {
   IconTerminal2,
 } from '@tabler/icons-react'
 import { Menu, MenuContent, MenuContextTrigger } from '@ui-sdk/react/menu'
-import { ChoiceSelect } from '../ui/fields'
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { connectAgent } from '../app/agent'
 import { call, listen, signOut, visitor, type Visitor } from '../app/api'
 import { useEngine } from '../app/engine'
@@ -44,7 +42,6 @@ import { CommandPalette, type CommandSection } from '../ui/command'
 import { Log } from '../ui/log'
 import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
 import { Notices, reported, toast } from '../ui/notices'
-import { Sheets } from '../ui/tabs'
 import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { button, control, popup, primaryButton } from '../ui/styles'
@@ -54,10 +51,11 @@ import { MapPanel } from './map-panel'
 import { MapsPanel, mapUrl, type Groups } from './maps-panel'
 import { NewProjectDialog, OpenProjectDialog } from './project-dialogs'
 import { MapCanvas, type TileMapApi } from './canvas'
-import { copied, layerValue, withLayer, type CellLayer, type Region, type Stamp } from './cells'
+import { allLayers, copied, layerValue, withLayer, type Region, type Stamp } from './cells'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
-import { collisionChoices, collisionNames, elevationChoices, elevationName } from './levels'
+import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, withUsualMovement } from './movement'
+import { MovementPanel } from './movement-panel'
 import { MapSession } from './session'
 import type { Cell, Tool } from './tile-map'
 
@@ -71,22 +69,36 @@ const tools: readonly Choice<Tool>[] = [
   { value: 'place', label: 'Place event', shortcut: 'o', icon: <IconSquareRoundedPlus {...icon} /> },
   { value: 'pan', label: 'Pan', shortcut: 'h', icon: <IconHandStop {...icon} /> },
 ]
-const layerChoices: readonly Choice<CellLayer>[] = [
-  { value: 'metatile', label: 'Paint metatiles', icon: <IconStack2 {...icon} /> },
-  { value: 'collision', label: 'Paint collision', icon: <IconWall {...icon} /> },
-  { value: 'elevation', label: 'Paint elevation', icon: <IconMountain {...icon} /> },
+type Mode = 'tiles' | 'movement' | 'events'
+type Shown = 'grid' | 'movement' | 'ids' | 'behaviors' | 'events'
+
+const modeLabel = (text: string, glyph: ReactNode) => (
+  <>
+    {glyph}
+    <span className="pr-1 text-xs font-medium">{text}</span>
+  </>
+)
+const modes: readonly Choice<Mode>[] = [
+  { value: 'tiles', label: 'Paint tiles', shortcut: '1', icon: modeLabel('Tiles', <IconStack2 {...icon} />) },
+  { value: 'movement', label: 'Paint where the player can walk', shortcut: '2', icon: modeLabel('Movement', <IconWall {...icon} />) },
+  { value: 'events', label: 'Place and edit events', shortcut: '3', icon: modeLabel('Events', <IconUsers {...icon} />) },
 ]
-const overlayChoices: readonly Choice<Overlay | 'events'>[] = [
+const modeTools: Readonly<Record<Mode, readonly Tool[]>> = {
+  tiles: ['select', 'pencil', 'rectangle', 'fill', 'pick', 'pan'],
+  movement: ['select', 'pencil', 'rectangle', 'fill', 'pick', 'pan'],
+  events: ['select', 'place', 'pan'],
+}
+const modeTool: Readonly<Record<Mode, Tool>> = { tiles: 'pencil', movement: 'pencil', events: 'select' }
+const shownChoices: readonly Choice<Shown>[] = [
   { value: 'grid', label: 'Grid', shortcut: "'", icon: <IconBorderAll {...icon} /> },
-  { value: 'collision', label: 'Collision overlay', icon: <IconWall {...icon} /> },
-  { value: 'elevation', label: 'Elevation overlay', icon: <IconMountain {...icon} /> },
+  { value: 'movement', label: 'Movement overlay', icon: <IconWall {...icon} /> },
   { value: 'ids', label: 'Metatile ids', icon: <IconHash {...icon} /> },
   { value: 'behaviors', label: 'Behaviors', icon: <IconCategory {...icon} /> },
-  { value: 'events', label: 'Events', icon: <IconUsers {...icon} /> },
+  { value: 'events', label: 'Event markers', icon: <IconUsers {...icon} /> },
 ]
 
 const view = persisted('map-builder.view', {
-  overlays: ['grid', 'events'] as (Overlay | 'events')[],
+  shown: ['grid', 'events'] as Shown[],
   paletteFilter: 'all' as PaletteFilter,
   paletteZoom: 2,
 })
@@ -108,7 +120,6 @@ function useSession(name: string | null) {
   return { session, failure }
 }
 
-type Sheet = 'tiles' | 'event' | 'map'
 type Dialog = 'new-map' | 'tilesets' | 'remove-map' | 'new-game' | 'new-project' | 'projects' | null
 
 const templateChoices = eventTemplates.map((template) => ({ value: template, label: template.replace('_', ' ') }))
@@ -128,17 +139,16 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const preferences = usePersisted(view)
   const { theme } = usePersisted(appearance)
   const [tool, setTool] = useState<Tool>('select')
-  const [layers, setLayers] = useState<CellLayer[]>(['metatile'])
+  const [mode, setMode] = useState<Mode>('tiles')
+  const [movement, setMovement] = useState(startingBrush)
+  const [settings, setSettings] = useState(false)
   const [metatiles, setMetatiles] = useState<Stamp>({ width: 1, height: 1, cells: [1] })
-  const [collision, setCollision] = useState(0)
-  const [elevation, setElevation] = useState(3)
   const [clipboard, setClipboard] = useState<Stamp | null>(null)
   const [template, setTemplate] = useState<EventTemplate>('object')
   const [selected, setSelected] = useState<string | null>(null)
   const [region, setRegion] = useState<Region | null>(null)
   const [frame, setFrame] = useState<Region | null>(null)
   const [cursor, setCursor] = useState<Cell | null>(null)
-  const [sheet, setSheet] = useState<Sheet>('tiles')
   const [dialog, setDialog] = useState<Dialog>(null)
   const [palette, setPalette] = useState(false)
   const [logShown, setLogShown] = useState(false)
@@ -154,12 +164,15 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   )
 
   const stamp = useMemo<Stamp>(
-    () =>
-      clipboard ?? { ...metatiles, cells: metatiles.cells.map((cell) => withLayer(withLayer(cell & 0x3ff, 'collision', collision), 'elevation', elevation)) },
-    [clipboard, metatiles, collision, elevation],
+    () => clipboard ?? (mode === 'movement' ? movementStamp(movement) : withUsualMovement(metatiles, state.atlas.movement)),
+    [clipboard, mode, movement, metatiles, state.atlas],
   )
-  const activeLayers = clipboard ? (['metatile', 'collision', 'elevation'] as const) : layers
-  const overlays = preferences.overlays.filter((overlay): overlay is Overlay => overlay !== 'events')
+  const activeLayers = !clipboard && mode === 'movement' ? paintedLayers(movement) : allLayers
+  const overlays: Overlay[] = [
+    ...preferences.shown.filter((shown): shown is 'grid' | 'ids' | 'behaviors' => shown === 'grid' || shown === 'ids' || shown === 'behaviors'),
+    ...(mode === 'movement' || preferences.shown.includes('movement') ? (['movement'] as const) : []),
+  ]
+  const availableTools = tools.filter((choice) => modeTools[mode].includes(choice.value))
   const grid = { width: state.view.layout.width, height: state.view.layout.height, cells: state.cells }
   const selectedEvent = useMemo(() => {
     try {
@@ -175,9 +188,19 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     setClipboard(null)
     setMetatiles(next)
   }
+  const closeSettings = () => {
+    setSettings(false)
+    setFrame(null)
+  }
+  const changeMode = (next: Mode) => {
+    setMode(next)
+    closeSettings()
+    if (!modeTools[next].includes(tool)) setTool(modeTool[next])
+  }
+  const chooseTool = (next: Tool) => modeTools[mode].includes(next) && setTool(next)
   const select = (id: string | null) => {
     setSelected(id)
-    if (id) setSheet('event')
+    if (id) changeMode('events')
   }
   const copyRegion = () => region && setClipboard(copied(grid, region))
   const clearRegion = () => {
@@ -191,6 +214,11 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         .map((index) => ({ index, before: state.cells[index], after: withLayer(state.cells[index], 'metatile', metatiles.cells[0] & 0x3ff) }))
         .filter((change) => change.before !== change.after),
     )
+  }
+  const paste = () => {
+    if (!clipboard) return
+    changeMode('tiles')
+    setTool('pencil')
   }
   const removeSelected = () => {
     if (!selected) return clearRegion()
@@ -232,7 +260,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const mapActions: readonly Action[] = [
     { value: 'new-map', label: 'New map…', run: () => setDialog('new-map') },
     { value: 'tilesets', label: 'Change tilesets…', run: () => setDialog('tilesets') },
-    { value: 'resize', label: 'Resize or crop…', run: () => setSheet('map') },
+    { value: 'settings', label: 'Map settings and size…', run: () => setSettings(true) },
     { value: 'scripts', label: 'Open map scripts', run: () => leave(`script.html?map=${state.view.scriptsOwner}`) },
     { value: 'new-game', label: 'New game settings…', separated: true, run: () => setDialog('new-game') },
     { value: 'new-project', label: 'New project…', separated: true, run: () => setDialog('new-project') },
@@ -245,7 +273,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     { value: 'redo', label: 'Redo', shortcut: 'mod+shift+z', disabled: !state.canRedo, run: () => session.redo() },
     { value: 'copy', label: 'Copy tiles', shortcut: 'mod+c', disabled: !region, separated: true, run: () => void copyRegion() },
     { value: 'cut', label: 'Cut tiles', shortcut: 'mod+x', disabled: !region, run: () => (copyRegion(), clearRegion()) },
-    { value: 'paste', label: 'Paste tiles', shortcut: 'mod+v', disabled: !clipboard, run: () => setTool('pencil') },
+    { value: 'paste', label: 'Paste tiles', shortcut: 'mod+v', disabled: !clipboard, run: paste },
     { value: 'clear', label: 'Clear tiles', disabled: !region, run: clearRegion },
     { value: 'open-script', label: 'Open event script', disabled: !script, separated: true, run: () => script && leave(scriptUrl(script)) },
     { value: 'delete-event', label: 'Delete event', shortcut: 'delete', destructive: true, disabled: !selected, run: removeSelected },
@@ -254,7 +282,13 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     {
       label: 'Commands',
       entries: [
-        ...tools.map((choice) => ({
+        ...modes.map((choice) => ({
+          value: `mode:${choice.value}`,
+          label: `Mode: ${choice.label}`,
+          shortcut: choice.shortcut,
+          run: () => changeMode(choice.value),
+        })),
+        ...availableTools.map((choice) => ({
           value: `tool:${choice.value}`,
           label: `Tool: ${choice.label}`,
           shortcut: choice.shortcut?.toUpperCase(),
@@ -281,12 +315,13 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     },
   ]
 
-  for (const choice of tools) useShortcut(choice.shortcut!, () => setTool(choice.value), { description: choice.label })
+  for (const choice of tools) useShortcut(choice.shortcut!, () => chooseTool(choice.value), { description: choice.label })
+  for (const choice of modes) useShortcut(choice.shortcut!, () => changeMode(choice.value), { description: choice.label })
   useShortcut('mod+z', () => session.undo(), { description: 'Undo', allowInInput: false })
   useShortcut('mod+shift+z mod+y', () => session.redo(), { description: 'Redo', allowInInput: false })
   useShortcut('mod+c', copyRegion, { description: 'Copy tiles', allowInInput: false, when: () => region !== null })
   useShortcut('mod+x', () => (copyRegion(), clearRegion()), { description: 'Cut tiles', allowInInput: false, when: () => region !== null })
-  useShortcut('mod+v', () => clipboard && setTool('pencil'), { description: 'Paste tiles', allowInInput: false, when: () => clipboard !== null })
+  useShortcut('mod+v', paste, { description: 'Paste tiles', allowInInput: false, when: () => clipboard !== null })
   useShortcut('delete backspace', removeSelected, { description: 'Delete event or clear tiles' })
   useShortcut('mod+k', () => setPalette(true), { description: 'Command palette' })
   useShortcut('mod+b', () => startBuild(false), { description: 'Build ROM' })
@@ -320,9 +355,9 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <ActionMenu label="Map" icon={<IconMap2 {...icon} />} actions={mapActions} />
         <ActionMenu label="Edit" actions={editActions} />
         <BarSeparator />
-        <BarChoice label="Tool" value={tool} choices={tools} onValueChange={setTool} />
+        <BarChoice label="Mode" value={mode} choices={modes} onValueChange={changeMode} />
         <BarSeparator />
-        <BarSwitches label="Painted layers" value={layers} choices={layerChoices} onValueChange={(next) => next.length > 0 && setLayers(next)} />
+        <BarChoice label="Tool" value={tool} choices={availableTools} onValueChange={setTool} />
         <BarSeparator />
         <BarGroup>
           <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
@@ -335,7 +370,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           <BarButton label="Fit map" shortcut="0" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fitMap()} />
         </BarGroup>
         <BarSeparator />
-        <BarSwitches label="Overlays" value={preferences.overlays} choices={overlayChoices} onValueChange={(next) => view.set({ overlays: next })} />
+        <BarSwitches label="Shown on the map" value={preferences.shown} choices={shownChoices} onValueChange={(shown) => view.set({ shown })} />
         <span className="flex-1" />
         {engineBehind > 0 && (
           <BarButton
@@ -385,7 +420,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                 stamp={stamp}
                 layers={activeLayers}
                 overlays={overlays}
-                showEvents={preferences.overlays.includes('events')}
+                showEvents={mode === 'events' || preferences.shown.includes('events')}
                 {...(frame ? { frame } : {})}
                 selected={selected}
                 region={region}
@@ -396,11 +431,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   if (next) setSelected(null)
                 }}
                 onPaint={(changes) => session.paint(changes)}
-                onPick={(picked) => {
-                  pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] })
-                  setCollision(layerValue(picked, 'collision'))
-                  setElevation(layerValue(picked, 'elevation'))
-                }}
+                onPick={(picked) => (mode === 'movement' ? setMovement(brushFrom(picked)) : pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] }))}
                 onPlace={place}
                 onMove={(id, target) => session.editEvents((map) => withEventChanged(map, id, { x: target.x, y: target.y }))}
                 onCursorChange={setCursor}
@@ -427,98 +458,73 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         </Panel>
         <PanelHandle label="Resize inspector" />
         <Panel label="Inspector" grain defaultSize={24} minSize={16}>
-          <Sheets
-            label="Inspector"
-            value={sheet}
-            onValueChange={setSheet}
-            sheets={[
-              {
-                value: 'tiles',
-                label: 'Tiles',
-                content: (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2 border-b border-edge p-2 text-xs text-muted">
-                      <label className="flex items-center gap-1">
-                        Collision
-                        <span className="w-28">
-                          <ChoiceSelect
-                            label="Collision"
-                            value={String(collision)}
-                            choices={collisionChoices}
-                            onCommit={(next) => setCollision(Number(next))}
-                          />
-                        </span>
-                      </label>
-                      <label className="flex items-center gap-1">
-                        Elevation
-                        <span className="w-48">
-                          <ChoiceSelect
-                            label="Elevation"
-                            value={String(elevation)}
-                            choices={elevationChoices}
-                            onCommit={(next) => setElevation(Number(next))}
-                          />
-                        </span>
-                      </label>
-                      <BarChoice
-                        label="Palette filter"
-                        value={preferences.paletteFilter}
-                        choices={paletteFilters}
-                        onValueChange={(paletteFilter) => view.set({ paletteFilter })}
-                      />
-                      <BarChoice
-                        label="Palette zoom"
-                        value={String(preferences.paletteZoom) as '1' | '2' | '3'}
-                        choices={paletteZooms}
-                        onValueChange={(zoom) => view.set({ paletteZoom: Number(zoom) })}
-                      />
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-auto p-2">
-                      <TilePalette
-                        atlas={state.atlas}
-                        used={state.cells}
-                        filter={preferences.paletteFilter}
-                        zoom={preferences.paletteZoom}
-                        picked={metatiles}
-                        onPick={pickBrush}
-                      />
-                    </div>
-                  </>
-                ),
-              },
-              {
-                value: 'event',
-                label: 'Events',
-                content: (
-                  <>
-                    <div className="flex flex-col gap-2 border-b border-edge p-2">
-                      <p className="text-xs text-muted">
-                        Pick a kind, then click a tile to place it. With the map focused, arrow keys move the cursor and Enter places.
-                      </p>
-                      <ToggleGroup
-                        aria-label="Event kind"
-                        value={tool === 'place' ? [template] : []}
-                        onValueChange={([next]) => {
-                          if (!next) return setTool('select')
-                          setTemplate(next as EventTemplate)
-                          setTool('place')
-                        }}
-                        className="flex flex-wrap gap-1"
-                      >
-                        {templateChoices.map((choice) => (
-                          <Toggle key={choice.value} value={choice.value} className={`${control} border border-edge px-2 capitalize`}>
-                            {choice.label}
-                          </Toggle>
-                        ))}
-                      </ToggleGroup>
-                    </div>
-                    {selectedEvent && <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} onRemoved={() => setSelected(null)} />}
-                  </>
-                ),
-              },
-              { value: 'map', label: 'Map', content: <MapPanel session={session} state={state} onFrameChange={setFrame} /> },
-            ]}
-          />
+          {settings ? (
+            <>
+              <header className="flex h-9 shrink-0 items-center justify-between border-b border-edge px-2">
+                <span className="font-medium">Map settings</span>
+                <button type="button" className={button} onClick={closeSettings}>
+                  Done
+                </button>
+              </header>
+              <MapPanel session={session} state={state} onFrameChange={setFrame} />
+            </>
+          ) : mode === 'tiles' ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 border-b border-edge p-2 text-xs text-muted">
+                <BarChoice
+                  label="Palette filter"
+                  value={preferences.paletteFilter}
+                  choices={paletteFilters}
+                  onValueChange={(paletteFilter) => view.set({ paletteFilter })}
+                />
+                <BarChoice
+                  label="Palette zoom"
+                  value={String(preferences.paletteZoom) as '1' | '2' | '3'}
+                  choices={paletteZooms}
+                  onValueChange={(zoom) => view.set({ paletteZoom: Number(zoom) })}
+                />
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto p-2">
+                <TilePalette
+                  atlas={state.atlas}
+                  used={state.cells}
+                  filter={preferences.paletteFilter}
+                  zoom={preferences.paletteZoom}
+                  picked={metatiles}
+                  onPick={pickBrush}
+                />
+              </div>
+            </>
+          ) : mode === 'movement' ? (
+            <MovementPanel brush={movement} onChange={setMovement} />
+          ) : (
+            <>
+              <div className="flex flex-col gap-2 border-b border-edge p-2">
+                <p className="text-xs text-muted">
+                  Pick a kind, then click a tile to place it. With the map focused, arrow keys move the cursor and Enter places.
+                </p>
+                <ToggleGroup
+                  aria-label="Event kind"
+                  value={tool === 'place' ? [template] : []}
+                  onValueChange={([next]) => {
+                    if (!next) return setTool('select')
+                    setTemplate(next as EventTemplate)
+                    setTool('place')
+                  }}
+                  className="flex flex-wrap gap-1"
+                >
+                  {templateChoices.map((choice) => (
+                    <Toggle key={choice.value} value={choice.value} className={`${control} border border-edge px-2 capitalize`}>
+                      {choice.label}
+                    </Toggle>
+                  ))}
+                </ToggleGroup>
+              </div>
+              {selectedEvent && (
+                <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} sprites={sprites} onRemoved={() => setSelected(null)} />
+              )}
+            </>
+          )}
         </Panel>
       </Panels>
       <output aria-label="Status" className="grain relative flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">

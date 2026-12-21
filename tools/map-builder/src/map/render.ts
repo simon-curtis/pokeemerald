@@ -1,7 +1,7 @@
 import type { Viewport } from '@ui-sdk/core'
 import type { Region } from './cells'
 
-type Overlay = 'grid' | 'collision' | 'elevation' | 'ids' | 'behaviors'
+type Overlay = 'grid' | 'movement' | 'ids' | 'behaviors'
 
 interface Tilemap {
   readonly width: number
@@ -41,7 +41,24 @@ const overLayerOffset = atlasColumns * tile
 const borderMargin = 7
 const borderSide = 2
 const labelFrom = 26
-const elevationHues = [0, 0, 28, 56, 84, 112, 140, 168, 196, 224, 252, 280, 308, 336, 14, 42]
+const blockedColor = 'rgb(239 68 68 / 0.5)'
+const groundElevation = 3
+const namedElevationColors: Readonly<Record<number, string>> = {
+  0: 'rgb(255 255 255 / 0.4)',
+  1: 'rgb(56 132 255 / 0.5)',
+  4: 'rgb(245 158 11 / 0.5)',
+  15: 'rgb(168 85 247 / 0.55)',
+}
+
+function movementColor(collision: number, elevation: number) {
+  if (collision !== 0) return blockedColor
+  if (elevation === groundElevation) return null
+  return namedElevationColors[elevation] ?? `hsl(${150 + elevation * 17} 70% 50% / 0.5)`
+}
+
+function movementLabel(collision: number, elevation: number) {
+  return collision === 0 && elevation !== groundElevation && !(elevation in namedElevationColors) ? String(elevation) : null
+}
 
 class Surface {
   readonly context: CanvasRenderingContext2D
@@ -155,17 +172,14 @@ function drawOverlays(surface: Surface, scene: Scene) {
       surface.context.fillStyle = `hsla(${(behavior * 47) % 360}, 85%, 55%, 0.45)`
       surface.context.fillRect(...box)
     }
-    if (overlays.has('elevation')) {
-      surface.context.fillStyle = `hsla(${elevationHues[elevation]}, 80%, 55%, ${elevation === 0 ? 0 : 0.35})`
-      surface.context.fillRect(...box)
-    }
-    if (overlays.has('collision') && collision !== 0) {
-      surface.context.fillStyle = 'rgba(239, 68, 68, 0.45)'
+    const tint = overlays.has('movement') ? movementColor(collision, elevation) : null
+    if (tint) {
+      surface.context.fillStyle = tint
       surface.context.fillRect(...box)
     }
     if (!labelled) return
     if (overlays.has('ids')) surface.label(metatile.toString(16).toUpperCase().padStart(3, '0'), column, row)
-    else if (overlays.has('elevation')) surface.label(String(elevation), column, row)
+    else if (overlays.has('movement') && movementLabel(collision, elevation)) surface.label(String(elevation), column, row)
     else if (overlays.has('behaviors') && behavior !== 0) surface.label(behavior.toString(16).toUpperCase().padStart(2, '0'), column, row)
   })
   if (overlays.has('grid') && surface.size >= 8) drawGrid(surface, area)
@@ -198,4 +212,4 @@ function drawOver(canvas: HTMLCanvasElement, scene: Scene, viewport: Viewport) {
   if (scene.cursor) surface.outline(scene.cursor, '#facc15')
 }
 
-export { atlasColumns, drawOver, drawUnder, tile, type Overlay, type Placed, type Scene, type SightLine, type Tilemap }
+export { atlasColumns, drawOver, drawUnder, tile, type Overlay, type Placed, type Scene, type SightLine, type Tilemap, movementColor }
