@@ -1,1 +1,0 @@
-#define BG_EVENT_PLAYER_FACING_ANY 0
