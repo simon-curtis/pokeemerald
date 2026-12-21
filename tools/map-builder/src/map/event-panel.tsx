@@ -5,7 +5,7 @@ import { ChoiceField, NumberField, SearchField, TextField } from '../ui/fields'
 import { reported, toast } from '../ui/notices'
 import { button, dangerButton } from '../ui/styles'
 import { describe } from './canvas'
-import { elevationChoices } from './levels'
+import { elevationChoices } from './movement'
 import type { MapSession } from './session'
 
 type Category = ConstantCategory | 'maps' | 'labels'

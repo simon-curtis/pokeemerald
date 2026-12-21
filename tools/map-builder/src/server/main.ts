@@ -8,6 +8,8 @@ import { EngineUpdates } from '../operations/engine'
 import { GameProjects } from '../operations/projects'
 import { ProjectServers } from '../operations/servers'
 import { DiskFiles } from '../project/files'
+import { UsualMovement } from '../project/movement'
+import usualMovement from '../project/usual-movement.json'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
 import { LocalAccess, PublicAccess } from './access'
@@ -61,7 +63,7 @@ const access = values['public-origin']
   : new LocalAccess({ token, port: apiPort, trustedOrigins: values.dev ? [uiUrl, `http://localhost:${uiPort}`] : [] })
 const servers = new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: values.dev, firstPort: apiPort + 1 })
 const server = new EditorServer({
-  services: { project, builds, projects: new GameProjects(root), servers, engine: new EngineUpdates(root) },
+  services: { project, builds, projects: new GameProjects(root), servers, engine: new EngineUpdates(root), movement: new UsualMovement(usualMovement) },
   files,
   watcher,
   relay,
