@@ -336,11 +336,13 @@ function Editor({ session }: { session: ScriptSession }) {
     addEventListener('beforeunload', guard)
     return () => removeEventListener('beforeunload', guard)
   }, [state.dirty])
+  const [mapRevision, setMapRevision] = useState(0)
   useEffect(() => announce({ page: 'script' }), [])
   useEffect(
     () =>
       listen({
         change: (change) => {
+          if (change.path.endsWith('/map.json')) return setMapRevision((current) => current + 1)
           if (change.path !== state.path) return
           if (session.state().dirty)
             toast.warning('File changed on disk', {
@@ -424,7 +426,17 @@ function Editor({ session }: { session: ScriptSession }) {
         </BarGroup>
       </Bar>
       {view === 'steps' && (
-        <StepsEditor session={session} state={state} entry={entry} map={map} apiRef={steps} onEntry={setEntry} onAdvanced={() => setView('advanced')} />
+        <StepsEditor
+          session={session}
+          state={state}
+          entry={entry}
+          map={map}
+          mapRevision={mapRevision}
+          onMapChange={() => setMapRevision((current) => current + 1)}
+          apiRef={steps}
+          onEntry={setEntry}
+          onAdvanced={() => setView('advanced')}
+        />
       )}
       {view === 'advanced' && (
         <Panels>

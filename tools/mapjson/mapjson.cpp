@@ -422,6 +422,10 @@ void process_event_constants(const vector<string> &map_filepaths, string output_
             if (warp_event.object_items().find("warp_id") != warp_event.object_items().end())
                 map_ids_text << "#define " << json_to_string(warp_event, "warp_id") << " " << i << "\n";
         }
+        // Get the tile of each named place, as the two operands of walk_to.
+        for (auto &place : map_data["places"].array_items())
+            map_ids_text << "#define " << json_to_string(place, "place_id") << " "
+                         << json_to_string(place, "x") << ", " << json_to_string(place, "y") << "\n";
         // Only output if we found any IDs
         string temp = map_ids_text.str();
         if (!temp.empty()) {

@@ -20,14 +20,14 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { call } from '../app/api'
 import type { Blueprint } from '../project/scripts/blueprint'
-import { NamedField, TextField } from '../ui/fields'
+import { Icon as Picture, NamedField, TextField } from '../ui/fields'
 import { button, control, field as fieldStyle, segment, segments } from '../ui/styles'
-import type { Card, Field, Member, Socket } from './cards'
+import type { Card, Field, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
 import {
-  destinationOf,
   furthest,
+  goalOf,
   moveName,
   movesIn,
   movesOf,
@@ -37,6 +37,8 @@ import {
   walkingTo,
   walkTo,
   wayOf,
+  type Goal,
+  type Landmark,
   type Move,
   type Run,
   type Tile,
@@ -168,11 +170,11 @@ const longest = 99
 interface PickedStep {
   readonly number: number
   readonly before: readonly Move[]
-  readonly destination?: Tile
+  readonly goal?: Goal
   readonly stops: readonly (Tile & { readonly number: number })[]
 }
 
-type Picker = (step: PickedStep, onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
+type Picker = (step: PickedStep, onClose: () => void, onPicked: (target: Tile | Landmark) => void) => ReactNode
 
 function Coordinate({ axis, value, onCommit }: { axis: 'x' | 'y'; value: string; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value)
@@ -195,6 +197,7 @@ function Coordinate({ axis, value, onCommit }: { axis: 'x' | 'y'; value: string;
 
 function MoveRow({
   run,
+  goal,
   number,
   picker,
   onChange,
@@ -203,8 +206,9 @@ function MoveRow({
   onDrop,
 }: {
   run: Run
+  goal?: Goal
   number: number
-  picker?: (onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
+  picker?: (onClose: () => void, onPicked: (target: Tile | Landmark) => void) => ReactNode
   onChange: (run: Run) => void
   onShift: (by: -1 | 1) => void
   onDragStart: () => void
@@ -212,9 +216,8 @@ function MoveRow({
 }) {
   const [picking, setPicking] = useState(false)
   const [over, setOver] = useState(false)
-  const going = run.name === walkTo
-  const Icon = going ? IconMapPin : (ways.find(({ way }) => way === wayOf(run.name))?.icon ?? IconPointFilled)
-  const name = moveName(run.name)
+  const Icon = goal ? IconMapPin : (ways.find(({ way }) => way === wayOf(run.name))?.icon ?? IconPointFilled)
+  const name = goal ? 'Walk to' : moveName(run.name)
   return (
     <li
       onDragOver={(event) => {
@@ -248,11 +251,23 @@ function MoveRow({
       </button>
       <span className="w-3 shrink-0 text-right text-[10px] text-muted tabular-nums">{number}</span>
       <Icon size={14} className="shrink-0 text-muted" />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      {going ? (
-        <span className="flex items-center gap-1 text-muted">
-          <Coordinate axis="x" value={run.operands[0]} onCommit={(x) => onChange({ ...run, operands: [x, run.operands[1]] })} />
-          <Coordinate axis="y" value={run.operands[1]} onCommit={(y) => onChange({ ...run, operands: [run.operands[0], y] })} />
+      <span className={goal && goal.kind !== 'tile' ? 'shrink-0' : 'min-w-0 flex-1 truncate'}>{name}</span>
+      {goal ? (
+        <span className={`flex items-center gap-1 text-muted ${goal.kind === 'tile' ? '' : 'min-w-0 flex-1'}`}>
+          {goal.kind === 'tile' ? (
+            <>
+              <Coordinate axis="x" value={run.operands[0]} onCommit={(x) => onChange({ ...run, operands: [x, run.operands[1]] })} />
+              <Coordinate axis="y" value={run.operands[1]} onCommit={(y) => onChange({ ...run, operands: [run.operands[0], y] })} />
+            </>
+          ) : (
+            <span
+              title={goal.missing ? run.operands[0] : goal.label}
+              className={`flex min-w-0 flex-1 items-center gap-1 ${goal.missing ? 'text-danger' : 'text-ink'}`}
+            >
+              <Picture src={goal.icon} size={16} />
+              <span className="truncate font-medium">{goal.label}</span>
+            </span>
+          )}
           {picker && (
             <button type="button" aria-label={`Pick step ${number} on the map`} title="Pick on the map" className={quiet} onClick={() => setPicking(true)}>
               <IconMapPin size={12} />
@@ -285,13 +300,25 @@ function MoveRow({
       {picking &&
         picker?.(
           () => setPicking(false),
-          (tile) => onChange({ ...run, ...walkingTo(tile) }),
+          (target) => onChange({ ...run, ...walkingTo(target) }),
         )}
     </li>
   )
 }
 
-function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: Field; picker?: Picker; onCommit: (moves: readonly Move[]) => void }) {
+function Moves({
+  state,
+  field,
+  landmarks,
+  picker,
+  onCommit,
+}: {
+  state: ScriptState
+  field: Field
+  landmarks: readonly Landmark[]
+  picker?: Picker
+  onCommit: (moves: readonly Move[]) => void
+}) {
   const [adding, setAdding] = useState(false)
   const [pace, setPace] = useState<(typeof paces)[number]['key']>('walk')
   const dragged = useRef<number>(undefined)
@@ -308,14 +335,12 @@ function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: 
     if (from === undefined || from === to || to < 0 || to >= runs.length) return
     written(runs.toSpliced(from, 1).toSpliced(to, 0, runs[from]))
   }
-  const stops = runs.flatMap((run, index) => {
-    const tile = destinationOf(run)
-    return tile ? [{ ...tile, number: index + 1 }] : []
-  })
+  const goals = runs.map((run) => goalOf(run, landmarks))
+  const stops = goals.flatMap((goal, index) => (goal?.at ? [{ ...goal.at, number: index + 1 }] : []))
   const picked = (index: number): PickedStep => ({
     number: index + 1,
     before: movesOf(runs.slice(0, index)),
-    destination: runs[index] && destinationOf(runs[index]),
+    goal: goals[index],
     stops: stops.filter((stop) => stop.number !== index + 1),
   })
   const stem = paces.find((each) => each.key === pace)!.stem
@@ -323,7 +348,7 @@ function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: 
     <Section title="Moves" aside={<span className="text-[11px] text-muted tabular-nums">{runs.length === 1 ? '1 step' : `${runs.length} steps`}</span>}>
       {runs.length === 0 ? (
         <p className="sunken rounded-md border border-dashed border-edge px-2.5 py-2 text-[11px] leading-4 text-muted">
-          Nothing yet. Add tiles to walk to, turns, single steps and jumps in the order they should happen.
+          Nothing yet. Add places to walk to, turns, single steps and jumps in the order they should happen.
         </p>
       ) : (
         <ol className="sunken flex flex-col divide-y divide-edge rounded-md border border-edge bg-surface">
@@ -331,6 +356,7 @@ function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: 
             <MoveRow
               key={index}
               run={run}
+              goal={goals[index]}
               number={index + 1}
               picker={picker && ((onClose, onPicked) => picker(picked(index), onClose, onPicked))}
               onChange={(next) => written(runs.with(index, next))}
@@ -341,18 +367,18 @@ function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: 
           ))}
         </ol>
       )}
-      {runs.length > 0 && <p className="text-[11px] leading-4 text-muted">{travelOf(moves)}.</p>}
+      {runs.length > 0 && <p className="text-[11px] leading-4 text-muted">{travelOf(moves, landmarks)}.</p>}
       {state.catalog.find(walkTo) && (
         <button type="button" className={`${button} self-start`} onClick={() => (picker ? setAdding(true) : added(walkingTo({ x: 0, y: 0 })))}>
           <IconMapPin size={13} />
-          Walk to a tile
+          Walk to…
         </button>
       )}
       {adding &&
         picker?.(
           picked(runs.length),
           () => setAdding(false),
-          (tile) => added(walkingTo(tile)),
+          (target) => added(walkingTo(target)),
         )}
       <div className="flex items-center gap-3 pt-1">
         <div className="grid shrink-0 grid-cols-3 grid-rows-2 gap-1">
@@ -444,8 +470,9 @@ function StepPanel({
   card,
   cards,
   entry,
-  cast,
+  landmarks,
   map,
+  onPlaced,
   reshape,
   onJump,
   onMoves,
@@ -456,8 +483,9 @@ function StepPanel({
   card: Card
   cards: readonly Card[]
   entry: string
-  cast: readonly Member[]
+  landmarks: readonly Landmark[]
   map?: string
+  onPlaced: () => void
   reshape: (change: (blueprint: Blueprint) => Blueprint) => void
   onJump: (id: string) => void
   onMoves: (id: string, index: number) => void
@@ -508,6 +536,7 @@ function StepPanel({
         <Footer code={entry} />
       </div>
     )
+  const cast = landmarks.filter((landmark) => landmark.kind === 'character')
   const settings = card.fields.filter((field) => field.kind === 'value')
   const who = settings.find((field) => categoryFor(state.catalog, macro, field.index) === 'localIds')?.value
   const walked = (label: string, moves: readonly Move[]) =>
@@ -569,21 +598,23 @@ function StepPanel({
                 key={field.index}
                 state={state}
                 field={field}
+                landmarks={landmarks}
                 picker={
                   map === undefined || who === undefined
                     ? undefined
-                    : ({ number, before, destination, stops }, onClose, onPicked) => {
-                        const earlier = travelledBefore(blueprint, state.document, card.id)
+                    : ({ number, before, goal, stops }, onClose, onPicked) => {
+                        const earlier = travelledBefore(blueprint, state.document, card.id, landmarks)
                         return (
                           <PathPicker
                             map={map}
-                            cast={cast}
+                            landmarks={landmarks}
                             who={who}
                             number={number}
-                            destination={destination}
+                            goal={goal}
                             stops={stops}
-                            travelled={{ ...earlier, [who]: travelled(before, earlier[who]) }}
+                            travelled={{ ...earlier, [who]: travelled(before, landmarks, earlier[who]) }}
                             onClose={onClose}
+                            onPlaced={onPlaced}
                             onCommit={onPicked}
                           />
                         )

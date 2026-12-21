@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { withEvent } from './events'
+import { eventLists, withEvent } from './events'
 import { InvalidNameError } from './names'
 import { Project, ProjectError } from './project'
 import { fixture, fixtureCopy } from './testing'
@@ -150,13 +150,13 @@ test('events edited in memory are saved to the map that owns them', async () => 
   const project = await copy()
   const view = await project.mapView('TownA')
   const [edited] = withEvent({ ...view.map, ...view.events }, 'warp', 1, 1)
-  await project.setEvents('TownA', {
-    object_events: edited.object_events,
-    warp_events: edited.warp_events,
-    coord_events: edited.coord_events,
-    bg_events: edited.bg_events,
-  })
+  await project.setEvents('TownA', eventLists(edited))
   expect((await project.mapView('TownA')).events.warp_events).toHaveLength(view.events.warp_events.length + 1)
+  expect(await project.map('TownA')).not.toHaveProperty('places')
+  await project.setEvents('TownA', eventLists(withEvent(edited, 'place', 2, 3)[0]))
+  expect((await project.map('TownA')).places).toEqual([{ place_id: expect.stringMatching(/^PLACE_TOWN_A_/), name: 'Place 1', x: 2, y: 3 }])
+  await project.setEvents('TownA', eventLists(edited))
+  expect(await project.map('TownA')).not.toHaveProperty('places')
 })
 
 test('a story-driven engine takes the custom start at its own entry points', async () => {

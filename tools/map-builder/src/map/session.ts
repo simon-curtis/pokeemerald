@@ -1,6 +1,7 @@
 import { call, type Edit } from '../app/api'
 import { atlasFor, forgetAtlases, type Atlas } from '../app/graphics'
 import type { OperationOutput } from '../operations/operations'
+import { eventLists } from '../project/events'
 import { applied, withLayer, type CellChange, type CellLayer, type Region } from './cells'
 import { MapHistory, stillHolding, type Step } from './history'
 import { remembered, type Beneath, type Shift } from './lift'
@@ -137,8 +138,7 @@ class MapSession {
 
   editEvents(edit: (map: MapView['map']) => MapView['map']) {
     try {
-      const { object_events, warp_events, coord_events, bg_events } = edit(this.map)
-      this.setEvents({ object_events, warp_events, coord_events, bg_events })
+      this.setEvents(eventLists(edit(this.map)))
     } catch (error) {
       this.failure = error instanceof Error ? error.message : String(error)
       this.publish()

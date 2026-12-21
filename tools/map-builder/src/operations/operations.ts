@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { constantCategories } from '../project/constants'
-import { eventOf, eventsOf, eventTemplates, withEvent, withEventChanged, withoutEvent } from '../project/events'
+import { eventLists, eventOf, eventsOf, eventTemplates, withEvent, withEventChanged, withoutEvent } from '../project/events'
+import type { MapDocument } from '../project/maps'
 import { unpackBlock } from '../project/map-bin'
 import { newGameSchema } from '../project/new-game'
 import { Project, ProjectError, propertyKeys } from '../project/project'
@@ -102,9 +103,8 @@ async function mapWithEvents(project: Project, name: string) {
   return { ...view.map, ...view.events }
 }
 
-async function saveEvents(project: Project, name: string, map: Awaited<ReturnType<typeof mapWithEvents>>) {
-  const { object_events, warp_events, coord_events, bg_events } = map
-  await project.setEvents(name, { object_events, warp_events, coord_events, bg_events })
+async function saveEvents(project: Project, name: string, map: MapDocument) {
+  await project.setEvents(name, eventLists(map))
 }
 
 const operations = {
@@ -138,6 +138,7 @@ const operations = {
         warp_events: _warps,
         coord_events: _coords,
         bg_events: _backgrounds,
+        places: _places,
         ...properties
       } = view.map
       return {
@@ -199,10 +200,10 @@ const operations = {
     },
   }),
   set_events: operation({
-    description: 'Replace all four event lists of a map.',
+    description: 'Replace all event lists of a map.',
     input: z.strictObject({
       map: identifier,
-      events: z.strictObject({ object_events: eventList, warp_events: eventList, coord_events: eventList, bg_events: eventList }),
+      events: z.strictObject({ object_events: eventList, warp_events: eventList, coord_events: eventList, bg_events: eventList, places: eventList }),
     }),
     tool: false,
     run: async ({ project }, { map, events }) => {
@@ -211,7 +212,7 @@ const operations = {
     },
   }),
   place_event: operation({
-    description: 'Add an event to a map from a template; values override the template fields.',
+    description: 'Add an event to a map from a template; values override the template fields. A place is a named tile that walk_to takes by its place_id.',
     input: z.strictObject({ map: identifier, template: z.enum(eventTemplates), x: coordinate, y: coordinate, values: eventRecord.default({}) }),
     tool: true,
     run: async ({ project }, { map, template, x, y, values }) => {
@@ -222,7 +223,7 @@ const operations = {
   }),
   change_event: operation({
     description: 'Change fields of an existing event, addressed by the id describe_map reports (for example object:3).',
-    input: z.strictObject({ map: identifier, id: z.string().regex(/^(object|warp|coord|bg):\d+$/), values: eventRecord }),
+    input: z.strictObject({ map: identifier, id: z.string().regex(/^(object|warp|coord|bg|place):\d+$/), values: eventRecord }),
     tool: true,
     run: async ({ project }, { map, id, values }) => {
       const edited = withEventChanged(await mapWithEvents(project, map), id, values)
@@ -232,7 +233,7 @@ const operations = {
   }),
   remove_event: operation({
     description: 'Remove an event. Ids of later events of the same kind shift down by one.',
-    input: z.strictObject({ map: identifier, id: z.string().regex(/^(object|warp|coord|bg):\d+$/) }),
+    input: z.strictObject({ map: identifier, id: z.string().regex(/^(object|warp|coord|bg|place):\d+$/) }),
     tool: true,
     run: async ({ project }, { map, id }) => {
       await saveEvents(project, map, withoutEvent(await mapWithEvents(project, map), id))

@@ -5,8 +5,9 @@ import { Blueprint, entryId, type Pin, type Step } from '../project/scripts/blue
 import type { ScriptDocument } from '../project/scripts/document'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { button } from '../ui/styles'
-import { arrangedCards, cardsOf, sizes, wiresOf, type Member } from './cards'
+import { arrangedCards, cardsOf, sizes, wiresOf } from './cards'
 import { stored } from './dialogue'
+import type { Landmark } from './moves'
 import { friendly, iconOf, recipesFor, words, type Recipe } from './phrases'
 import type { Reshaped, ScriptSession, ScriptState } from './session'
 import { StepPanel } from './step-panel'
@@ -17,6 +18,8 @@ interface Trigger {
   readonly local_id?: string
   readonly script?: string
   readonly graphics_id?: string
+  readonly place_id?: string
+  readonly name?: string
   readonly x?: number
   readonly y?: number
 }
@@ -36,19 +39,27 @@ function triggerTitle(trigger: Trigger) {
   return `When you step on ${where}`
 }
 
-function castOf(triggers: readonly Trigger[]): Member[] {
+function tileOf(trigger: Trigger) {
+  return trigger.x === undefined || trigger.y === undefined ? {} : { at: { x: trigger.x, y: trigger.y } }
+}
+
+function landmarksOf(triggers: readonly Trigger[]): Landmark[] {
   const people = triggers
     .filter((trigger) => trigger.id.startsWith('object'))
-    .map((trigger, index): Member => {
+    .map((trigger, index): Landmark => {
       const graphics = trigger.graphics_id ?? ''
       return {
+        kind: 'character',
         value: trigger.local_id ?? String(index + 1),
         label: `${friendly(graphics) || 'Character'} (${index + 1})`,
         icon: iconOf(graphics),
-        ...(trigger.x === undefined || trigger.y === undefined ? {} : { at: { x: trigger.x, y: trigger.y } }),
+        ...tileOf(trigger),
       }
     })
-  return [{ value: 'LOCALID_PLAYER', label: 'The player', icon: iconOf('OBJ_EVENT_GFX_BRENDAN_NORMAL') }, ...people]
+  const places = triggers.flatMap((trigger): Landmark[] =>
+    trigger.place_id === undefined ? [] : [{ kind: 'place', value: trigger.place_id, label: trigger.name || friendly(trigger.place_id), ...tileOf(trigger) }],
+  )
+  return [{ kind: 'character', value: 'LOCALID_PLAYER', label: 'The player', icon: iconOf('OBJ_EVENT_GFX_BRENDAN_NORMAL') }, ...people, ...places]
 }
 
 function scriptTitle(label: string, triggers: readonly Trigger[]) {
@@ -68,6 +79,8 @@ function StepsEditor({
   state,
   entry,
   map,
+  mapRevision,
+  onMapChange,
   apiRef,
   onEntry,
   onAdvanced,
@@ -76,6 +89,8 @@ function StepsEditor({
   state: ScriptState
   entry: string | null
   map: string | undefined
+  mapRevision: number
+  onMapChange: () => void
   apiRef: Ref<StepGraphApi>
   onEntry: (label: string) => void
   onAdvanced: () => void
@@ -88,7 +103,7 @@ function StepsEditor({
         (described) => setTriggers(described.events as readonly Trigger[]),
         () => undefined,
       )
-  }, [map])
+  }, [map, mapRevision])
 
   const scripts = useMemo((): Listed[] => {
     const blocks = state.flow.blocks
@@ -112,12 +127,12 @@ function StepsEditor({
   useEffect(() => {
     if (entry === null && scripts.length > 0) onEntry(scripts[0].label)
   }, [entry, scripts])
-  const cast = useMemo(() => castOf(triggers), [triggers])
+  const landmarks = useMemo(() => landmarksOf(triggers), [triggers])
   const stem = map ?? entry?.split('_')[0] ?? 'Script'
   const title = entry === null ? '' : scriptTitle(entry, triggers)
   const cards = useMemo(
-    () => (blueprint ? cardsOf(blueprint, state.document, state.flow, state.catalog, title, cast) : []),
-    [blueprint, state.document, state.flow, state.catalog, title, cast],
+    () => (blueprint ? cardsOf(blueprint, state.document, state.flow, state.catalog, title, landmarks) : []),
+    [blueprint, state.document, state.flow, state.catalog, title, landmarks],
   )
   const wires = useMemo(() => wiresOf(cards), [cards])
   const positions = useMemo(() => arrangedCards(cards, session.pinned), [cards, session.pinned])
@@ -239,8 +254,9 @@ function StepsEditor({
             card={card}
             cards={cards}
             entry={entry!}
-            cast={cast}
+            landmarks={landmarks}
             map={map}
+            onPlaced={onMapChange}
             onMoves={withMoves}
             reshape={simply}
             onJump={(id) => {
