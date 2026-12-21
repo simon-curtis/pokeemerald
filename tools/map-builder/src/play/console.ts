@@ -3,17 +3,18 @@ import { ApiError } from '../app/api'
 
 const romName = 'game.gba'
 const keys: readonly (readonly [key: string, button: string])[] = [
-  ['Up', 'Up'],
-  ['Down', 'Down'],
-  ['Left', 'Left'],
-  ['Right', 'Right'],
-  ['X', 'A'],
-  ['Z', 'B'],
-  ['A', 'L'],
-  ['S', 'R'],
-  ['Return', 'Start'],
-  ['Backspace', 'Select'],
+  ['W', 'Up'],
+  ['S', 'Down'],
+  ['A', 'Left'],
+  ['D', 'Right'],
+  ['O', 'A'],
+  ['K', 'B'],
+  ['Q', 'L'],
+  ['P', 'R'],
+  ['V', 'Start'],
+  ['B', 'Select'],
 ]
+const [usualSpeed, hurriedSpeed] = [1, 2]
 
 class GameConsole {
   private constructor(private readonly emulator: mGBAEmulator) {}
@@ -21,7 +22,6 @@ class GameConsole {
   static async start(canvas: HTMLCanvasElement) {
     const emulator = await mGBA({ canvas })
     await emulator.FSInit()
-    keys.forEach(([key, button]) => emulator.bindKey(key, button))
     emulator.addCoreCallbacks({ saveDataUpdatedCallback: () => void emulator.FSSync() })
     return new GameConsole(emulator)
   }
@@ -32,11 +32,16 @@ class GameConsole {
     const rom = new File([await response.blob()], romName)
     await new Promise<void>((uploaded) => this.emulator.uploadRom(rom, uploaded))
     if (!this.emulator.loadGame(`${this.emulator.filePaths().gamePath}/${romName}`)) throw new ApiError('The emulator could not load the ROM')
+    keys.forEach(([key, button]) => this.emulator.bindKey(key, button))
   }
 
   set paused(paused: boolean) {
     if (paused) this.emulator.pauseGame()
     else this.emulator.resumeGame()
+  }
+
+  set hurried(hurried: boolean) {
+    this.emulator.setFastForwardMultiplier(hurried ? hurriedSpeed : usualSpeed)
   }
 
   set muted(muted: boolean) {
