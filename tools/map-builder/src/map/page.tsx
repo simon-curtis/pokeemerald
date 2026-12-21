@@ -520,7 +520,9 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   ))}
                 </ToggleGroup>
               </div>
-              {selectedEvent && <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} onRemoved={() => setSelected(null)} />}
+              {selectedEvent && (
+                <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} sprites={sprites} onRemoved={() => setSelected(null)} />
+              )}
             </>
           )}
         </Panel>

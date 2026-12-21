@@ -228,7 +228,7 @@ function MapCanvas(props: MapCanvasProps) {
                   value={event.id}
                   aria-label={describe(event)}
                   data-kind={event.kind}
-                  className="outline-none data-selected:ring-2 data-selected:ring-yellow-300 data-dragging:opacity-60 focus-visible:ring-2 focus-visible:ring-accent"
+                  className="outline-none data-[kind=object]:z-10 data-selected:ring-2 data-selected:ring-yellow-300 data-dragging:opacity-60 focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Sprite event={event} size={event.kind === 'object' ? sprites[String(event.record.graphics_id)] : undefined} />
                 </EventPart>

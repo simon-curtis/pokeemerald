@@ -5,13 +5,14 @@ import { ChoiceField, NumberField, SearchField, TextField } from '../ui/fields'
 import { reported, toast } from '../ui/notices'
 import { button, dangerButton } from '../ui/styles'
 import { describe } from './canvas'
+import type { SpriteSize } from '../app/graphics'
+import { CharacterPicker } from './character-picker'
 import { elevationChoices } from './movement'
 import type { MapSession } from './session'
 
 type Category = ConstantCategory | 'maps' | 'labels'
 
 const categories: Readonly<Record<string, Category>> = {
-  graphics_id: 'objectGraphics',
   movement_type: 'movementTypes',
   trainer_type: 'trainerTypes',
   flag: 'flags',
@@ -49,7 +50,17 @@ async function freeLabel(stem: string) {
   return candidates.find((candidate) => !(candidate in taken))!
 }
 
-function EventPanel({ session, event, onRemoved }: { session: MapSession; event: MapEvent; onRemoved: () => void }) {
+function EventPanel({
+  session,
+  event,
+  sprites,
+  onRemoved,
+}: {
+  session: MapSession
+  event: MapEvent
+  sprites: Readonly<Record<string, SpriteSize>>
+  onRemoved: () => void
+}) {
   const change = (key: string, value: string | number) => session.editEvents((map) => withEventChanged(map, event.id, { [key]: value }))
   const script = typeof event.record.script === 'string' ? event.record.script : undefined
   const createScript = async () => {
@@ -68,6 +79,7 @@ function EventPanel({ session, event, onRemoved }: { session: MapSession; event:
       </header>
       {Object.entries(event.record).map(([key, value]) => {
         if (key === 'type') return null
+        if (key === 'graphics_id') return <CharacterPicker key={key} value={String(value)} sprites={sprites} onCommit={(next) => change(key, next)} />
         const category = categories[key]
         if (category)
           return <SearchField key={key} label={title(key)} value={String(value)} search={searchIn(category)} onCommit={(next) => change(key, next)} />
