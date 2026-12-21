@@ -176,6 +176,11 @@ class Tileset {
     return this.palettes[slot]
   }
 
+  solid(tile: number) {
+    for (let y = 0; y < tileSize; y++) for (let x = 0; x < tileSize; x++) if (this.pixel(tile, x, y) === 0) return false
+    return true
+  }
+
   pixel(tile: number, x: number, y: number) {
     const column = (tile % tilesPerSheetRow) * tileSize + x
     const row = Math.floor(tile / tilesPerSheetRow) * tileSize + y
@@ -183,7 +188,18 @@ class Tileset {
   }
 }
 
+interface Drawn {
+  readonly parts: readonly number[]
+  readonly attribute: number
+}
+
+function empty(part: number) {
+  return (part & 0x3ff) === 0
+}
+
 class TilesetPair {
+  private plain?: readonly { readonly metatile: number; readonly parts: readonly number[] }[]
+
   constructor(
     readonly primary: Tileset,
     readonly secondary: Tileset,
@@ -195,6 +211,73 @@ class TilesetPair {
       await Tileset.load(files, table.require(primaryLabel)),
       secondary ? await Tileset.load(files, secondary) : Tileset.empty(secondaryLabel),
     )
+  }
+
+  get metatileCount() {
+    return primaryMetatiles + this.secondary.metatileCount
+  }
+
+  find(drawn: Drawn) {
+    for (let metatile = 0; metatile < this.metatileCount; metatile++) {
+      if (metatile === this.primary.metatileCount) metatile = primaryMetatiles
+      if (this.attributeOf(metatile) === drawn.attribute && this.partsOf(metatile).every((part, index) => part === drawn.parts[index])) return metatile
+    }
+    return undefined
+  }
+
+  combined(top: number, ground: number, isGround: (metatile: number) => boolean): Drawn | null {
+    const parts = this.partsOf(top)
+    const backdrop = this.backdropOf(top, isGround)
+    const under = this.groundOf(ground)
+    if (!backdrop.some(Boolean) || backdrop.some((replaced, quarter) => replaced && under[quarter] === undefined)) return null
+    const lower = parts.slice(0, subtilesPerLayer).map((part, quarter) => (backdrop[quarter] ? under[quarter]! : part))
+    if (lower.every((part, quarter) => part === parts[quarter])) return null
+    return { parts: [...lower, ...parts.slice(subtilesPerLayer)], attribute: this.attributeOf(top) }
+  }
+
+  extended(drawn: readonly Drawn[]) {
+    const metatiles = Uint16Array.from([...this.secondary.metatiles, ...drawn.flatMap(({ parts }) => parts)])
+    const attributes = Uint16Array.from([...this.secondary.attributes.subarray(0, this.secondary.metatileCount), ...drawn.map(({ attribute }) => attribute)])
+    return { metatiles: new Uint8Array(metatiles.buffer), attributes: new Uint8Array(attributes.buffer) }
+  }
+
+  private partsOf(metatile: number) {
+    const [tileset, index] = metatile < primaryMetatiles ? [this.primary, metatile] : [this.secondary, metatile - primaryMetatiles]
+    return Array.from({ length: subtilesPerLayer * 2 }, (_, part) => tileset.metatiles[index * 8 + part] ?? 0)
+  }
+
+  private attributeOf(metatile: number) {
+    return (metatile < primaryMetatiles ? this.primary.attributes[metatile] : this.secondary.attributes[metatile - primaryMetatiles]) ?? 0
+  }
+
+  private plainTiles() {
+    return (this.plain ??= Array.from({ length: this.metatileCount }, (_, metatile) => ({ metatile, parts: this.partsOf(metatile) })).filter(
+      ({ parts }) => parts.slice(subtilesPerLayer).every(empty) && !parts.slice(0, subtilesPerLayer).every(empty),
+    ))
+  }
+
+  private backdropOf(metatile: number, isGround: (metatile: number) => boolean) {
+    const parts = this.partsOf(metatile)
+    const nothing = [false, false, false, false]
+    if (parts.slice(subtilesPerLayer).every(empty)) return nothing
+    const shared = (plain: readonly number[]) => plain.slice(0, subtilesPerLayer).map((part, quarter) => part === parts[quarter])
+    const count = (flags: readonly boolean[]) => flags.filter(Boolean).length
+    return this.plainTiles()
+      .filter((plain) => isGround(plain.metatile))
+      .reduce((best, plain) => (count(shared(plain.parts)) > count(best) ? shared(plain.parts) : best), nothing)
+  }
+
+  private groundOf(metatile: number) {
+    const parts = this.partsOf(metatile)
+    return Array.from({ length: subtilesPerLayer }, (_, quarter) => {
+      const [lower, upper] = [parts[quarter], parts[quarter + subtilesPerLayer]]
+      if (empty(upper)) return lower
+      return this.sheetOf(upper).solid((upper & 0x3ff) % primaryTiles) ? upper : undefined
+    })
+  }
+
+  private sheetOf(part: number) {
+    return (part & 0x3ff) < primaryTiles ? this.primary : this.secondary
   }
 
   get behaviors() {
@@ -249,7 +332,7 @@ class TilesetPair {
   private blit(rgba: Uint8Array, subtile: number, left: number, top: number) {
     const tile = subtile & 0x3ff
     const [flipX, flipY, slot] = [(subtile & 0x400) !== 0, (subtile & 0x800) !== 0, subtile >> 12]
-    const sheet = tile < primaryTiles ? this.primary : this.secondary
+    const sheet = this.sheetOf(subtile)
     const palette = slot < totalPalettes ? (slot < primaryPalettes ? this.primary : this.secondary).palette(slot) : undefined
     if (!palette) return
     for (let y = 0; y < tileSize; y++) {
@@ -264,4 +347,4 @@ class TilesetPair {
   }
 }
 
-export { Tileset, TilesetPair, TilesetTable, UnknownTilesetError, type Atlas, type TilesetRecord }
+export { primaryMetatiles, Tileset, TilesetPair, TilesetTable, UnknownTilesetError, type Atlas, type Drawn, type TilesetRecord }
