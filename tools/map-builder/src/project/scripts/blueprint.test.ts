@@ -144,3 +144,22 @@ test('every script in the engine means the same after it is read and written', a
   }
   expect(counts.read).toBeGreaterThan(counts.refused * 15)
 }, 120_000)
+
+test('a wait beside the step it belongs to is a switch on that step, not a step of its own', () => {
+  const source = [
+    'Town_EventScript_Roar::',
+    '\twaitse',
+    '\tplaymoncry SPECIES_GROUDON, CRY_MODE_ENCOUNTER',
+    '\twaitmoncry',
+    '\tplayse SE_PIN',
+    '\tend',
+    '',
+  ].join('\n')
+  const { document, blueprint } = read(source, 'Town_EventScript_Roar')
+  const [cry, sound] = blueprint.steps.filter((step) => step.kind === 'command')
+  expect(blueprint.steps.map((step) => step.name)).toEqual(['', 'playmoncry', 'playse'])
+  expect([cry.quiet, cry.waited, sound.waited]).toEqual([true, true, undefined])
+  expect(blueprint.written(document).document.print()).toBe(source)
+  const loud = blueprint.withWait(cry.id, 'quiet', false).withWait(sound.id, 'waited', true).written(document).document.print()
+  expect(loud).toBe(source.replace('\twaitse\n', '').replace('SE_PIN\n', 'SE_PIN\n\twaitse\n'))
+})

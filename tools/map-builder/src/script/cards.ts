@@ -1,14 +1,14 @@
-import { type Blueprint, type Pin, type Step } from '../project/scripts/blueprint'
+import { type Blueprint, type Pin, type Step, type Wait } from '../project/scripts/blueprint'
 import type { ScriptDocument } from '../project/scripts/document'
 import type { ScriptFlow } from '../project/scripts/flow'
 import type { MacroCatalog } from '../project/scripts/macros'
 import { spoken } from './dialogue'
 import type { Point } from './layout'
-import { fieldName, friendly, phraseOf, pinName, type Tone } from './phrases'
+import { fieldName, friendly, phraseOf, pinName, waitNames, type Tone } from './phrases'
 import { stepKey } from './session'
 
 interface Field {
-  readonly kind: 'value' | 'text' | 'moves'
+  readonly kind: 'value' | 'text' | 'moves' | 'wait'
   readonly index: number
   readonly name: string
   readonly value: string
@@ -29,6 +29,7 @@ interface Card {
   readonly about?: string
   readonly tone: Tone
   readonly fields: readonly Field[]
+  readonly waits: readonly { readonly wait: Wait; readonly on: boolean }[]
   readonly sockets: readonly Socket[]
   readonly height: number
   readonly entry: boolean
@@ -53,7 +54,11 @@ function moveSummary(document: ScriptDocument, label: string) {
 function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog): Field[] {
   const macro = catalog.find(step.name)
   const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
-  return step.operands.flatMap((value, index): Field[] => {
+  const waiting = blueprint
+    .waits(step)
+    .filter((wait) => step[wait])
+    .map((wait, index): Field => ({ kind: 'wait', index: -1 - index, name: 'waits', value: wait, shown: waitNames[wait].short }))
+  const operands = step.operands.flatMap((value, index): Field[] => {
     if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
@@ -61,6 +66,7 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     if (kind === 'movement') return [{ kind: 'moves', index, name, value, shown: moveSummary(document, value) }]
     return [{ kind: 'value', index, name, value, shown: friendly(value) }]
   })
+  return [...operands, ...waiting]
 }
 
 function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, entryTitle: string): Card[] {
@@ -83,6 +89,7 @@ function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlo
       about: phrase.about,
       tone: phrase.tone,
       fields,
+      waits: blueprint.waits(step).map((wait) => ({ wait, on: step[wait] === true })),
       sockets,
       height: sizes.header + body + (pins.length > 1 ? sizes.slot : sizes.padding),
       entry,

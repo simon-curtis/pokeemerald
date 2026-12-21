@@ -1,4 +1,4 @@
-import type { Step, StepDraft } from '../project/scripts/blueprint'
+import type { Step, StepDraft, Wait } from '../project/scripts/blueprint'
 import type { MacroCatalog } from '../project/scripts/macros'
 
 type Tone = 'event' | 'talk' | 'choice' | 'give' | 'world' | 'plain'
@@ -80,6 +80,10 @@ const phrases: Readonly<Record<string, Phrase>> = {
   return: { title: 'Go back', tone: 'event', about: 'Goes back to the steps that ran these.' },
 }
 
+const waitNames: Readonly<Record<Wait, { readonly label: string; readonly hint: string; readonly short: string }>> = {
+  quiet: { label: 'Wait for other sounds first', hint: 'A sound that is still playing finishes before this starts.', short: 'for other sounds first' },
+  waited: { label: 'Wait until it finishes', hint: 'The next step starts only when this one is over.', short: 'until it finishes' },
+}
 const pinNames: Readonly<Record<string, string>> = { next: 'then', yes: 'yes', no: 'no', branch: 'if so', call: 'run' }
 const prefixes = /^(SPECIES|ITEM|FLAG|VAR|SE|MUS|WEATHER|MSGBOX|OBJ_EVENT_GFX|MAP|TRAINER|LOCALID|MOVE|FADE|DIR|STD|MAPSEC|CRY_MODE)_/
 const constant = /^[A-Z][A-Z0-9_]*$/
@@ -167,20 +171,14 @@ const recipes: readonly Recipe[] = [
     group: 'Sound',
     words: 'sound effect play noise',
     needs: ['playse', 'waitse'],
-    steps: () => [
-      { name: 'playse', operands: ['SE_PIN'] },
-      { name: 'waitse', operands: [] },
-    ],
+    steps: () => [{ name: 'playse', operands: ['SE_PIN'], waited: true }],
   },
   {
     title: 'Play cry',
     group: 'Sound',
     words: 'cry roar pokemon sound',
     needs: ['playmoncry', 'waitmoncry'],
-    steps: () => [
-      { name: 'playmoncry', operands: ['SPECIES_PIKACHU', 'CRY_MODE_NORMAL'] },
-      { name: 'waitmoncry', operands: [] },
-    ],
+    steps: () => [{ name: 'playmoncry', operands: ['SPECIES_PIKACHU', 'CRY_MODE_NORMAL'], waited: true }],
   },
   {
     title: 'Play music',
@@ -259,4 +257,4 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export { fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
+export { waitNames, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
