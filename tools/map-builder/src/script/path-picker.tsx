@@ -71,6 +71,7 @@ function PathPicker({
   cast,
   who,
   spot,
+  travelled,
   onClose,
   onCommit,
 }: {
@@ -78,13 +79,18 @@ function PathPicker({
   cast: readonly Member[]
   who: string
   spot?: Tile
+  travelled: Readonly<Record<string, Tile>>
   onClose: () => void
   onCommit: (moves: string[]) => void
 }) {
   const mover = cast.find((member) => member.value === who)
+  const placed = (member: Member | undefined, at: Tile | undefined) => {
+    const moved = member && travelled[member.value]
+    return at && moved ? { x: at.x + moved.x, y: at.y + moved.y } : at
+  }
   const [terrain, setTerrain] = useState<Terrain>()
   const [failure, setFailure] = useState<string>()
-  const [start, setStart] = useState<Tile | undefined>(mover?.at ?? spot)
+  const [start, setStart] = useState<Tile | undefined>(placed(mover, mover?.at ?? spot))
   const [end, setEnd] = useState<Tile>()
   const [hover, setHover] = useState<Tile>()
   const [placing, setPlacing] = useState<'start' | 'end'>(start ? 'end' : 'start')
@@ -101,11 +107,14 @@ function PathPicker({
   useEffect(() => {
     if (terrain && canvas.current) painted(canvas.current, terrain)
   }, [terrain])
-  const others = useMemo(() => cast.filter((member) => member !== mover && member.at), [cast, mover])
+  const others = useMemo(
+    () => cast.flatMap((member) => (member !== mover && member.at ? [{ ...member, at: placed(member, member.at)! }] : [])),
+    [cast, mover, travelled],
+  )
   const route = useMemo(() => {
     if (!terrain || !start || !end) return undefined
     const blocked = (x: number, y: number) =>
-      (terrain.cells[y * terrain.width + x] & collisionBits) !== 0 || others.some((member) => member.at!.x === x && member.at!.y === y)
+      (terrain.cells[y * terrain.width + x] & collisionBits) !== 0 || others.some((member) => member.at.x === x && member.at.y === y)
     return routeBetween({ width: terrain.width, height: terrain.height, blocked }, start, end)
   }, [terrain, start, end, others])
   const tileAt = (event: MouseEvent<HTMLDivElement>): Tile => {
@@ -207,7 +216,7 @@ function PathPicker({
                 draggable={false}
                 onLoad={(event) => (event.currentTarget.style.width = `${event.currentTarget.naturalWidth * (side / source)}px`)}
                 className="pointer-events-none absolute -translate-x-1/2 [image-rendering:pixelated]"
-                style={{ left: member.at!.x * side + side / 2, bottom: (terrain.height - member.at!.y - 1) * side }}
+                style={{ left: member.at.x * side + side / 2, bottom: (terrain.height - member.at.y - 1) * side }}
               />
             ))}
             {route && route.length > 1 && (

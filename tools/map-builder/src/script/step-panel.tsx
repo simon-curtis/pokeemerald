@@ -26,7 +26,7 @@ import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
 import { PathPicker } from './path-picker'
 import { friendly, iconOf, moveName, runsOf, travelOf, waitName } from './phrases'
-import type { Tile } from './route'
+import { travelledBefore, type Tile } from './route'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -455,6 +455,7 @@ function StepPanel({
                           cast={cast}
                           who={who}
                           spot={who === 'LOCALID_PLAYER' ? spot : undefined}
+                          travelled={travelledBefore(blueprint, state.document, card.id)}
                           onClose={onClose}
                           onCommit={(names) => walked(field.value, names)}
                         />
