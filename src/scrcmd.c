@@ -25,7 +25,6 @@
 #include "item.h"
 #include "lilycove_lady.h"
 #include "main.h"
-#include "malloc.h"
 #include "menu.h"
 #include "money.h"
 #include "mystery_event_script.h"
@@ -50,7 +49,6 @@
 #include "tv.h"
 #include "window.h"
 #include "constants/event_objects.h"
-#include "constants/event_object_movement.h"
 #include "constants/comparison_operators.h"
 
 typedef u16 (*SpecialFunc)(void);
@@ -63,22 +61,6 @@ static EWRAM_DATA u16 sMovingNpcId = 0;
 static EWRAM_DATA u16 sMovingNpcMapGroup = 0;
 static EWRAM_DATA u16 sMovingNpcMapNum = 0;
 static EWRAM_DATA u16 sFieldEffectScriptId = 0;
-
-#define WALKTO_WINDOW 41
-#define WALKTO_MAX_LEG 64
-#define WALKTO_MAX_ROUTE 128
-#define WALKTO_END 0xFFFF
-#define WALKTO_UNREACHABLE -1
-#define WALKTO_SLOTS 4
-#define WALKTO_START 0xFF
-#define WALKTO_BLOCKING_COLLISION (~(1 << (COLLISION_OUTSIDE_RANGE - 1)))
-
-static EWRAM_DATA u8 sWalkToRoutes[WALKTO_SLOTS][WALKTO_MAX_ROUTE + 1] = {0};
-static EWRAM_DATA u8 sWalkToSlot = 0;
-
-static const u8 sWalkToDirs[4] = { DIR_EAST, DIR_WEST, DIR_SOUTH, DIR_NORTH };
-static const s8 sWalkToDx[5] = { 0, 0, 0, -1, 1 };
-static const s8 sWalkToDy[5] = { 0, 1, -1, 0, 0 };
 
 static u8 sBrailleWindowId;
 
@@ -1023,219 +1005,6 @@ bool8 ScrCmd_applymovementat(struct ScriptContext *ctx)
 
     ScriptMovement_StartObjectMovementScript(localId, mapNum, mapGroup, movementScript);
     sMovingNpcId = localId;
-    return FALSE;
-}
-
-static s16 WalkToFindRoute(struct ObjectEvent *obj, s16 startX, s16 startY, u8 *elevation, s16 targetX, s16 targetY, u8 *route, u16 capacity)
-{
-    s16 mapW = gMapHeader.mapLayout->width;
-    s16 mapH = gMapHeader.mapLayout->height;
-    s16 dx, dy;
-    s16 minX, minY, winW, winH;
-    u16 area, startIdx, targetIdx;
-    u16 head, tail, layerEnd;
-    u8 depth;
-    s16 len;
-    bool8 found;
-    u8 *mem;
-    u16 *queue;
-    u8 *parentDir;
-    u8 *elev;
-    u8 savedTracked, savedBehavior, savedElevation;
-
-    if (targetX < 0 || targetY < 0 || targetX >= mapW || targetY >= mapH)
-        return WALKTO_UNREACHABLE;
-    if (startX == targetX && startY == targetY)
-        return 0;
-
-    dx = targetX > startX ? targetX - startX : startX - targetX;
-    dy = targetY > startY ? targetY - startY : startY - targetY;
-    if (dx + dy > WALKTO_MAX_LEG || dx >= WALKTO_WINDOW || dy >= WALKTO_WINDOW)
-        return WALKTO_UNREACHABLE;
-
-    minX = (startX + targetX) / 2 - WALKTO_WINDOW / 2;
-    minY = (startY + targetY) / 2 - WALKTO_WINDOW / 2;
-    if (minX + WALKTO_WINDOW > mapW)
-        minX = mapW - WALKTO_WINDOW;
-    if (minX < 0)
-        minX = 0;
-    if (minY + WALKTO_WINDOW > mapH)
-        minY = mapH - WALKTO_WINDOW;
-    if (minY < 0)
-        minY = 0;
-    winW = mapW - minX < WALKTO_WINDOW ? mapW - minX : WALKTO_WINDOW;
-    winH = mapH - minY < WALKTO_WINDOW ? mapH - minY : WALKTO_WINDOW;
-    if (startX < minX || startX >= minX + winW || startY < minY || startY >= minY + winH)
-        return WALKTO_UNREACHABLE;
-    if (targetX < minX || targetX >= minX + winW || targetY < minY || targetY >= minY + winH)
-        return WALKTO_UNREACHABLE;
-
-    area = winW * winH;
-    mem = AllocZeroed(area * 4);
-    if (mem == NULL)
-        return WALKTO_UNREACHABLE;
-
-    queue = (u16 *)mem;
-    parentDir = mem + area * sizeof(u16);
-    elev = parentDir + area;
-
-    savedTracked = obj->trackedByCamera;
-    savedBehavior = obj->currentMetatileBehavior;
-    savedElevation = obj->currentElevation;
-    obj->trackedByCamera = FALSE;
-
-    startIdx = (startY - minY) * winW + (startX - minX);
-    targetIdx = (targetY - minY) * winW + (targetX - minX);
-    parentDir[startIdx] = WALKTO_START;
-    elev[startIdx] = *elevation;
-    queue[0] = startIdx;
-    head = 0;
-    tail = 1;
-    layerEnd = 1;
-    depth = 0;
-    found = FALSE;
-
-    while (head < tail && !found)
-    {
-        u16 idx;
-        s16 cx, cy;
-        u8 cameDir, curElev, curTileElev;
-        u8 dirs[4];
-        u8 count = 0;
-        u8 i;
-
-        if (head == layerEnd)
-        {
-            depth++;
-            if (depth >= WALKTO_MAX_LEG)
-                break;
-            layerEnd = tail;
-        }
-
-        idx = queue[head++];
-        cx = minX + (idx % winW);
-        cy = minY + (idx / winW);
-        cameDir = parentDir[idx];
-        curElev = elev[idx];
-        obj->currentMetatileBehavior = MapGridGetMetatileBehaviorAt(cx + MAP_OFFSET, cy + MAP_OFFSET);
-        obj->currentElevation = curElev;
-        curTileElev = MapGridGetElevationAt(cx + MAP_OFFSET, cy + MAP_OFFSET);
-
-        if (cameDir >= DIR_SOUTH && cameDir <= DIR_EAST)
-            dirs[count++] = cameDir;
-        for (i = 0; i < ARRAY_COUNT(sWalkToDirs); i++)
-        {
-            if (sWalkToDirs[i] != cameDir)
-                dirs[count++] = sWalkToDirs[i];
-        }
-
-        for (i = 0; i < count; i++)
-        {
-            u8 dir = dirs[i];
-            s16 nx = cx + sWalkToDx[dir];
-            s16 ny = cy + sWalkToDy[dir];
-            u16 nextIdx;
-            u8 nextTileElev;
-
-            if (nx < minX || nx >= minX + winW || ny < minY || ny >= minY + winH)
-                continue;
-            nextIdx = (ny - minY) * winW + (nx - minX);
-            if (parentDir[nextIdx] != 0)
-                continue;
-            if (GetCollisionFlagsAtCoords(obj, nx + MAP_OFFSET, ny + MAP_OFFSET, dir) & WALKTO_BLOCKING_COLLISION)
-                continue;
-
-            nextTileElev = MapGridGetElevationAt(nx + MAP_OFFSET, ny + MAP_OFFSET);
-            parentDir[nextIdx] = dir;
-            elev[nextIdx] = (nextTileElev == ELEVATION_MULTI_LEVEL || curTileElev == ELEVATION_MULTI_LEVEL) ? curElev : nextTileElev;
-            queue[tail++] = nextIdx;
-            if (nextIdx == targetIdx)
-            {
-                found = TRUE;
-                break;
-            }
-        }
-    }
-
-    obj->trackedByCamera = savedTracked;
-    obj->currentMetatileBehavior = savedBehavior;
-    obj->currentElevation = savedElevation;
-
-    len = WALKTO_UNREACHABLE;
-    if (found)
-    {
-        u16 cur = targetIdx;
-        s16 i;
-
-        len = 0;
-        while (cur != startIdx && len < capacity)
-        {
-            u8 dir = parentDir[cur];
-            s16 cx = minX + (cur % winW);
-            s16 cy = minY + (cur / winW);
-
-            route[len++] = GetWalkNormalMovementAction(dir);
-            cur = (cy - sWalkToDy[dir] - minY) * winW + (cx - sWalkToDx[dir] - minX);
-        }
-        for (i = 0; i < len / 2; i++)
-        {
-            u8 tmp = route[i];
-            route[i] = route[len - 1 - i];
-            route[len - 1 - i] = tmp;
-        }
-        if (cur == startIdx)
-            *elevation = elev[targetIdx];
-        else
-            len = WALKTO_UNREACHABLE;
-    }
-
-    Free(mem);
-    return len;
-}
-
-bool8 ScrCmd_walkto(struct ScriptContext *ctx)
-{
-    u16 localId = VarGet(ScriptReadHalfword(ctx));
-    u8 objEventId = 0;
-    bool8 stopped = TryGetObjectEventIdByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
-    struct ObjectEvent *obj = &gObjectEvents[objEventId];
-    s16 x = obj->currentCoords.x - MAP_OFFSET;
-    s16 y = obj->currentCoords.y - MAP_OFFSET;
-    u8 elevation = obj->currentElevation;
-    u8 *route = sWalkToRoutes[sWalkToSlot];
-    u16 length = 0;
-
-    sMovingNpcId = localId;
-    for (;;)
-    {
-        u16 stop = ScriptReadHalfword(ctx);
-        s16 stopX, stopY, steps;
-        u8 facing;
-
-        if (stop == WALKTO_END)
-            break;
-        stopX = VarGet(stop);
-        stopY = VarGet(ScriptReadHalfword(ctx));
-        facing = ScriptReadByte(ctx);
-        if (stopped)
-            continue;
-        steps = WalkToFindRoute(obj, x, y, &elevation, stopX, stopY, route + length, WALKTO_MAX_ROUTE - length);
-        if (steps == WALKTO_UNREACHABLE)
-        {
-            stopped = TRUE;
-            continue;
-        }
-        length += steps;
-        x = stopX;
-        y = stopY;
-        if (facing != DIR_NONE && length < WALKTO_MAX_ROUTE)
-            route[length++] = GetFaceDirectionMovementAction(facing);
-    }
-    if (length == 0)
-        return FALSE;
-    route[length] = MOVEMENT_ACTION_STEP_END;
-    sWalkToSlot = (sWalkToSlot + 1) % WALKTO_SLOTS;
-    ScriptMovement_StartObjectMovementScript(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, route);
     return FALSE;
 }
 

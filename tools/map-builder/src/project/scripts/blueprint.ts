@@ -61,7 +61,6 @@ const waits: Readonly<Record<string, Partial<Record<Wait, readonly [string, ...s
   playse: { waited: ['waitse'], over: ['waitse'] },
   message: { waited: ['waitmessage'] },
   applymovement: { waited: ['waitmovement', '0'], over: ['waitmovement', '0'] },
-  walkto: { waited: ['waitmovement', '0'], over: ['waitmovement', '0'] },
   setweather: { waited: ['doweather'] },
   setwildbattle: { waited: ['dowildbattle'] },
   special: { waited: ['waitstate'] },
@@ -146,10 +145,6 @@ class Blueprint {
     const step = this.step(id)
     const operands = Array.from({ length: Math.max(step.operands.length, index + 1) }, (_, at) => (at === index ? value : (step.operands[at] ?? '')))
     return this.replaced({ ...step, operands: operands.slice(0, operands.findLastIndex((operand) => operand !== '') + 1) })
-  }
-
-  withCommand(id: string, name: string, operands: readonly string[]) {
-    return this.replaced({ ...this.step(id), name, operands })
   }
 
   withLocks(locks: Locks, faces: boolean) {

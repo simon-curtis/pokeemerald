@@ -163,4 +163,12 @@
 	create_movement_action fly_up, MOVEMENT_ACTION_FLY_UP
 	create_movement_action fly_down, MOVEMENT_ACTION_FLY_DOWN
 
+	@ Walks to the map tile (x, y) from wherever the object stands, going around anything in the way.
+	@ When no route exists the movement ends here.
+	.macro walk_to x:req, y:req
+	.byte MOVEMENT_ACTION_WALK_TO
+	.byte \x
+	.byte \y
+	.endm
+
 	create_movement_action step_end, MOVEMENT_ACTION_STEP_END

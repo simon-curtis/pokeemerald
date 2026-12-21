@@ -5,92 +5,80 @@ import { ScriptFlow } from '../project/scripts/flow'
 import { MacroCatalog } from '../project/scripts/macros'
 import { fixture } from '../project/testing'
 import { cardsOf } from './cards'
-import { placedAt, stopSummary, stopsOf, travelledBefore, walkOperands } from './route'
+import { movesIn, movesOf, runsOf, travelOf, walkingTo } from './moves'
+import { placedAt, travelledBefore } from './route'
 
-test('earlier relative moves accumulate offsets and walkto sets an absolute position', async () => {
+const source = [
+  'Town_EventScript_Tour::',
+  '\tapplymovement LOCALID_PLAYER, Town_Movement_Right',
+  '\twaitmovement 0',
+  '\tapplymovement 2, Town_Movement_Down',
+  '\tapplymovement LOCALID_PLAYER, Town_Movement_Tour',
+  '\twaitmovement 0',
+  '\tapplymovement LOCALID_PLAYER, Town_Movement_Down',
+  '\tend',
+  '',
+  'Town_Movement_Right:',
+  '\twalk_right',
+  '\twalk_right',
+  '\tface_up',
+  '\tstep_end',
+  '',
+  'Town_Movement_Down:',
+  '\twalk_down',
+  '\tstep_end',
+  '',
+  'Town_Movement_Tour:',
+  '\twalk_to 13, 6',
+  '\tface_up',
+  '\twalk_right',
+  '\twalk_right',
+  '\twalk_to 3, 9',
+  '\twalk_to 3, 9',
+  '\tstep_end',
+  '',
+].join('\n')
+
+async function tour() {
   const catalog = await MacroCatalog.load(fixture)
-  const document = ScriptDocument.parse(
-    [
-      'Town_EventScript_Walk::',
-      '\tapplymovement LOCALID_PLAYER, Town_Movement_1',
-      '\twaitmovement 0',
-      '\tapplymovement 2, Town_Movement_2',
-      '\twalkto LOCALID_PLAYER, 12, 7',
-      '\twaitmovement 0',
-      '\tapplymovement LOCALID_PLAYER, Town_Movement_2',
-      '\tapplymovement LOCALID_PLAYER, Town_Movement_1',
-      '\tend',
-      '',
-      'Town_Movement_1:',
-      '\twalk_right',
-      '\twalk_right',
-      '\tface_up',
-      '\tstep_end',
-      '',
-      'Town_Movement_2:',
-      '\twalk_down',
-      '\tstep_end',
-      '',
-    ].join('\n'),
-  )
+  const document = ScriptDocument.parse(source)
   const flow = new ScriptFlow(document, 'data/maps/Town/scripts.inc', catalog, () => undefined)
-  const blueprint = Blueprint.read(document, flow, catalog, 'Town_EventScript_Walk')
-  const walkToStep = blueprint.steps.find((step) => step.name === 'walkto')!
-  const afterWalkTo = blueprint.steps.at(-2)!
-  const last = blueprint.steps.at(-1)!
-  expect(travelledBefore(blueprint, document, blueprint.steps[1].id)).toEqual({})
-  expect(travelledBefore(blueprint, document, walkToStep.id)).toEqual({
+  return { catalog, document, flow, blueprint: Blueprint.read(document, flow, catalog, 'Town_EventScript_Tour') }
+}
+
+test('steps shift a mover and a tile to walk to places it', async () => {
+  const { document, blueprint } = await tour()
+  const [, first, , third, last] = blueprint.steps
+  expect(travelledBefore(blueprint, document, first.id)).toEqual({})
+  expect(travelledBefore(blueprint, document, third.id)).toEqual({
     LOCALID_PLAYER: { kind: 'offset', x: 2, y: 0 },
     '2': { kind: 'offset', x: 0, y: 1 },
   })
-  expect(travelledBefore(blueprint, document, afterWalkTo.id)).toEqual({
-    LOCALID_PLAYER: { kind: 'at', x: 12, y: 7 },
-    '2': { kind: 'offset', x: 0, y: 1 },
-  })
-  expect(travelledBefore(blueprint, document, last.id)).toEqual({
-    LOCALID_PLAYER: { kind: 'at', x: 12, y: 8 },
-    '2': { kind: 'offset', x: 0, y: 1 },
-  })
+  expect(travelledBefore(blueprint, document, last.id).LOCALID_PLAYER).toEqual({ kind: 'at', x: 3, y: 9 })
   expect(placedAt(undefined, { kind: 'at', x: 12, y: 7 })).toEqual({ x: 12, y: 7 })
   expect(placedAt({ x: 1, y: 6 }, { kind: 'offset', x: 2, y: 1 })).toEqual({ x: 3, y: 7 })
-  expect(placedAt({ x: 1, y: 6 }, { kind: 'at', x: 10, y: 4 })).toEqual({ x: 10, y: 4 })
 })
 
-test('a walkto card shows the mover and destination coordinates', async () => {
-  const catalog = await MacroCatalog.load(fixture)
-  const document = ScriptDocument.parse(['Town_EventScript_Go::', '\twalkto LOCALID_PLAYER, 12, 7', '\twaitmovement 0', '\tend', ''].join('\n'))
-  const flow = new ScriptFlow(document, 'data/maps/Town/scripts.inc', catalog, () => undefined)
-  const blueprint = Blueprint.read(document, flow, catalog, 'Town_EventScript_Go')
-  const cards = cardsOf(blueprint, document, flow, catalog, 'Go', [{ value: 'LOCALID_PLAYER', label: 'The player' }])
-  const walk = cards.find((card) => card.command === 'walkto')!
-  expect(walk.title).toBe('Walk to')
-  expect(walk.fields).toEqual([
-    { kind: 'value', index: 0, name: 'who', value: 'LOCALID_PLAYER', shown: 'The player', icon: undefined },
-    { kind: 'destination', index: 1, name: 'to', value: '12,7', shown: '(12, 7)' },
-    { kind: 'wait', index: -1, name: 'waits', value: 'waited', shown: 'until it finishes' },
+test('a move list mixes tiles, turns and steps, and writes back unchanged', async () => {
+  const { document } = await tour()
+  const moves = movesIn(document, 'Town_Movement_Tour')
+  const runs = runsOf(moves)
+  expect(runs.map(({ name, count }) => [name, count])).toEqual([
+    ['walk_to', 1],
+    ['face_up', 1],
+    ['walk_right', 2],
+    ['walk_to', 1],
+    ['walk_to', 1],
   ])
+  const end = { name: 'step_end', operands: [] }
+  expect(document.withStatements('Town_Movement_Tour', [...movesOf(runs), end]).print()).toBe(source)
+  expect(travelOf(moves)).toBe('Ends on (3, 9)')
+  expect(travelOf([walkingTo({ x: 4, y: 4 }), { name: 'walk_down', operands: [] }])).toBe('Ends on (4, 5)')
+  expect(travelOf(moves.slice(1, 4))).toBe('Ends 2 right of where it started')
 })
 
-test('a walkto chain reads as stops with facings and writes back the same operands', () => {
-  const chain = ['LOCALID_PLAYER', '13', '6', 'DIR_SOUTH', '3', '9']
-  const stops = stopsOf(chain)
-  expect(stops).toEqual([
-    { x: '13', y: '6', facing: 'DIR_SOUTH' },
-    { x: '3', y: '9', facing: 'DIR_NONE' },
-  ])
-  expect(stopSummary(stops)).toBe('(13, 6)↓ › (3, 9)')
-  expect(walkOperands('LOCALID_PLAYER', stops)).toEqual(chain)
-  expect(walkOperands('2', stopsOf(['2', '4', '5']))).toEqual(['2', '4', '5'])
-  expect(walkOperands('2', [{ x: '4', y: '5', facing: 'DIR_EAST' }])).toEqual(['2', '4', '5', 'DIR_EAST'])
-})
-
-test('after a walkto chain the mover stands on its last stop', async () => {
-  const catalog = await MacroCatalog.load(fixture)
-  const document = ScriptDocument.parse(
-    ['Town_EventScript_Tour::', '\twalkto LOCALID_PLAYER, 13, 6, DIR_SOUTH, 3, 9', '\twaitmovement 0', '\tlock', '\tend', ''].join('\n'),
-  )
-  const flow = new ScriptFlow(document, 'data/maps/Town/scripts.inc', catalog, () => undefined)
-  const blueprint = Blueprint.read(document, flow, catalog, 'Town_EventScript_Tour')
-  expect(travelledBefore(blueprint, document, blueprint.steps.at(-1)!.id)).toEqual({ LOCALID_PLAYER: { kind: 'at', x: 3, y: 9 } })
-  expect(blueprint.written(document).document.print()).toContain('walkto LOCALID_PLAYER, 13, 6, DIR_SOUTH, 3, 9')
+test('a Move card lists its moves in order', async () => {
+  const { catalog, document, flow, blueprint } = await tour()
+  const cards = cardsOf(blueprint, document, flow, catalog, 'Tour', [])
+  expect(cards[3].fields.find((field) => field.kind === 'moves')?.shown).toBe('(13, 6) › face ↑ › →2 › (3, 9) › (3, 9)')
 })
