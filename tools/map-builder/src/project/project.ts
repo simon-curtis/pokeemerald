@@ -5,7 +5,7 @@ import type { ProjectFiles } from './files'
 import { LayoutTable, type Layout } from './layouts'
 import { BlockGrid, unpackBlock, type Block } from './map-bin'
 import { MapGroups, mapPath, readMap, scriptsPath, UnknownMapError, writeMap, type Connection, type EventRecord, type MapDocument } from './maps'
-import { mapName, tilesetLabel } from './names'
+import { mapName, tilesetLabel, upperSnake } from './names'
 import { NewGameSettings, type NewGame } from './new-game'
 import { ScriptDocument } from './scripts/document'
 import { ScriptLibrary } from './scripts/library'
@@ -63,6 +63,7 @@ interface NewMap {
   readonly height: number
   readonly primaryTileset: string
   readonly secondaryTileset: string
+  readonly regionSection?: string
 }
 
 type MapProperties = Partial<Record<(typeof propertyKeys)[number], string | boolean>>
@@ -96,13 +97,6 @@ const largestSide = 255
 const borderBlocks = 4
 const horizontal: ReadonlySet<string> = new Set(['up', 'down'])
 const vertical: ReadonlySet<string> = new Set(['left', 'right'])
-
-function upperSnake(name: string) {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
-    .toUpperCase()
-}
 
 function includeLine(name: string) {
   return `\t.include "${scriptsPath(name)}"`
@@ -289,7 +283,7 @@ class Project {
       name,
       layout: layoutId,
       music: 'MUS_LITTLEROOT',
-      region_map_section: 'MAPSEC_LITTLEROOT_TOWN',
+      region_map_section: request.regionSection ?? 'MAPSEC_LITTLEROOT_TOWN',
       requires_flash: false,
       weather: 'WEATHER_SUNNY',
       map_type: 'MAP_TYPE_TOWN',

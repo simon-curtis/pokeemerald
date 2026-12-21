@@ -31,4 +31,11 @@ function constantName(value: unknown) {
   return value
 }
 
-export { constantName, InvalidNameError, mapName, scriptLabel, tilesetLabel }
+function upperSnake(name: string) {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+    .toUpperCase()
+}
+
+export { constantName, InvalidNameError, mapName, scriptLabel, tilesetLabel, upperSnake }

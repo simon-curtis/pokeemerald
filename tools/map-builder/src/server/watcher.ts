@@ -34,6 +34,7 @@ class AttributedFiles implements ProjectFiles {
   readBytes = (path: string) => this.inner.readBytes(path)
   exists = (path: string) => this.inner.exists(path)
   list = (directory: string) => this.inner.list(directory)
+  walk = (directory: string) => this.inner.walk(directory)
 
   writeText(path: string, text: string) {
     this.written.set(path, { source: this.source.getStore() ?? 'server', at: Date.now() })
