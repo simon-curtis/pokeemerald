@@ -9,6 +9,7 @@ test('renders the same on a server: events sit on their cells and the selected o
       width: 4,
       height: 3,
       cells: new Uint16Array(12),
+      overhead: new Set(),
       tool: 'select',
       stamp: { width: 1, height: 1, cells: [1] },
       layers: ['metatile'],

@@ -45,6 +45,8 @@ With `--supervised`, an engine update that changes the editor installs its packa
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
 
+With the Select tool, double-click a building to select all of it (walls, door and walk-behind roof), then drag the selection, or press `Alt` with an arrow key, to move it. The tiles go with their movement and with every character, warp, trigger and sign standing on them, and the place they left is filled with the ground found around it: each cell takes the nearest walkable tile bordering the selection, ignoring tiles that border it only once. A move is one undo step.
+
 ## Working together
 
 Everyone signed in to the same server edits the same project at once.

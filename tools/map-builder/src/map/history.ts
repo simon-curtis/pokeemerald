@@ -4,6 +4,7 @@ type Step<Events, Properties> =
   | { readonly kind: 'cells'; readonly changes: readonly CellChange[] }
   | { readonly kind: 'events'; readonly before: Events; readonly after: Events }
   | { readonly kind: 'properties'; readonly before: Properties; readonly after: Properties }
+  | { readonly kind: 'together'; readonly steps: readonly Step<Events, Properties>[] }
 
 class MapHistory<Events, Properties> {
   private done: Step<Events, Properties>[] = []

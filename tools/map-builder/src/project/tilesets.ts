@@ -16,6 +16,7 @@ interface Atlas {
   readonly png: Uint8Array
   readonly metatileCounts: readonly [primary: number, secondary: number]
   readonly behaviors: readonly number[]
+  readonly overhead: readonly number[]
 }
 
 class UnknownTilesetError extends Error {
@@ -162,6 +163,11 @@ class Tileset {
     return new Tileset(record, { width: 0, height: 0, pixels: new Uint8Array() }, [], new Uint16Array(), new Uint16Array())
   }
 
+  drawsOverhead(index: number) {
+    const covered = (this.attributes[index] ?? 0) >> 12 === coveredLayer
+    return !covered && this.metatiles.slice(index * 8 + subtilesPerLayer, index * 8 + subtilesPerLayer * 2).some((subtile) => (subtile & 0x3ff) !== 0)
+  }
+
   get metatileCount() {
     return this.metatiles.length >> 3
   }
@@ -195,6 +201,14 @@ class TilesetPair {
     return [...this.attributesOf(this.primary), ...this.attributesOf(this.secondary)].map((attribute) => attribute & 0xff)
   }
 
+  get overhead() {
+    return [this.primary, this.secondary].flatMap((tileset, half) =>
+      Array.from({ length: Math.min(tileset.metatileCount, primaryMetatiles) }, (_, index) => index)
+        .filter((index) => tileset.drawsOverhead(index))
+        .map((index) => half * primaryMetatiles + index),
+    )
+  }
+
   atlas(): Atlas {
     const rgba = new Uint8Array(atlasSide * atlasSide * 2 * 4)
     this.paint(rgba, this.primary, 0)
@@ -203,6 +217,7 @@ class TilesetPair {
       png: encodeRgbaPng(atlasSide, atlasSide * 2, rgba),
       metatileCounts: [this.primary.metatileCount, this.secondary.metatileCount],
       behaviors: this.behaviors,
+      overhead: this.overhead,
     }
   }
 

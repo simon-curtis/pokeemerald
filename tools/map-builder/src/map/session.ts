@@ -111,6 +111,17 @@ class MapSession {
     this.write(changes, 'after')
   }
 
+  moveTiles(changes: readonly CellChange[], events: EventLists | null) {
+    const steps: Step<EventLists, Properties>[] = [
+      ...(changes.length > 0 ? [{ kind: 'cells' as const, changes }] : []),
+      ...(events ? [{ kind: 'events' as const, before: this.document.events, after: events }] : []),
+    ]
+    if (steps.length === 0) return
+    this.history.record({ kind: 'together', steps })
+    this.write(changes, 'after')
+    if (events) this.writeEvents(events)
+  }
+
   setEvents(events: EventLists) {
     this.history.record({ kind: 'events', before: this.document.events, after: events })
     this.writeEvents(events)
@@ -185,7 +196,8 @@ class MapSession {
     this.publish()
   }
 
-  private replay(step: Step<EventLists, Properties>, toward: 'before' | 'after') {
+  private replay(step: Step<EventLists, Properties>, toward: 'before' | 'after'): void {
+    if (step.kind === 'together') return step.steps.forEach((part) => this.replay(part, toward))
     if (step.kind === 'cells') return this.write(stillHolding(this.document.cells, step.changes, toward === 'before' ? 'after' : 'before'), toward)
     if (step.kind === 'events') return this.writeEvents(step[toward])
     this.writeProperties(step[toward])
