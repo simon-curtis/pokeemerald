@@ -12,7 +12,7 @@ bun run start    # production build served by the local server
 
 The server prints its URL. It listens on `127.0.0.1` only, starts at port 3000 and takes the next free port (`--port` picks another start). `--root` points it at a different checkout; by default it walks up from this directory to the repository root.
 
-Building and running the game uses `make` in the repository root. `MAP_BUILDER_EMULATOR` (default `mgba-qt`) and `MAP_BUILDER_ROM` (default `pokeemerald.gba`) set what **Build and run** launches.
+Building the game uses `make` in the repository root. **Play** builds it and opens `/play.html`, which runs the ROM in the browser with mGBA compiled to WebAssembly, so no emulator is installed anywhere. `MAP_BUILDER_ROM` (default `pokeemerald.gba`) names the ROM file.
 
 ## Hosting
 
@@ -24,7 +24,9 @@ bun src/server/main.ts --public-origin https://editor.example --port 3000
 
 With `--public-origin` the server is meant to sit behind a reverse proxy or tunnel that forwards that hostname to its loopback port. Every page and API call then needs a signed-in account: visitors without a session are sent to `/login.html`, and **Sign out** is in the Map menu. Requests are accepted only for that hostname and from that origin; loopback requests still work for the MCP server, which authenticates with the token in the announcement file.
 
-Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks another file) as password hashes, and the file is read on every sign-in, so adding an account needs no restart. Five wrong passwords lock an account for fifteen minutes. Sessions last thirty days and are held in memory, so a restart signs everyone out.
+Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks another file) as password hashes, and the file is read on every sign-in, so adding an account needs no restart. Five wrong passwords lock an account for fifteen minutes. Sessions last thirty days and are kept in `sessions.json` beside the accounts file, as fingerprints of their tokens, so a restart signs no one out.
+
+With `--supervised`, an engine update that changes the editor installs its packages, rebuilds the pages and exits, for a supervisor (a systemd unit with `Restart=always`) to start the new version; open editors reload when it is back.
 
 ## Pages
 
@@ -38,6 +40,7 @@ Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks anoth
 
   Map properties and resize are under **Map settings and size** in the Map menu, which also covers new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
 
+- `/play.html`: the game. It waits for a running build, loads the built ROM and keeps save games in the browser. `?build` starts a build first. Arrows move, `X` is A, `Z` is B, `Enter` is Start, `Backspace` is Select, `A` and `S` are L and R.
 - `/script.html?map=<Name>`, `?label=<Label>` or `?path=<file>`: the script editor. Each labelled section is a node and each statement a row. Rows that jump or refer to another section have a port; drag it to a section, or focus the row and press `C`, to retarget it. Saving writes the whole file and refuses if the file changed on disk since it was opened.
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
@@ -55,7 +58,7 @@ A blank project has:
 
 **Open project** lists the projects and opens one. The server edits one tree, so opening starts a second server for that project's folder on the next free port, or finds the one already running, and the browser moves to it. Those servers stop when the server that started them stops.
 
-A checkout that follows a branch on a remote (its upstream) is treated as following that engine. When the branch gains commits, **Update engine** appears in the map toolbar and fast-forwards the checkout to them; unsaved map and script edits in other files stay as they are. It refuses when the checkout has commits the engine does not, or when a new commit touches a file with unsaved edits. A commit that changes the editor needs the server restarted to take effect.
+A checkout that follows a branch on a remote (its upstream) is treated as following that engine. When the branch gains commits, **Update engine** appears in the map toolbar and fast-forwards the checkout to them; unsaved map and script edits in other files stay as they are. It refuses when the checkout has commits the engine does not, or when a new commit touches a file with unsaved edits. A commit that changes the editor needs the server restarted to take effect, which a supervised server does itself (see Hosting).
 
 ## Files it writes
 
