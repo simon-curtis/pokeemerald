@@ -96,6 +96,11 @@ function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, benea
   return Array.from(placed.cells, (cell, index) => ({ index, before: grid.cells[index], after: cell })).filter((change) => change.before !== change.after)
 }
 
+function obstructed(grid: Grid, region: Region, shift: Shift, facts: TileFacts) {
+  const target = shifted(region, shift)
+  return around(grid, region, Math.max(Math.abs(shift.dx), Math.abs(shift.dy))).some(({ x, y, cell }) => within(target, x, y) && !walkable(cell, facts))
+}
+
 function redraw(grid: Grid, wanted: ReadonlyMap<number, number>, facts: TileFacts, replaceable?: ReadonlySet<number>) {
   for (const [index, cell] of new GroundPuzzle(grid, [...wanted.keys()], wanted, facts, replaceable).solve() ?? wanted) grid.cells[index] = cell
 }
@@ -178,4 +183,4 @@ const sides: readonly ((region: Region) => [grown: Region, strip: Region])[] = [
   ],
 ]
 
-export { keptInside, lifted, moved, remembered, shifted, structureAt, within, type Beneath, type Shift }
+export { keptInside, lifted, moved, obstructed, remembered, shifted, structureAt, within, type Beneath, type Shift }

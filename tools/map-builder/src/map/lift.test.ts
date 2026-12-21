@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { applied } from './cells'
 import { neighborRules, noFacts } from './ground'
-import { keptInside, lifted, moved, remembered, structureAt } from './lift'
+import { keptInside, lifted, moved, obstructed, remembered, structureAt } from './lift'
 
 const blocked = 1 << 10
 const drawn = (rows: readonly string[], legend: Readonly<Record<string, number>>) => ({
@@ -100,4 +100,14 @@ test('events already standing where a building lands stay there when it moves on
   const leaving = lifted([{ ...door, x: 5 }, sign], { ...building, x: 4 }, { dx: 0, dy: 3 }, landed.bystanders)
   expect(leaving.carried).toEqual(['warp:0'])
   expect(leaving.bystanders.size).toBe(0)
+})
+
+test('a move is obstructed by solid or walk-behind tiles where it lands, but not by the selection itself', () => {
+  const town = drawn(['ggggggg', 'gABgrTg', 'gCdgggg'], legend)
+  const building = { x: 1, y: 1, width: 2, height: 2 }
+  const facts = { ...noFacts, overhead: new Set([104]) }
+  expect(obstructed(town, building, { dx: 1, dy: 0 }, facts)).toBe(false)
+  expect(obstructed(town, building, { dx: 2, dy: 0 }, facts)).toBe(true)
+  expect(obstructed(town, building, { dx: 4, dy: 0 }, facts)).toBe(true)
+  expect(obstructed(town, building, { dx: -1, dy: 0 }, facts)).toBe(false)
 })

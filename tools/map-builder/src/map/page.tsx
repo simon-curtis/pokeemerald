@@ -469,6 +469,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                 }}
                 onPaint={(changes) => session.paint(changes)}
                 onMoveRegion={moveRegion}
+                onMoveRefused={() => toast.info('Not moved', { description: 'Something solid is in the way there.' })}
                 onPick={(picked) => (mode === 'movement' ? setMovement(brushFrom(picked)) : pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] }))}
                 onPlace={place}
                 onMove={(id, target) => session.editEvents((map) => withEventChanged(map, id, { x: target.x, y: target.y }))}
