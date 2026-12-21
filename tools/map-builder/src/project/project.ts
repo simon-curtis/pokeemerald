@@ -91,6 +91,7 @@ const propertyCategories: Partial<Record<(typeof propertyKeys)[number], Constant
 }
 
 const includesPath = 'data/event_scripts.s'
+const standardScriptsEnd = 'gStdScripts_End::'
 const largestSide = 255
 const borderBlocks = 4
 const horizontal: ReadonlySet<string> = new Set(['up', 'down'])
@@ -305,7 +306,9 @@ class Project {
     }
     const includes = await this.files.readText(includesPath)
     const lastInclude = includes.lastIndexOf('\t.include "data/maps/')
-    const lineEnd = includes.indexOf('\n', lastInclude)
+    const anchor = lastInclude >= 0 ? lastInclude : includes.indexOf(standardScriptsEnd)
+    if (anchor < 0) throw new ProjectError(`${includesPath} has no place for map script includes`)
+    const lineEnd = includes.indexOf('\n', anchor)
     await this.files.writeBytes(layout.blockdata_filepath, BlockGrid.filled(request.width, request.height, fill).encode())
     await this.files.writeBytes(layout.border_filepath, BlockGrid.filled(borderBlocks, 1, { ...fill, collision: 1 }).encode())
     await writeMap(this.files, map)
