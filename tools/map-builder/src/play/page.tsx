@@ -14,13 +14,14 @@ type Stage =
 const icon = { size: 18, stroke: 2 }
 const shownLines = 12
 const legend: readonly (readonly [keys: string, does: string])[] = [
-  ['Arrows', 'Move'],
-  ['X', 'A'],
-  ['Z', 'B'],
-  ['Enter', 'Start'],
-  ['Backspace', 'Select'],
-  ['A', 'L'],
-  ['S', 'R'],
+  ['W A S D', 'Move'],
+  ['O', 'A'],
+  ['K', 'B'],
+  ['V', 'Start'],
+  ['B', 'Select'],
+  ['Q', 'L'],
+  ['P', 'R'],
+  ['Shift', '2× speed'],
 ]
 
 function buildFinished(onLine: (line: string) => void) {
@@ -52,6 +53,22 @@ function PlayPage() {
   const [muted, setMuted] = useState(false)
 
   useEffect(() => announce({ page: 'play' }), [stage.kind])
+  useEffect(() => {
+    const hurry = (event: KeyboardEvent) => {
+      if (event.key === 'Shift' && game.current) game.current.hurried = event.type === 'keydown'
+    }
+    const settle = () => {
+      if (game.current) game.current.hurried = false
+    }
+    window.addEventListener('keydown', hurry)
+    window.addEventListener('keyup', hurry)
+    window.addEventListener('blur', settle)
+    return () => {
+      window.removeEventListener('keydown', hurry)
+      window.removeEventListener('keyup', hurry)
+      window.removeEventListener('blur', settle)
+    }
+  }, [])
   useEffect(() => {
     const abort = new AbortController()
     const start = async () => {
