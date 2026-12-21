@@ -2,6 +2,7 @@ import { usePart, usePrimitive } from '@ui-sdk/react/primitive'
 import { useEffect, useMemo, useRef } from 'react'
 import type { Atlas } from '../app/graphics'
 import type { Region, Stamp } from './cells'
+import { noFacts } from './ground'
 import { drawOver, drawUnder, tile, type Scene } from './render'
 import { tileMap } from './tile-map'
 
@@ -10,7 +11,6 @@ type PaletteFilter = 'all' | 'primary' | 'secondary' | 'used'
 const columns = 8
 const primaryMetatiles = 512
 const noCells: Stamp = { width: 1, height: 1, cells: [0] }
-const noOverhead: ReadonlySet<number> = new Set()
 
 function metatilesFor(filter: PaletteFilter, atlas: Atlas, used: Uint16Array) {
   const [primary, secondary] = atlas.metatileCounts
@@ -48,7 +48,7 @@ function TilePalette({
     width: columns,
     height: rows,
     cells,
-    overhead: noOverhead,
+    facts: noFacts,
     tool: 'select',
     stamp: noCells,
     layers: [],

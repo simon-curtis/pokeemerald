@@ -1,4 +1,5 @@
 import { layerValue, type CellChange, type Grid, type Region } from './cells'
+import { GroundPuzzle, type TileFacts } from './ground'
 
 interface Shift {
   readonly dx: number
@@ -57,19 +58,23 @@ function distance(spot: { x: number; y: number }, x: number, y: number) {
   return (spot.x - x) ** 2 + (spot.y - y) ** 2
 }
 
-function moved(grid: Grid, region: Region, shift: Shift): CellChange[] {
+function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts): CellChange[] {
   const target = shifted(region, shift)
   const ground = groundAround(grid, region)
   const after = new Map<number, number>()
+  const nearest = new Map<number, number>()
   for (let y = region.y; y < region.y + region.height; y++)
     for (let x = region.x; x < region.x + region.width; x++) {
-      if (!within(target, x, y)) after.set(y * grid.width + x, ground(x, y))
+      if (!within(target, x, y)) nearest.set(y * grid.width + x, ground(x, y))
       after.set((y + shift.dy) * grid.width + x + shift.dx, grid.cells[y * grid.width + x])
     }
+  const placed = { ...grid, cells: grid.cells.slice() }
+  for (const [index, cell] of after) placed.cells[index] = cell
+  for (const [index, cell] of new GroundPuzzle(placed, [...nearest.keys()], nearest, facts).solve() ?? nearest) after.set(index, cell)
   return [...after].map(([index, cell]) => ({ index, before: grid.cells[index], after: cell })).filter((change) => change.before !== change.after)
 }
 
-function structureAt(grid: Grid, overhead: ReadonlySet<number>, x: number, y: number): Region | null {
+function structureAt(grid: Grid, { overhead }: TileFacts, x: number, y: number): Region | null {
   const repeats = tally(Array.from(grid.cells, (cell) => layerValue(cell, 'metatile')))
   const solid = (column: number, row: number) => {
     if (column < 0 || row < 0 || column >= grid.width || row >= grid.height) return false

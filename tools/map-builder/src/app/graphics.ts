@@ -7,6 +7,7 @@ interface Atlas {
   readonly behaviors: readonly number[]
   readonly overhead: ReadonlySet<number>
   readonly movement: readonly number[]
+  readonly neighbors: { readonly right: readonly number[]; readonly below: readonly number[] }
 }
 
 interface SpriteSize {
@@ -30,6 +31,7 @@ function atlasFor(primary: string, secondary: string) {
       behaviors: description.behaviors,
       overhead: new Set(description.overhead),
       movement: description.movement,
+      neighbors: description.neighbors,
     }
   })
   atlases.set(key, loading)

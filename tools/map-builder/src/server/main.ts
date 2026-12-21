@@ -9,7 +9,9 @@ import { GameProjects } from '../operations/projects'
 import { ProjectServers } from '../operations/servers'
 import { DiskFiles } from '../project/files'
 import { UsualMovement } from '../project/movement'
+import { UsualNeighbors } from '../project/neighbors'
 import usualMovement from '../project/usual-movement.json'
+import usualNeighbors from '../project/usual-neighbors.json'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
 import { LocalAccess, PublicAccess } from './access'
@@ -80,6 +82,7 @@ const server = new EditorServer({
     servers,
     engine: new EngineUpdates(root),
     movement: new UsualMovement(usualMovement),
+    neighbors: new UsualNeighbors(usualNeighbors),
     release,
   },
   files,

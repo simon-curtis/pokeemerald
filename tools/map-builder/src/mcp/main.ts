@@ -13,7 +13,9 @@ import { ProjectServers } from '../operations/servers'
 import { operationNames, operations, perform, type OperationName, type Services } from '../operations/operations'
 import { DiskFiles } from '../project/files'
 import { UsualMovement } from '../project/movement'
+import { UsualNeighbors } from '../project/neighbors'
 import usualMovement from '../project/usual-movement.json'
+import usualNeighbors from '../project/usual-neighbors.json'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
 import { announcementPath, packageDirectory, type Announcement } from '../server/announcement'
@@ -54,6 +56,7 @@ const services: Services = {
   projects: new GameProjects(root),
   engine: new EngineUpdates(root),
   movement: new UsualMovement(usualMovement),
+  neighbors: new UsualNeighbors(usualNeighbors),
   release: new UnsupervisedRelease(),
   servers: new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: true, firstPort: 3000 }),
   builds: new BuildRunner({

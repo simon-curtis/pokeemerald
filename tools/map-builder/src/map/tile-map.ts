@@ -11,6 +11,7 @@ import {
   type Viewport,
 } from '@ui-sdk/core'
 import { combined, flooded, regionBetween, stampAt, tiled, type CellChange, type CellLayer, type Grid, type Region, type Stamp } from './cells'
+import type { TileFacts } from './ground'
 import { keptInside, moved, shifted, structureAt, within, type Shift } from './lift'
 import { tile } from './render'
 
@@ -30,7 +31,7 @@ interface TileMapOptions {
   width: number
   height: number
   cells: Uint16Array
-  overhead: ReadonlySet<number>
+  facts: TileFacts
   tool: Tool
   stamp: Stamp
   layers: readonly CellLayer[]
@@ -89,7 +90,7 @@ const tileMap = definePrimitive({
     width: 'value',
     height: 'value',
     cells: 'value',
-    overhead: 'value',
+    facts: 'value',
     tool: 'value',
     stamp: 'value',
     layers: 'value',
@@ -168,7 +169,7 @@ const tileMap = definePrimitive({
     const select = (key: string | null, event?: Event) => change('selected', key, { reason: 'item-press', event })
     const carry = (from: Region, shift: Shift, event?: Event) => {
       const kept = keptInside(grid(), from, shift)
-      context.store.set({ preview: moved(grid(), from, kept) })
+      context.store.set({ preview: moved(grid(), from, kept, options().facts) })
       setRegion(shifted(from, kept), event)
       return kept
     }
@@ -235,7 +236,7 @@ const tileMap = definePrimitive({
       drop(region, carry(region, { dx, dy }, event))
     }
     const selectStructure = (cell: Cell, event?: Event) => {
-      const structure = movable() && inside(cell) ? structureAt(grid(), options().overhead, cell.x, cell.y) : null
+      const structure = movable() && inside(cell) ? structureAt(grid(), options().facts, cell.x, cell.y) : null
       if (structure) setRegion(structure, event)
     }
     const cancel = () => {
