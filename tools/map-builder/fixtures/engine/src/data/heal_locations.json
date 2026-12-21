@@ -1,0 +1,12 @@
+{
+  "heal_locations": [
+    {
+      "id": "HEAL_LOCATION_TOWN_A",
+      "map": "MAP_TOWN_A",
+      "x": 1,
+      "y": 1,
+      "respawn_map": "MAP_HOUSE_C",
+      "respawn_npc": "LOCALID_TOWN_A_GUIDE"
+    }
+  ]
+}

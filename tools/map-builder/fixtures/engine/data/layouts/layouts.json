@@ -1,0 +1,35 @@
+{
+  "layouts_table_label": "gMapLayouts",
+  "layouts": [
+    {
+      "id": "LAYOUT_TOWN_A",
+      "name": "TownA_Layout",
+      "width": 4,
+      "height": 3,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/TownA/border.bin",
+      "blockdata_filepath": "data/layouts/TownA/map.bin"
+    },
+    {
+      "id": "LAYOUT_ROUTE_B",
+      "name": "RouteB_Layout",
+      "width": 4,
+      "height": 3,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/RouteB/border.bin",
+      "blockdata_filepath": "data/layouts/RouteB/map.bin"
+    },
+    {
+      "id": "LAYOUT_HOUSE_C",
+      "name": "HouseC_Layout",
+      "width": 4,
+      "height": 3,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/HouseC/border.bin",
+      "blockdata_filepath": "data/layouts/HouseC/map.bin"
+    }
+  ]
+}

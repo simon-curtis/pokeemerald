@@ -9,5 +9,5 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: { proxy: api ? { '/api': proxied } : {} },
   build: { rollupOptions: { input: ['index.html', 'script.html'] } },
-  fmt: { singleQuote: true, semi: false, printWidth: 160 },
+  fmt: { singleQuote: true, semi: false, printWidth: 160, ignorePatterns: ['fixtures/**'] },
 })

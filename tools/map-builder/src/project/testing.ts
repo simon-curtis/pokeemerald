@@ -15,4 +15,10 @@ async function projectCopy(...paths: string[]) {
   return new DiskFiles(root)
 }
 
-export { projectCopy, repository, repositoryRoot }
+async function fixtureCopy() {
+  const root = await mkdtemp(join(tmpdir(), 'map-builder-'))
+  await cp(resolve(import.meta.dir, '../../fixtures/engine'), root, { recursive: true })
+  return new DiskFiles(root)
+}
+
+export { fixtureCopy, projectCopy, repository, repositoryRoot }
