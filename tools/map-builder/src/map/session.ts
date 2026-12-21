@@ -1,8 +1,9 @@
 import { call, type Edit } from '../app/api'
 import { atlasFor, type Atlas } from '../app/graphics'
 import type { OperationOutput } from '../operations/operations'
-import { applied, withLayer, type CellChange, type CellLayer } from './cells'
+import { applied, withLayer, type CellChange, type CellLayer, type Region } from './cells'
 import { MapHistory, stillHolding, type Step } from './history'
+import { remembered, type Beneath, type Shift } from './lift'
 import type { Placed } from './render'
 
 type MapView = OperationOutput<'get_map'>
@@ -19,6 +20,8 @@ interface MapState extends MapDocument {
   readonly view: MapView
   readonly atlas: Atlas
   readonly neighbors: readonly (Placed & { readonly name: string })[]
+  readonly beneath: Beneath
+  readonly bystanders: ReadonlySet<string>
   readonly canUndo: boolean
   readonly canRedo: boolean
   readonly saving: boolean
@@ -83,6 +86,8 @@ class MapSession {
   private queue: Promise<unknown> = Promise.resolve()
   private pendingSaves = 0
   private failure?: string
+  private beneath: Beneath = new Map()
+  private bystanders: ReadonlySet<string> = new Set()
 
   private constructor(loaded: Loaded) {
     this.loaded = loaded
@@ -111,7 +116,10 @@ class MapSession {
     this.write(changes, 'after')
   }
 
-  moveTiles(changes: readonly CellChange[], events: EventLists | null) {
+  moveTiles(from: Region, shift: Shift, changes: readonly CellChange[], events: EventLists | null, bystanders: ReadonlySet<string>) {
+    this.bystanders = bystanders
+    const { width, height } = this.loaded.view.layout
+    this.beneath = remembered(this.beneath, { width, height, cells: this.document.cells }, changes, from, shift)
     const steps: Step<EventLists, Properties>[] = [
       ...(changes.length > 0 ? [{ kind: 'cells' as const, changes }] : []),
       ...(events ? [{ kind: 'events' as const, before: this.document.events, after: events }] : []),
@@ -192,6 +200,8 @@ class MapSession {
   private adopt(loaded: Loaded) {
     this.loaded = loaded
     this.document = loaded.document
+    this.beneath = new Map()
+    this.bystanders = new Set()
     this.history.reset()
     this.publish()
   }
@@ -261,6 +271,8 @@ class MapSession {
       view,
       atlas,
       neighbors,
+      beneath: this.beneath,
+      bystanders: this.bystanders,
       canUndo: this.history.canUndo,
       canRedo: this.history.canRedo,
       saving: this.pendingSaves > 0,

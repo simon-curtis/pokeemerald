@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Atlas } from '../app/graphics'
 import type { Region, Stamp } from './cells'
 import { noFacts } from './ground'
+import type { Beneath } from './lift'
 import { drawOver, drawUnder, tile, type Scene } from './render'
 import { tileMap } from './tile-map'
 
@@ -10,6 +11,7 @@ type PaletteFilter = 'all' | 'primary' | 'secondary' | 'used'
 
 const columns = 8
 const primaryMetatiles = 512
+const nothingBeneath: Beneath = new Map()
 const noCells: Stamp = { width: 1, height: 1, cells: [0] }
 
 function metatilesFor(filter: PaletteFilter, atlas: Atlas, used: Uint16Array) {
@@ -49,6 +51,7 @@ function TilePalette({
     height: rows,
     cells,
     facts: noFacts,
+    beneath: nothingBeneath,
     tool: 'select',
     stamp: noCells,
     layers: [],
