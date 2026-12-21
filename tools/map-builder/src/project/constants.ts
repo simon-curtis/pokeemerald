@@ -37,6 +37,18 @@ const categories = {
   standardScripts: { prefixes: ['STD_'], files: [macroFile] },
   healLocations: { prefixes: ['HEAL_LOCATION_'], files: ['src/data/heal_locations.json'] },
   regionSections: { prefixes: ['MAPSEC_'], files: ['src/data/region_map/region_map_sections.json'] },
+  cryModes: { prefixes: ['CRY_MODE_'] },
+  fades: { prefixes: ['FADE_TO_', 'FADE_FROM_'] },
+  directions: { prefixes: ['DIR_'] },
+  trainerBattles: { prefixes: ['TRAINER_BATTLE_'] },
+  fieldEffects: { prefixes: ['FLDEFF_'] },
+  gameStats: { prefixes: ['GAME_STAT_'] },
+  multichoices: { prefixes: ['MULTI_'] },
+  berryStages: { prefixes: ['BERRY_STAGE_'] },
+  standardStrings: { prefixes: ['STDSTRING_'] },
+  pokenews: { prefixes: ['POKENEWS_'] },
+  stepCallbacks: { prefixes: ['STEP_CB_'] },
+  contestCategories: { prefixes: ['CONTEST_CATEGORY_'] },
 } satisfies Record<string, CategorySource>
 
 const definition = /^\s*#define\s+([A-Z][A-Za-z0-9_]*)\b(?!\()/

@@ -376,9 +376,9 @@ const operations = {
     run: async ({ project }) => (await project.sprites()).all,
   }),
   search_constants: operation({
-    description: `Search game constants by category (${constantCategories.join(', ')}) or the special categories maps and labels.`,
+    description: `Search game constants by category (${constantCategories.join(', ')}) or the special categories maps, labels, specials, truths and stringVariables.`,
     input: z.strictObject({
-      category: z.enum([...constantCategories, 'maps', 'labels']),
+      category: z.enum([...constantCategories, 'maps', 'labels', 'specials', 'truths', 'stringVariables']),
       query: z.string().max(100).default(''),
       limit: z.number().int().min(1).max(2000).default(50),
     }),
@@ -388,6 +388,9 @@ const operations = {
       const matching = (names: readonly string[]) => names.filter((name) => name.toLowerCase().includes(needle)).slice(0, limit)
       if (category === 'maps') return matching(await project.mapIdentifiers())
       if (category === 'labels') return matching(await allLabels(project))
+      if (category === 'specials') return matching(await specials(project))
+      if (category === 'truths') return matching(['TRUE', 'FALSE'])
+      if (category === 'stringVariables') return matching(['STR_VAR_1', 'STR_VAR_2', 'STR_VAR_3'])
       return (await project.constants()).search(category, query, limit)
     },
   }),
@@ -546,6 +549,12 @@ const operations = {
     tool: true,
     run: async ({ builds }) => ({ status: builds.state.status, lines: builds.state.lines.slice(-200) }),
   }),
+}
+
+async function specials(project: Project) {
+  const path = 'data/specials.inc'
+  if (!(await project.files.exists(path))) return []
+  return [...(await project.files.readText(path)).matchAll(/^\s*def_special\s+(\w+)/gm)].map((match) => match[1])
 }
 
 async function allLabels(project: Project) {

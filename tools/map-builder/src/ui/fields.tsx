@@ -5,6 +5,7 @@ import { Input } from '@ui-sdk/react/input'
 import { NumberInput, NumberInputControl } from '@ui-sdk/react/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
+import { IconSelector } from '@tabler/icons-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { field, menuItem, popup } from './styles'
 
@@ -199,6 +200,7 @@ function NamedField({
     setRevision((current) => current + 1)
   }
   const pictured = icon?.(value)
+  const illustrated = items.some((each) => icon?.(each.value) !== undefined)
   return (
     <Row label={label}>
       <Combobox
@@ -227,7 +229,8 @@ function NamedField({
           <span className="absolute left-1.5 flex">
             <Icon src={pictured} size={18} />
           </span>
-          <ComboboxInput className={pictured === undefined ? field : `${field} pl-7`} />
+          <ComboboxInput className={pictured === undefined ? `${field} pr-6` : `${field} pr-6 pl-7`} />
+          <IconSelector size={13} className="pointer-events-none absolute right-1.5 text-muted" />
         </div>
         <ComboboxContent sideOffset={4} className={`${popup} max-h-72 min-w-(--anchor-width) overflow-y-auto`}>
           <ComboboxEmpty className="px-2 py-1 text-xs text-muted">No match. Enter keeps what you typed.</ComboboxEmpty>
@@ -235,9 +238,9 @@ function NamedField({
             {(state) =>
               (state.items as Named[]).map((item) => (
                 <ComboboxItem key={item.value} value={item.value} label={item.label} className={`${menuItem} justify-start gap-2! text-xs`}>
-                  {icon && (
+                  {illustrated && (
                     <span className="flex size-5 shrink-0 items-center justify-center">
-                      <Icon src={icon(item.value)} size={20} />
+                      <Icon src={icon?.(item.value)} size={20} />
                     </span>
                   )}
                   <span className="truncate">{item.label}</span>
