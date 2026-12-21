@@ -33,7 +33,7 @@ import { Menu, MenuContent, MenuContextTrigger } from '@ui-sdk/react/menu'
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { connectAgent } from '../app/agent'
-import { call, listen, signOut, visitor, type Visitor } from '../app/api'
+import { call, listen, signOut, visitor, type Visitor, restarted } from '../app/api'
 import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
@@ -160,10 +160,11 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [logShown, setLogShown] = useState(false)
   const [projects, setProjects] = useState<readonly { name: string }[]>([])
   const [signedIn, setSignedIn] = useState<Visitor | null>(null)
+  const boot = useRef('')
   const api = useRef<TileMapApi>(null)
   const build = useBuild((finished) =>
     finished.status === 'succeeded'
-      ? toast.success(finished.target === 'run' ? 'Emulator closed' : 'Build succeeded')
+      ? toast.success('Build succeeded')
       : finished.status === 'failed'
         ? toast.error('Build failed', { description: finished.lines.at(-1) })
         : undefined,
@@ -251,16 +252,22 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const commitCount = (count: number) => `${count} new engine ${count === 1 ? 'commit' : 'commits'}`
   const updateEngine = () =>
     void engine.update().then(
-      (updated) =>
-        updated.editorChanged
-          ? toast.info(`Engine updated: ${commitCount(updated.applied)}`, { description: 'The editor itself changed too: restart its server to load it.' })
-          : toast.success(`Engine updated: ${commitCount(updated.applied)}`),
+      (updated) => {
+        if (updated.restarting) {
+          toast.info(`Engine updated: ${commitCount(updated.applied)}`, { description: 'The editor is restarting and will reload by itself.' })
+          return void restarted(boot.current).then(() => location.reload())
+        }
+        if (updated.editorChanged)
+          return toast.info(`Engine updated: ${commitCount(updated.applied)}`, { description: 'The editor itself changed too: restart its server to load it.' })
+        toast.success(`Engine updated: ${commitCount(updated.applied)}`)
+      },
       (error: Error) => toast.error('Engine not updated', { description: error.message }),
     )
-  const startBuild = (andRun: boolean) => {
+  const startBuild = () => {
     setLogShown(true)
-    void call('build', { run: andRun, wait: false }).catch((error: Error) => toast.error(error.message))
+    void call('build', { wait: false }).catch((error: Error) => toast.error(error.message))
   }
+  const play = () => window.open('play.html?build', '_blank')
   const leave = (url: string) => void session.leave(url)
   const openProject = (name: string) => {
     toast.info(`Opening ${name}…`)
@@ -309,8 +316,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           .filter((action) => !action.disabled)
           .map((action) => ({ value: action.value, label: action.label, run: action.run })),
         ...(engineBehind > 0 ? [{ value: 'update-engine', label: 'Update engine', run: updateEngine }] : []),
-        { value: 'build', label: 'Build ROM', run: () => startBuild(false) },
-        { value: 'build-run', label: 'Build and run', run: () => startBuild(true) },
+        { value: 'build', label: 'Build ROM', run: startBuild },
+        { value: 'play', label: 'Build and play', run: play },
         { value: 'fit', label: 'Fit map to view', run: () => void api.current?.fitMap() },
         { value: 'theme', label: 'Toggle theme', run: toggleTheme },
         { value: 'log', label: 'Toggle build log', run: () => setLogShown((shown) => !shown) },
@@ -335,10 +342,17 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   useShortcut('mod+v', paste, { description: 'Paste tiles', allowInInput: false, when: () => clipboard !== null })
   useShortcut('delete backspace', removeSelected, { description: 'Delete event or clear tiles' })
   useShortcut('mod+k', () => setPalette(true), { description: 'Command palette' })
-  useShortcut('mod+b', () => startBuild(false), { description: 'Build ROM' })
+  useShortcut('mod+b', startBuild, { description: 'Build ROM' })
 
   useEffect(() => connectAgent(`map ${session.name}`), [session])
-  useEffect(() => void visitor().then((who) => setSignedIn(who.signedIn ? who : null)), [])
+  useEffect(
+    () =>
+      void visitor().then((who) => {
+        boot.current = who.boot
+        setSignedIn(who.signedIn ? who : null)
+      }),
+    [],
+  )
   useEffect(() => void call('list_projects', {}).then((listed) => setProjects(listed.projects.filter((project) => !project.current))), [])
   useEffect(
     () =>
@@ -392,16 +406,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
             onPress={updateEngine}
           />
         )}
-        <BarButton
-          label="Build ROM"
-          shortcut="ctrl b"
-          icon={<IconHammer {...icon} />}
-          text="Build"
-          tone="raised"
-          disabled={building}
-          onPress={() => startBuild(false)}
-        />
-        <BarButton label="Build and run" icon={<IconPlayerPlay {...icon} />} text="Run" tone="primary" disabled={building} onPress={() => startBuild(true)} />
+        <BarButton label="Build ROM" shortcut="ctrl b" icon={<IconHammer {...icon} />} text="Build" tone="raised" disabled={building} onPress={startBuild} />
+        <BarButton label="Build and play in a new tab" icon={<IconPlayerPlay {...icon} />} text="Play" tone="primary" onPress={play} />
         <BarGroup>
           <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
           <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
@@ -579,7 +585,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           </span>
         )}
         <span className="flex-1" />
-        {building && <span>{build.target === 'run' ? 'Running…' : 'Building…'}</span>}
+        {building && <span>Building…</span>}
         <span>{state.saving ? 'Saving…' : 'Saved'}</span>
       </output>
       <CommandPalette open={palette} sections={commands} onOpenChange={setPalette} />

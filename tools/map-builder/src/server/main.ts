@@ -16,6 +16,7 @@ import { LocalAccess, PublicAccess } from './access'
 import { Accounts, Sessions, defaultAccountsPath } from './accounts'
 import { EditorServer } from './http'
 import { AgentRelay } from './relay'
+import { SupervisedRelease, UnsupervisedRelease } from './release'
 import { announcementPath, packageDirectory, type Announcement } from './announcement'
 import { AttributedFiles, ProjectWatcher } from './watcher'
 
@@ -40,6 +41,7 @@ const { values } = parseArgs({
     port: { type: 'string' },
     'public-origin': { type: 'string' },
     accounts: { type: 'string', default: defaultAccountsPath },
+    supervised: { type: 'boolean', default: false },
   },
 })
 if (values.dev && values['public-origin']) throw new Error('A public origin serves the built pages; leave out --dev')
@@ -53,17 +55,31 @@ const files = new AttributedFiles(new DiskFiles(root))
 const project = new Project(files)
 const builds = new BuildRunner({
   root,
-  emulator: (process.env.MAP_BUILDER_EMULATOR ?? 'mgba-qt').split(' '),
   rom: process.env.MAP_BUILDER_ROM ?? 'pokeemerald.gba',
 })
 const watcher = new ProjectWatcher(root, files)
 const relay = new AgentRelay()
 const access = values['public-origin']
-  ? new PublicAccess({ origin: values['public-origin'], token, port: apiPort, accounts: new Accounts(values.accounts), sessions: new Sessions() })
+  ? new PublicAccess({
+      origin: values['public-origin'],
+      token,
+      port: apiPort,
+      accounts: new Accounts(values.accounts),
+      sessions: await Sessions.load(join(dirname(values.accounts), 'sessions.json')),
+    })
   : new LocalAccess({ token, port: apiPort, trustedOrigins: values.dev ? [uiUrl, `http://localhost:${uiPort}`] : [] })
 const servers = new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: values.dev, firstPort: apiPort + 1 })
+const release = values.supervised ? new SupervisedRelease({ packageDirectory, restart: () => void shutDown() }) : new UnsupervisedRelease()
 const server = new EditorServer({
-  services: { project, builds, projects: new GameProjects(root), servers, engine: new EngineUpdates(root), movement: new UsualMovement(usualMovement) },
+  services: {
+    project,
+    builds,
+    projects: new GameProjects(root),
+    servers,
+    engine: new EngineUpdates(root),
+    movement: new UsualMovement(usualMovement),
+    release,
+  },
   files,
   watcher,
   relay,

@@ -18,7 +18,13 @@ interface EditorServerOptions {
   readonly staticDirectory: string
 }
 
-const pages: Readonly<Record<string, string>> = { '/': 'index.html', '/index.html': 'index.html', '/script.html': 'script.html' }
+const pages: Readonly<Record<string, string>> = {
+  '/': 'index.html',
+  '/index.html': 'index.html',
+  '/script.html': 'script.html',
+  '/play.html': 'play.html',
+}
+const isolation = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' }
 const openPages: Readonly<Record<string, string>> = { '/login.html': 'login.html' }
 const immutable = 'public, max-age=31536000, immutable'
 const keepAliveInterval = 20_000
@@ -37,6 +43,7 @@ function failure(error: unknown) {
 
 class EditorServer {
   private server?: Server<AgentClient>
+  private readonly boot = crypto.randomUUID()
 
   constructor(private readonly options: EditorServerOptions) {}
 
@@ -76,7 +83,13 @@ class EditorServer {
     }
     if (request.method !== 'GET') return json({ error: 'Not found' }, 404)
     if (url.pathname === '/api/session')
-      return json({ project: this.options.projectName, user, signedIn: access.signInPage !== undefined, build: this.summary(services.builds.state) })
+      return json({
+        project: this.options.projectName,
+        boot: this.boot,
+        user,
+        signedIn: access.signInPage !== undefined,
+        build: this.summary(services.builds.state),
+      })
     if (url.pathname === '/api/events') return this.events(request)
     if (url.pathname === '/api/agent/clients') return json(relay.clients)
     if (url.pathname === '/api/agent') {
@@ -86,6 +99,11 @@ class EditorServer {
     if (url.pathname === '/api/atlas.png') {
       const atlas = await services.project.atlas(url.searchParams.get('primary') ?? '', url.searchParams.get('secondary') ?? '')
       return this.png(atlas.png, url.searchParams.has('v'))
+    }
+    if (url.pathname === '/api/rom.gba') {
+      const rom = Bun.file(services.builds.romPath)
+      if (!(await rom.exists())) return json({ error: 'The ROM has not been built yet' }, 404)
+      return new Response(rom, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', ...isolation } })
     }
     if (url.pathname === '/api/sprite.png') {
       const sprites = await services.project.sprites()
@@ -112,6 +130,7 @@ class EditorServer {
     if (!path.startsWith(this.options.staticDirectory + sep)) return json({ error: 'Not found' }, 404)
     const file = Bun.file(path)
     if (!(await file.exists())) return json({ error: 'Not found' }, 404)
+    Object.entries(isolation).forEach(([name, value]) => granted.set(name, value))
     granted.set('cache-control', page ? 'no-store' : pathname.startsWith('/assets/') ? immutable : 'no-cache')
     return new Response(file, { headers: granted })
   }
@@ -121,7 +140,7 @@ class EditorServer {
   }
 
   private summary(state: BuildState) {
-    return { status: state.status, target: state.target }
+    return { status: state.status }
   }
 
   private events(request: Request) {

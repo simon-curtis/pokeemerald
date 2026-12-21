@@ -20,7 +20,7 @@ async function accountsFile() {
 async function publicAccess() {
   const accounts = new Accounts(await accountsFile())
   await accounts.set('ada', 'correct horse')
-  return new PublicAccess({ origin, token: 'agent-token', port, accounts, sessions: new Sessions() })
+  return new PublicAccess({ origin, token: 'agent-token', port, accounts, sessions: await Sessions.load(await accountsFile()) })
 }
 
 function request(path: string, init: RequestInit & { host?: string } = {}) {
@@ -63,16 +63,21 @@ test('five wrong passwords lock the account for fifteen minutes', async () => {
   expect(await accounts.verify('ada', 'correct horse')).toBe(true)
 })
 
-test('a session ends when it expires or is ended', () => {
+test('a session ends when it expires or is ended, and outlives a restart until then', async () => {
   const clock = new Clock()
-  const sessions = new Sessions(clock)
-  const first = sessions.start('ada')
-  const second = sessions.start('ada')
+  const path = await accountsFile()
+  const sessions = await Sessions.load(path, clock)
+  const first = await sessions.start('ada')
+  const second = await sessions.start('ada')
   expect(sessions.user(first)).toBe('ada')
-  sessions.end(first)
-  expect(sessions.user(first)).toBeUndefined()
+  await sessions.end(first)
+  const restarted = await Sessions.load(path, clock)
+  expect(restarted.user(first)).toBeUndefined()
+  expect(restarted.user(second)).toBe('ada')
+  expect(await Bun.file(path).text()).not.toContain(second)
   clock.time = sessions.lifetimeSeconds * 1000
-  expect(sessions.user(second)).toBeUndefined()
+  expect(restarted.user(second)).toBeUndefined()
+  expect((await Sessions.load(path, clock)).user(second)).toBeUndefined()
 })
 
 test('signing in sets a secure cookie that names the user until they sign out', async () => {
