@@ -2,9 +2,10 @@ import type { MovePoint } from '@ui-sdk/core'
 import { usePart, usePrimitive, type PartProps } from '@ui-sdk/react/primitive'
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import type { Pin } from '../project/scripts/blueprint'
+import { Icon } from '../ui/fields'
 import { field as fieldStyle, popup } from '../ui/styles'
 import { sizes, type Card, type Wire } from './cards'
-import type { Recipe, Tone } from './phrases'
+import { iconOf, type Recipe, type Tone } from './phrases'
 import { stepGraph } from './step-graph'
 
 type StepGraphApi = ReturnType<typeof usePrimitive<typeof stepGraph>>['api']
@@ -138,7 +139,10 @@ function CardBody({ card, onText }: { card: Card; onText: (label: string, text: 
           <div key={field.index} className="px-2.5 py-[3px]" style={{ height: sizes.value }}>
             <div className="flex h-full items-center gap-2 rounded-full border border-black/40 bg-[#1f1f1f] px-3 text-[11px]">
               <span className="shrink-0 text-[#999]">{field.name.toLowerCase()}</span>
-              <span className="ml-auto truncate text-[#ddd]">{field.shown || 'not set'}</span>
+              <span className="ml-auto flex min-w-0 items-center gap-1 text-[#ddd]">
+                <Icon src={iconOf(field.value)} size={16} />
+                <span className="truncate">{field.shown || 'not set'}</span>
+              </span>
             </div>
           </div>
         ),

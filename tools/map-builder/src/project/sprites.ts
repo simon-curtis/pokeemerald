@@ -1,5 +1,5 @@
 import type { ProjectFiles } from './files'
-import { decodeIndexedPng, encodeRgbaPng } from './png'
+import { cutout } from './png'
 
 interface Sprite {
   readonly path: string
@@ -50,14 +50,7 @@ class SpriteTable {
   async sheet(files: ProjectFiles, graphics: string) {
     const sprite = this.find(graphics)
     if (!sprite) throw new UnknownSpriteError(graphics)
-    const image = decodeIndexedPng(await files.readBytes(sprite.path))
-    const rgba = new Uint8Array(image.width * image.height * 4)
-    image.pixels.forEach((color, pixel) => {
-      if (color === 0) return
-      rgba.set(image.palette.subarray(color * 3, color * 3 + 3), pixel * 4)
-      rgba[pixel * 4 + 3] = 255
-    })
-    return encodeRgbaPng(image.width, image.height, rgba)
+    return cutout(await files.readBytes(sprite.path))
   }
 }
 

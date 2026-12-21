@@ -5,7 +5,7 @@ import { Input } from '@ui-sdk/react/input'
 import { NumberInput, NumberInputControl } from '@ui-sdk/react/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { field, menuItem, popup } from './styles'
 
 interface Labeled {
@@ -148,4 +148,107 @@ function SearchField({
   )
 }
 
-export { ChoiceField, ChoiceSelect, NumberField, Row, SearchField, SwitchField, TextField }
+interface Named {
+  readonly value: string
+  readonly label: string
+}
+
+const typedName = /^(?:[A-Za-z_][A-Za-z0-9]*_\w*|[A-Z][A-Z0-9]*|-?\d+|0x[0-9A-Fa-f]+)$/
+
+function Icon({ src, size }: { src: string | undefined; size: number }) {
+  const [missing, setMissing] = useState(false)
+  useEffect(() => setMissing(false), [src])
+  if (src === undefined || missing) return null
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      onError={() => setMissing(true)}
+      className="pointer-events-none shrink-0 object-contain [image-rendering:pixelated]"
+      style={{ width: size, height: size }}
+    />
+  )
+}
+
+function NamedField({
+  label,
+  value,
+  search,
+  named,
+  icon,
+  onCommit,
+}: Labeled & {
+  value: string
+  search: (query: string) => Promise<string[]>
+  named: (value: string) => string
+  icon?: (value: string) => string | undefined
+  onCommit: (value: string) => void
+}) {
+  const options = useAsyncOptions<string>((query) => search(query), { debounce: 120, immediate: true })
+  const dismissed = useRef(false)
+  const [revision, setRevision] = useState(0)
+  const [typed, setTyped] = useState(false)
+  const items = useMemo((): Named[] => {
+    const found = options.items.map((each) => ({ value: each, label: named(each) }))
+    return typed || value === '' || options.items.includes(value) ? found : [{ value, label: named(value) }, ...found]
+  }, [options.items, value, named, typed])
+  const reset = () => {
+    setTyped(false)
+    options.setQuery('')
+    setRevision((current) => current + 1)
+  }
+  const pictured = icon?.(value)
+  return (
+    <Row label={label}>
+      <Combobox
+        key={revision}
+        items={items}
+        filter={false}
+        status={options.status}
+        value={value}
+        allowCustomValue
+        autoHighlight
+        onQueryChange={(query) => {
+          setTyped(query !== '' && query !== named(value))
+          options.setQuery(query)
+        }}
+        onOpenChange={(open, details) => void (dismissed.current = !open && details.reason === 'escape-key')}
+        onValueChange={(next, details) => {
+          if (details.reason === 'input-change' && dismissed.current) return reset()
+          if (typeof next !== 'string' || next === '' || next === value) return
+          const known = items.find((each) => each.value === next) ?? items.find((each) => each.label.toLowerCase() === next.toLowerCase())
+          if (known) return known.value === value ? reset() : onCommit(known.value)
+          if (typedName.test(next)) return onCommit(next)
+          reset()
+        }}
+      >
+        <div className="relative flex min-w-0 items-center">
+          <span className="absolute left-1.5 flex">
+            <Icon src={pictured} size={18} />
+          </span>
+          <ComboboxInput className={pictured === undefined ? field : `${field} pl-7`} />
+        </div>
+        <ComboboxContent sideOffset={4} className={`${popup} max-h-72 min-w-(--anchor-width) overflow-y-auto`}>
+          <ComboboxEmpty className="px-2 py-1 text-xs text-muted">No match. Enter keeps what you typed.</ComboboxEmpty>
+          <ComboboxList>
+            {(state) =>
+              (state.items as Named[]).map((item) => (
+                <ComboboxItem key={item.value} value={item.value} label={item.label} className={`${menuItem} justify-start gap-2! text-xs`}>
+                  {icon && (
+                    <span className="flex size-5 shrink-0 items-center justify-center">
+                      <Icon src={icon(item.value)} size={20} />
+                    </span>
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </ComboboxItem>
+              ))
+            }
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </Row>
+  )
+}
+
+export { Icon, NamedField, ChoiceField, ChoiceSelect, NumberField, Row, SearchField, SwitchField, TextField }

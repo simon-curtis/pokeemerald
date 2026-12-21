@@ -116,6 +116,10 @@ class EditorServer {
       const sprites = await services.project.sprites()
       return this.png(await sprites.sheet(services.project.files, url.searchParams.get('graphics') ?? ''), false)
     }
+    if (url.pathname === '/api/icon.png') {
+      const icon = await (await services.project.icons()).png(services.project.files, url.searchParams.get('of') ?? '')
+      return icon ? this.png(icon, false) : json({ error: 'No icon' }, 404)
+    }
     return json({ error: 'Not found' }, 404)
   }
 

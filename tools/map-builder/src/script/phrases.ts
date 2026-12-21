@@ -106,6 +106,10 @@ function friendly(value: string) {
   return constant.test(value) ? words(value.replace(prefixes, '')) : value
 }
 
+function iconOf(value: string) {
+  return /^(SPECIES|ITEM)_[A-Z0-9_]+$/.test(value) && !/^(SPECIES|ITEM)_NONE$/.test(value) ? `/api/icon.png?of=${value}` : undefined
+}
+
 function phraseOf(step: Pick<Step, 'kind' | 'name' | 'operands'>): Phrase {
   if (step.kind === 'ask') return { title: 'Ask yes or no', tone: 'choice', about: 'Shows a question and follows the path for the answer.' }
   return phrases[step.name] ?? { title: step.name, tone: 'plain' }
@@ -262,4 +266,4 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export { waitNames, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
+export { iconOf, waitNames, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }

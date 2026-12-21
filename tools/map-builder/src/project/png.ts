@@ -106,4 +106,16 @@ function encodeRgbaPng(width: number, height: number, rgba: Uint8Array) {
   return new Uint8Array(Buffer.concat(parts))
 }
 
-export { decodeIndexedPng, encodeRgbaPng, UnsupportedPngError, type IndexedImage }
+function cutout(bytes: Uint8Array, rows?: number) {
+  const image = decodeIndexedPng(bytes)
+  const height = Math.min(rows ?? image.height, image.height)
+  const rgba = new Uint8Array(image.width * height * 4)
+  image.pixels.subarray(0, image.width * height).forEach((color, pixel) => {
+    if (color === 0) return
+    rgba.set(image.palette.subarray(color * 3, color * 3 + 3), pixel * 4)
+    rgba[pixel * 4 + 3] = 255
+  })
+  return encodeRgbaPng(image.width, height, rgba)
+}
+
+export { cutout, decodeIndexedPng, encodeRgbaPng, UnsupportedPngError, type IndexedImage }
