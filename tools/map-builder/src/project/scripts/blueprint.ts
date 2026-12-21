@@ -3,7 +3,7 @@ import type { Block, ScriptFlow } from './flow'
 import type { MacroCatalog } from './macros'
 import { formatLabel, formatStatement, isIdentifier } from './syntax'
 
-type Pin = 'then' | 'so' | 'yes' | 'no'
+type Pin = 'next' | 'so' | 'yes' | 'no'
 type Locks = '' | 'lock' | 'lockall'
 
 interface Tag {
@@ -92,11 +92,11 @@ class Blueprint {
   }
 
   pins(step: Step): readonly Pin[] {
-    if (step.kind === 'entry') return ['then']
+    if (step.kind === 'entry') return ['next']
     if (step.kind === 'ask') return ['yes', 'no']
     const flow = this.catalog.flow(step.name)
-    if (flow === 'branch' || flow === 'call') return ['then', 'so']
-    return flow === 'next' ? ['then'] : []
+    if (flow === 'branch' || flow === 'call') return ['next', 'so']
+    return flow === 'next' ? ['next'] : []
   }
 
   leavesTheFile(step: Step) {
@@ -143,10 +143,10 @@ class Blueprint {
         closing: [],
       }
       const onward = last ? displaced : ids[index + 1]
-      const pin = this.pins(made).find((each) => each === 'then' || each === 'no')
+      const onwards = this.pins(made).filter((each) => each !== 'so')
       return {
         ...made,
-        outs: onward !== undefined && pin ? { [pin]: onward } : {},
+        outs: onward === undefined ? {} : Object.fromEntries(onwards.map((pin) => [pin, onward])),
         ...(last && carries && source!.stop !== undefined ? { stop: source!.stop, closing: source!.closing } : {}),
       }
     })
@@ -189,11 +189,13 @@ class Blueprint {
   }
 
   fallPin(step: Step): Pin | undefined {
-    if (step.kind === 'ask') return this.jumpPin(step) === undefined ? undefined : this.jumpPin(step) === 'yes' ? 'no' : 'yes'
-    return this.pins(step).includes('then') ? 'then' : undefined
+    if (step.kind === 'ask')
+      return this.jumpPin(step) === undefined ? (step.outs.no === undefined ? undefined : 'no') : this.jumpPin(step) === 'yes' ? 'no' : 'yes'
+    return this.pins(step).includes('next') ? 'next' : undefined
   }
 
   jumpPin(step: Step): Pin | undefined {
+    if (step.kind === 'ask' && step.outs.yes === step.outs.no) return undefined
     if (step.kind === 'ask') return [step.jumps, 'yes' as const, 'no' as const].find((pin) => pin !== undefined && step.outs[pin] !== undefined)
     return this.pins(step).includes('so') ? 'so' : undefined
   }
@@ -291,11 +293,10 @@ class Reader {
         run.after = row.target
         ended = true
       } else if (this.answers(row.name, row.operands, previous) && plain) {
-        previous!.kind = 'ask'
         previous!.answer = { pin: answers[row.operands[1]], target: row.operands[2] }
         previous!.jumps = answers[row.operands[1]]
       } else {
-        const draft = this.draft(`${block.label}@${run.drafts.length}`, 'command', row.name, row.operands, pending, tail)
+        const draft = this.draft(`${block.label}@${run.drafts.length}`, isAsk(row) ? 'ask' : 'command', row.name, row.operands, pending, tail)
         if (row.target !== undefined && this.isLocal(row.target)) draft.target = row.target
         run.drafts.push(draft)
         ended = row.flow === 'end' || row.flow === 'jump'
@@ -313,8 +314,8 @@ class Reader {
       operands[0] === 'VAR_RESULT' &&
       operands[1] in answers &&
       this.isLocal(operands[2]) &&
-      previous?.kind === 'command' &&
-      isAsk(previous)
+      previous?.kind === 'ask' &&
+      previous.answer === undefined
     )
   }
 
@@ -351,7 +352,8 @@ class Reader {
         return
       }
       if (flow === 'end' || flow === 'jump') return
-      if (next) draft.outs.then = next.id
+      if (draft.kind === 'ask') return void (draft.outs = next ? { yes: next.id, no: next.id } : {})
+      if (next) draft.outs.next = next.id
       if ((flow === 'branch' || flow === 'call') && draft.target !== undefined) draft.outs.so = this.first(draft.target)!.id
     })
   }
@@ -370,7 +372,7 @@ class Reader {
     for (const draft of ending.filter((each) => !hidden.has(each))) Object.assign(draft, { name: 'end', stop: undefined })
     const settled = (id: string | undefined): Draft | undefined => {
       const draft = id === undefined ? undefined : byId.get(id)
-      return draft && hidden.has(draft) && draft.stop === undefined ? settled(draft.outs.then) : draft
+      return draft && hidden.has(draft) && draft.stop === undefined ? settled(draft.outs.next) : draft
     }
     for (const draft of all.filter((each) => !hidden.has(each)))
       for (const pin of Object.keys(draft.outs) as Pin[]) {
@@ -431,7 +433,7 @@ class Writer {
     for (const step of this.steps.values()) {
       for (const target of Object.values(step.outs)) this.incoming.set(target, (this.incoming.get(target) ?? 0) + 1)
       const jump = blueprint.jumpPin(step)
-      const landing = jump && (step.outs[jump] ?? (step.kind === 'ask' ? undefined : step.outs.then))
+      const landing = jump && (step.outs[jump] ?? (step.kind === 'ask' ? undefined : step.outs.next))
       if (landing !== undefined && !blueprint.leavesTheFile(step)) this.targeted.add(landing)
     }
     this.returning = this.subroutines()
@@ -530,7 +532,7 @@ class Writer {
   private stepLines(step: Step, pending: string[]) {
     this.keys.set(step.id, `${this.sections.at(-1)!.tags[0].name}+${this.count++}`)
     const jump = this.blueprint.jumpPin(step)
-    const landing = jump && (step.outs[jump] ?? (step.kind === 'ask' ? undefined : step.outs.then))
+    const landing = jump && (step.outs[jump] ?? (step.kind === 'ask' ? undefined : step.outs.next))
     if (step.kind === 'ask') {
       this.emit(step.name, step.operands, step.tail)
       if (landing === undefined) return

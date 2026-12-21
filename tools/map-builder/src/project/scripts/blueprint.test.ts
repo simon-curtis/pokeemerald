@@ -90,8 +90,8 @@ test('writing an unchanged script gives the same file back', () => {
 
 test('a step added on a wire sits between the two steps and keeps the ending', () => {
   const { document, blueprint } = read(groudon, 'Town_EventScript_Groudon')
-  const [between] = blueprint.added([{ name: 'playse', operands: ['SE_PIN'] }], { id: entryId, pin: 'then' })
-  const [after, [last]] = between.added([{ name: 'closemessage', operands: [] }], { id: 'Town_EventScript_Pleased+0', pin: 'then' })
+  const [between] = blueprint.added([{ name: 'playse', operands: ['SE_PIN'] }], { id: entryId, pin: 'next' })
+  const [after, [last]] = between.added([{ name: 'closemessage', operands: [] }], { id: 'Town_EventScript_Pleased+0', pin: 'next' })
   const written = after.written(document)
   const text = written.document.print()
   expect(text).toContain('\tfaceplayer\n\tplayse SE_PIN\n\tmsgbox Town_Text_Hello, MSGBOX_DEFAULT\n')
@@ -110,7 +110,7 @@ test('removing a step joins its neighbours, and a step left unwired is kept', ()
 
 test('an unwired condition carries on with the next step', () => {
   const { document, blueprint } = read(groudon, 'Town_EventScript_Groudon')
-  const [next] = blueprint.added([{ name: 'goto_if_set', operands: ['FLAG_SYS_POKEMON_GET', ''] }], { id: entryId, pin: 'then' })
+  const [next] = blueprint.added([{ name: 'goto_if_set', operands: ['FLAG_SYS_POKEMON_GET', ''] }], { id: entryId, pin: 'next' })
   const text = next.written(document).document.print()
   expect(program(ScriptDocument.parse(text), flowOf(ScriptDocument.parse(text)), 'Town_EventScript_Groudon')[2]).toBe(
     '#2 goto_if_set FLAG_SYS_POKEMON_GET, #3 then #3',

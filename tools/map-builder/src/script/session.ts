@@ -1,5 +1,6 @@
 import { createUndoStack } from '@ui-sdk/core'
 import { call } from '../app/api'
+import { Blueprint, entryId } from '../project/scripts/blueprint'
 import { ScriptDocument } from '../project/scripts/document'
 import { ScriptFlow } from '../project/scripts/flow'
 import { MacroCatalog } from '../project/scripts/macros'
@@ -9,6 +10,16 @@ import { arranged } from './model'
 
 type Target = { path: string } | { label: string } | { map: string }
 type Positions = Readonly<Record<string, Point>>
+
+interface Reshaped {
+  readonly blueprint: Blueprint
+  readonly document?: ScriptDocument
+  readonly placed?: Positions
+}
+
+function stepKey(entry: string, id: string) {
+  return id === entryId ? `${entry}+${entryId}` : id
+}
 
 interface Snapshot {
   readonly document: ScriptDocument
@@ -62,6 +73,10 @@ class ScriptSession {
 
   state = () => this.current
 
+  get pinned() {
+    return this.snapshot.pinned
+  }
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
     return () => void this.listeners.delete(listener)
@@ -71,11 +86,39 @@ class ScriptSession {
     try {
       const document = change(this.snapshot.document)
       this.failure = undefined
-      this.commit({ document, pinned: Object.fromEntries(Object.entries(this.snapshot.pinned).filter(([label]) => document.has(label))) })
+      this.commit({ document, pinned: Object.fromEntries(Object.entries(this.snapshot.pinned).filter(([key]) => document.has(key.split('+')[0]))) })
       void this.resolveOwners()
     } catch (error) {
       this.failure = error instanceof Error ? error.message : String(error)
       this.publish()
+    }
+  }
+
+  blueprint(entry: string) {
+    return Blueprint.read(this.snapshot.document, this.current.flow, this.catalog, entry)
+  }
+
+  reshape(entry: string, change: (blueprint: Blueprint, document: ScriptDocument) => Reshaped): ReadonlyMap<string, string> | undefined {
+    try {
+      const before = this.blueprint(entry)
+      const changed = change(before, this.snapshot.document)
+      const written = changed.blueprint.written(changed.document ?? this.snapshot.document)
+      const keyOf = (id: string) => (id === entryId ? `${entry}+${entryId}` : written.keys.get(id))
+      const old = new Set(before.steps.map((step) => stepKey(entry, step.id)))
+      const moved = [...before.steps.map((step) => step.id), ...Object.keys(changed.placed ?? {})].flatMap((id): [string, Point][] => {
+        const at = changed.placed?.[id] ?? this.snapshot.pinned[stepKey(entry, id)]
+        const key = keyOf(id)
+        return at && key !== undefined ? [[key, at]] : []
+      })
+      const kept = Object.entries(this.snapshot.pinned).filter(([key]) => !old.has(key) && written.document.has(key.split('+')[0]))
+      this.failure = undefined
+      this.commit({ document: written.document, pinned: Object.fromEntries([...kept, ...moved]) })
+      void this.resolveOwners()
+      return new Map([[entryId, entryId], ...written.keys])
+    } catch (error) {
+      this.failure = error instanceof Error ? error.message : String(error)
+      this.publish()
+      return undefined
     }
   }
 
@@ -182,4 +225,4 @@ class ScriptSession {
   }
 }
 
-export { ScriptSession, type Positions, type ScriptState, type Target }
+export { ScriptSession, stepKey, type Positions, type Reshaped, type ScriptState, type Target }

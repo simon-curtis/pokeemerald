@@ -1,0 +1,121 @@
+import { entryId, type Blueprint, type Pin, type Step } from '../project/scripts/blueprint'
+import type { ScriptDocument } from '../project/scripts/document'
+import type { ScriptFlow } from '../project/scripts/flow'
+import type { MacroCatalog } from '../project/scripts/macros'
+import { spoken } from './dialogue'
+import type { Point } from './layout'
+import { fieldName, friendly, phraseOf, pinName, type Tone } from './phrases'
+import { stepKey } from './session'
+
+interface Field {
+  readonly kind: 'value' | 'text' | 'moves'
+  readonly index: number
+  readonly name: string
+  readonly value: string
+  readonly shown: string
+}
+
+interface Socket {
+  readonly pin: Pin
+  readonly name: string
+  readonly y: number
+  readonly to?: string
+}
+
+interface Card {
+  readonly id: string
+  readonly key: string
+  readonly title: string
+  readonly tone: Tone
+  readonly fields: readonly Field[]
+  readonly sockets: readonly Socket[]
+  readonly height: number
+  readonly entry: boolean
+  readonly elsewhere?: string
+}
+
+interface Wire {
+  readonly key: string
+  readonly from: string
+  readonly to: string
+}
+
+const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 8, columnGap: 70, rowGap: 32 }
+const columns = 3
+const arrows: Readonly<Record<string, string>> = { up: '↑', down: '↓', left: '←', right: '→' }
+
+function moveSummary(document: ScriptDocument, label: string) {
+  const steps = document.statements(label).filter((statement) => statement.name !== 'step_end')
+  const shown = steps.slice(0, 14).map((statement) => arrows[/_(up|down|left|right)$/.exec(statement.name)?.[1] ?? ''] ?? '·')
+  return `${shown.join(' ')}${steps.length > shown.length ? ' …' : ''}` || 'No moves yet'
+}
+
+function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog): Field[] {
+  const macro = catalog.find(step.name)
+  const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
+  return step.operands.flatMap((value, index): Field[] => {
+    if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
+    const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
+    const kind = document.has(value) ? flow.block(value).kind : undefined
+    if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]
+    if (kind === 'movement') return [{ kind: 'moves', index, name, value, shown: moveSummary(document, value) }]
+    return [{ kind: 'value', index, name, value, shown: friendly(value) }]
+  })
+}
+
+function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, entryTitle: string): Card[] {
+  return blueprint.steps.map((step): Card => {
+    const entry = step.kind === 'entry'
+    const fields = entry ? [] : fieldsOf(blueprint, step, document, flow, catalog)
+    const body = fields.reduce((sum, field) => sum + (field.kind === 'text' ? sizes.text : sizes.value), 0)
+    const pins = blueprint.pins(step)
+    const sockets = pins.map((pin): Socket => ({
+      pin,
+      name: pinName(pin, catalog.flow(step.name)),
+      y: sizes.header + pins.indexOf(pin) * sizes.slot + sizes.slot / 2,
+      ...(step.outs[pin] === undefined ? {} : { to: step.outs[pin] }),
+    }))
+    const phrase = entry ? { title: entryTitle, tone: 'event' as const } : phraseOf(step)
+    return {
+      id: step.id,
+      key: stepKey(blueprint.label, step.id),
+      title: phrase.title,
+      tone: phrase.tone,
+      fields,
+      sockets,
+      height: sizes.header + Math.max(1, pins.length) * sizes.slot + body + sizes.padding,
+      entry,
+      ...(blueprint.leavesTheFile(step) ? { elsewhere: step.operands.at(-1) } : {}),
+    }
+  })
+}
+
+function wiresOf(cards: readonly Card[]): Wire[] {
+  return cards.flatMap((card) =>
+    card.sockets.flatMap((socket) =>
+      socket.to === undefined ? [] : [{ key: `${card.id}:${socket.pin}`, from: `out:${card.id}:${socket.pin}`, to: `in:${socket.to}` }],
+    ),
+  )
+}
+
+function arrangedCards(cards: readonly Card[], pinned: Readonly<Record<string, Point>>): Record<string, Point> {
+  const byId = new Map(cards.map((card) => [card.id, card]))
+  const placed = new Map<string, Point>()
+  const floor: number[] = []
+  const place = (id: string, column: number, minimumY: number) => {
+    const card = byId.get(id)
+    if (!card || placed.has(id)) return
+    const wraps = column >= columns
+    const at = wraps ? 0 : column
+    const y = wraps ? Math.max(0, ...floor) + sizes.rowGap : Math.max(floor[at] ?? 0, minimumY)
+    if (wraps) floor.fill(y)
+    placed.set(id, { x: at * (sizes.width + sizes.columnGap), y })
+    floor[at] = y + card.height + sizes.rowGap
+    for (const socket of card.sockets) if (socket.to !== undefined) place(socket.to, at + 1, y)
+  }
+  place(entryId, 0, 0)
+  for (const card of cards) place(card.id, 0, Math.max(0, ...floor) + sizes.rowGap)
+  return Object.fromEntries(cards.map((card) => [card.id, pinned[card.key] ?? placed.get(card.id)!]))
+}
+
+export { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field, type Socket, type Wire }

@@ -211,6 +211,13 @@ class ScriptDocument {
     return this.spliced(start + 1, bodyEnd - start - 1, lines, id)
   }
 
+  withStatements(label: string, statements: readonly StatementDraft[]) {
+    const { start, bodyEnd } = this.section(label)
+    let id = this.nextId
+    const lines = statements.map((statement) => ({ ...formatStatement(statement.name, statement.operands), id: id++ }))
+    return this.spliced(start + 1, bodyEnd - start - 1, lines, id)
+  }
+
   withLabelRenamed(label: string, replacement: string) {
     if (this.has(replacement)) throw new DuplicateLabelError(replacement)
     return this.withReferencesRenamed(label, replacement).withDefinitionRenamed(label, replacement)
