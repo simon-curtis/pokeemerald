@@ -19,6 +19,8 @@
 #include "constants/field_effects.h"
 #include "constants/trainer_types.h"
 
+#define SCR_OP_TRAINERBATTLE 0x5c
+
 // this file's functions
 static u8 CheckTrainer(u8 objectEventId);
 static u8 GetTrainerApproachDistance(struct ObjectEvent *trainerObj);
@@ -268,7 +270,7 @@ static u8 CheckTrainer(u8 objectEventId)
     }
     else
     {
-        if (GetTrainerFlagFromScriptPointer(scriptPtr))
+        if (scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr))
             return 0;
     }
 
