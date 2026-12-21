@@ -65,12 +65,15 @@ static EWRAM_DATA u16 sMovingNpcMapNum = 0;
 static EWRAM_DATA u16 sFieldEffectScriptId = 0;
 
 #define WALKTO_WINDOW 41
-#define WALKTO_MAX_STEPS 64
+#define WALKTO_MAX_LEG 64
+#define WALKTO_MAX_ROUTE 128
+#define WALKTO_END 0xFFFF
+#define WALKTO_UNREACHABLE -1
 #define WALKTO_SLOTS 4
 #define WALKTO_START 0xFF
 #define WALKTO_BLOCKING_COLLISION (~(1 << (COLLISION_OUTSIDE_RANGE - 1)))
 
-static EWRAM_DATA u8 sWalkToRoutes[WALKTO_SLOTS][WALKTO_MAX_STEPS + 1] = {0};
+static EWRAM_DATA u8 sWalkToRoutes[WALKTO_SLOTS][WALKTO_MAX_ROUTE + 1] = {0};
 static EWRAM_DATA u8 sWalkToSlot = 0;
 
 static const u8 sWalkToDirs[4] = { DIR_EAST, DIR_WEST, DIR_SOUTH, DIR_NORTH };
@@ -1023,17 +1026,16 @@ bool8 ScrCmd_applymovementat(struct ScriptContext *ctx)
     return FALSE;
 }
 
-static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *route)
+static s16 WalkToFindRoute(struct ObjectEvent *obj, s16 startX, s16 startY, u8 *elevation, s16 targetX, s16 targetY, u8 *route, u16 capacity)
 {
     s16 mapW = gMapHeader.mapLayout->width;
     s16 mapH = gMapHeader.mapLayout->height;
-    s16 startX = obj->currentCoords.x - MAP_OFFSET;
-    s16 startY = obj->currentCoords.y - MAP_OFFSET;
     s16 dx, dy;
     s16 minX, minY, winW, winH;
     u16 area, startIdx, targetIdx;
     u16 head, tail, layerEnd;
-    u8 depth, len;
+    u8 depth;
+    s16 len;
     bool8 found;
     u8 *mem;
     u16 *queue;
@@ -1042,14 +1044,14 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
     u8 savedTracked, savedBehavior, savedElevation;
 
     if (targetX < 0 || targetY < 0 || targetX >= mapW || targetY >= mapH)
-        return 0;
+        return WALKTO_UNREACHABLE;
     if (startX == targetX && startY == targetY)
         return 0;
 
     dx = targetX > startX ? targetX - startX : startX - targetX;
     dy = targetY > startY ? targetY - startY : startY - targetY;
-    if (dx + dy > WALKTO_MAX_STEPS || dx >= WALKTO_WINDOW || dy >= WALKTO_WINDOW)
-        return 0;
+    if (dx + dy > WALKTO_MAX_LEG || dx >= WALKTO_WINDOW || dy >= WALKTO_WINDOW)
+        return WALKTO_UNREACHABLE;
 
     minX = (startX + targetX) / 2 - WALKTO_WINDOW / 2;
     minY = (startY + targetY) / 2 - WALKTO_WINDOW / 2;
@@ -1064,14 +1066,14 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
     winW = mapW - minX < WALKTO_WINDOW ? mapW - minX : WALKTO_WINDOW;
     winH = mapH - minY < WALKTO_WINDOW ? mapH - minY : WALKTO_WINDOW;
     if (startX < minX || startX >= minX + winW || startY < minY || startY >= minY + winH)
-        return 0;
+        return WALKTO_UNREACHABLE;
     if (targetX < minX || targetX >= minX + winW || targetY < minY || targetY >= minY + winH)
-        return 0;
+        return WALKTO_UNREACHABLE;
 
     area = winW * winH;
     mem = AllocZeroed(area * 4);
     if (mem == NULL)
-        return 0;
+        return WALKTO_UNREACHABLE;
 
     queue = (u16 *)mem;
     parentDir = mem + area * sizeof(u16);
@@ -1085,7 +1087,7 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
     startIdx = (startY - minY) * winW + (startX - minX);
     targetIdx = (targetY - minY) * winW + (targetX - minX);
     parentDir[startIdx] = WALKTO_START;
-    elev[startIdx] = savedElevation;
+    elev[startIdx] = *elevation;
     queue[0] = startIdx;
     head = 0;
     tail = 1;
@@ -1105,7 +1107,7 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
         if (head == layerEnd)
         {
             depth++;
-            if (depth >= WALKTO_MAX_STEPS)
+            if (depth >= WALKTO_MAX_LEG)
                 break;
             layerEnd = tail;
         }
@@ -1159,13 +1161,14 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
     obj->currentMetatileBehavior = savedBehavior;
     obj->currentElevation = savedElevation;
 
-    len = 0;
+    len = WALKTO_UNREACHABLE;
     if (found)
     {
         u16 cur = targetIdx;
-        u8 i;
+        s16 i;
 
-        while (cur != startIdx && len < WALKTO_MAX_STEPS)
+        len = 0;
+        while (cur != startIdx && len < capacity)
         {
             u8 dir = parentDir[cur];
             s16 cx = minX + (cur % winW);
@@ -1180,7 +1183,10 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
             route[i] = route[len - 1 - i];
             route[len - 1 - i] = tmp;
         }
-        route[len] = MOVEMENT_ACTION_STEP_END;
+        if (cur == startIdx)
+            *elevation = elev[targetIdx];
+        else
+            len = WALKTO_UNREACHABLE;
     }
 
     Free(mem);
@@ -1190,19 +1196,44 @@ static u8 WalkToFindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 
 bool8 ScrCmd_walkto(struct ScriptContext *ctx)
 {
     u16 localId = VarGet(ScriptReadHalfword(ctx));
-    s16 x = VarGet(ScriptReadHalfword(ctx));
-    s16 y = VarGet(ScriptReadHalfword(ctx));
-    u8 objEventId;
-    u8 *route;
-    u8 steps;
+    u8 objEventId = 0;
+    bool8 stopped = TryGetObjectEventIdByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
+    struct ObjectEvent *obj = &gObjectEvents[objEventId];
+    s16 x = obj->currentCoords.x - MAP_OFFSET;
+    s16 y = obj->currentCoords.y - MAP_OFFSET;
+    u8 elevation = obj->currentElevation;
+    u8 *route = sWalkToRoutes[sWalkToSlot];
+    u16 length = 0;
 
     sMovingNpcId = localId;
-    if (TryGetObjectEventIdByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId))
+    for (;;)
+    {
+        u16 stop = ScriptReadHalfword(ctx);
+        s16 stopX, stopY, steps;
+        u8 facing;
+
+        if (stop == WALKTO_END)
+            break;
+        stopX = VarGet(stop);
+        stopY = VarGet(ScriptReadHalfword(ctx));
+        facing = ScriptReadByte(ctx);
+        if (stopped)
+            continue;
+        steps = WalkToFindRoute(obj, x, y, &elevation, stopX, stopY, route + length, WALKTO_MAX_ROUTE - length);
+        if (steps == WALKTO_UNREACHABLE)
+        {
+            stopped = TRUE;
+            continue;
+        }
+        length += steps;
+        x = stopX;
+        y = stopY;
+        if (facing != DIR_NONE && length < WALKTO_MAX_ROUTE)
+            route[length++] = GetFaceDirectionMovementAction(facing);
+    }
+    if (length == 0)
         return FALSE;
-    route = sWalkToRoutes[sWalkToSlot];
-    steps = WalkToFindRoute(&gObjectEvents[objEventId], x, y, route);
-    if (steps == 0)
-        return FALSE;
+    route[length] = MOVEMENT_ACTION_STEP_END;
     sWalkToSlot = (sWalkToSlot + 1) % WALKTO_SLOTS;
     ScriptMovement_StartObjectMovementScript(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, route);
     return FALSE;

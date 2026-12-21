@@ -52,7 +52,7 @@
 	.macro applymovement localId:req, movements:req
 	.endm
 
-	.macro walkto localId:req, x:req, y:req
+	.macro walkto localId:req, stops:vararg
 	.endm
 
 	.macro waitmovement localId=LOCALID_NONE

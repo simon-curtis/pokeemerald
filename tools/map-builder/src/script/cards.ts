@@ -6,6 +6,7 @@ import { spoken } from './dialogue'
 import type { Point } from './layout'
 import { categoryFor } from './model'
 import { fieldName, friendly, iconOf, phraseOf, pinName, runsOf, waitName, type Tone } from './phrases'
+import { stopSummary, stopsOf } from './route'
 import { stepKey } from './session'
 
 interface Field {
@@ -81,11 +82,9 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     }))
   const operands = step.operands.flatMap((value, index): Field[] => {
     if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
-    if (step.name === 'walkto' && index === 1) {
-      const y = step.operands[2] ?? '0'
-      return [{ kind: 'destination', index, name: 'to', value: `${value},${y}`, shown: `(${value}, ${y})` }]
-    }
-    if (step.name === 'walkto' && index === 2) return []
+    if (step.name === 'walkto' && index === 1)
+      return [{ kind: 'destination', index, name: 'to', value: step.operands.slice(1).join(','), shown: stopSummary(stopsOf(step.operands)) }]
+    if (step.name === 'walkto' && index > 1) return []
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
     if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]
