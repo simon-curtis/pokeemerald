@@ -270,7 +270,7 @@ static u8 CheckTrainer(u8 objectEventId)
     }
     else
     {
-        if (scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr))
+        if (gPlayerPartyCount == 0 || scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr))
             return 0;
     }
 
