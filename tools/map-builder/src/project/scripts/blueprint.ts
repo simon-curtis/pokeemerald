@@ -5,6 +5,7 @@ import { formatLabel, formatStatement, isIdentifier } from './syntax'
 
 type Pin = 'next' | 'so' | 'yes' | 'no'
 type Locks = '' | 'lock' | 'lockall'
+type Wait = 'quiet' | 'waited'
 
 interface Tag {
   readonly name: string
@@ -23,12 +24,16 @@ interface Step {
   readonly stop?: string
   readonly closing: readonly string[]
   readonly jumps?: Pin
+  readonly quiet?: boolean
+  readonly waited?: boolean
 }
 
 interface StepDraft {
   readonly kind?: 'command' | 'ask'
   readonly name: string
   readonly operands: readonly string[]
+  readonly quiet?: boolean
+  readonly waited?: boolean
 }
 
 interface Written {
@@ -47,6 +52,17 @@ const releases: Readonly<Record<string, string>> = { lock: 'release', lockall: '
 const answers: Readonly<Record<string, Pin>> = { YES: 'yes', NO: 'no' }
 const hiddenStops = new Set(['end', 'return'])
 const flowing = new Set<Block['kind']>(['script', 'alias'])
+const waits: Readonly<Record<string, Partial<Record<Wait, readonly [string, ...string[]]>>>> = {
+  playmoncry: { quiet: ['waitse'], waited: ['waitmoncry'] },
+  playfanfare: { quiet: ['waitse'], waited: ['waitfanfare'] },
+  playse: { waited: ['waitse'] },
+  message: { waited: ['waitmessage'] },
+  applymovement: { waited: ['waitmovement', '0'] },
+}
+
+function isWait(row: { readonly name: string; readonly operands: readonly string[] }, wait: readonly string[] | undefined) {
+  return wait !== undefined && row.name === wait[0] && row.operands.join() === wait.slice(1).join()
+}
 
 function isAsk(step: Pick<Step, 'name' | 'operands'>) {
   return step.name === 'msgbox' && step.operands[1] === 'MSGBOX_YESNO'
@@ -99,6 +115,14 @@ class Blueprint {
     return flow === 'next' ? ['next'] : []
   }
 
+  waits(step: Step): readonly Wait[] {
+    return step.kind === 'command' ? (Object.keys(waits[step.name] ?? {}) as Wait[]) : []
+  }
+
+  withWait(id: string, wait: Wait, on: boolean) {
+    return this.replaced({ ...this.step(id), [wait]: on })
+  }
+
   leavesTheFile(step: Step) {
     const last = step.operands.at(-1) ?? ''
     return this.pins(step).includes('so') && step.outs.so === undefined && isIdentifier(last) && !this.sources.includes(last)
@@ -141,6 +165,8 @@ class Blueprint {
         tail: '',
         outs: {},
         closing: [],
+        quiet: draft.quiet,
+        waited: draft.waited,
       }
       const onward = last ? displaced : ids[index + 1]
       const onwards = this.pins(made).filter((each) => each !== 'so')
@@ -225,6 +251,8 @@ interface Draft {
   answer?: { readonly pin: Pin; readonly target: string }
   jumps?: Pin
   target?: string
+  quiet?: boolean
+  waited?: boolean
 }
 
 interface Run {
@@ -292,6 +320,11 @@ class Reader {
       } else if (row.name === 'goto' && row.target !== undefined && this.isLocal(row.target) && plain) {
         run.after = row.target
         ended = true
+      } else if (previous?.kind === 'command' && plain && !previous.waited && isWait(row, waits[previous.name]?.waited)) {
+        previous.waited = true
+      } else if (previous && pending.length === 0 && this.plain(previous) && !previous.waited && isWait(previous, waits[row.name]?.quiet)) {
+        Object.assign(previous, { name: row.name, operands: row.operands, tail, quiet: true })
+        if (row.target !== undefined && this.isLocal(row.target)) previous.target = row.target
       } else if (this.answers(row.name, row.operands, previous) && plain) {
         previous!.answer = { pin: answers[row.operands[1]], target: row.operands[2] }
         previous!.jumps = answers[row.operands[1]]
@@ -540,10 +573,17 @@ class Writer {
       return void pending.push(landing)
     }
     if (step.name === 'end' && step.operands.length === 0 && this.blueprint.locks !== '') this.emit(releases[this.blueprint.locks])
-    if (jump === undefined || this.blueprint.leavesTheFile(step)) return this.emit(step.name, step.operands, step.tail)
+    if (jump === undefined || this.blueprint.leavesTheFile(step)) return this.waitingLines(step)
     const target = landing ?? this.stub(step, pending)
     this.emit(step.name, [...step.operands.slice(0, -1), this.labelOf(target)], step.tail)
     pending.push(target)
+  }
+
+  private waitingLines(step: Step) {
+    const { quiet, waited } = waits[step.name] ?? {}
+    if (step.quiet && quiet) this.emit(quiet[0], quiet.slice(1))
+    this.emit(step.name, step.operands, step.tail)
+    if (step.waited && waited) this.emit(waited[0], waited.slice(1))
   }
 
   private stub(step: Step, pending: string[]) {
@@ -585,4 +625,4 @@ class Writer {
   }
 }
 
-export { Blueprint, entryId, isAsk, looseStem, NotBlueprintError, type Locks, type Pin, type Step, type StepDraft, type Tag }
+export { Blueprint, entryId, isAsk, looseStem, NotBlueprintError, type Locks, type Pin, type Step, type StepDraft, type Tag, type Wait }

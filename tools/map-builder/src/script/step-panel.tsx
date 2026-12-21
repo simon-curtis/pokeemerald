@@ -9,7 +9,7 @@ import { control, field as fieldStyle } from '../ui/styles'
 import type { Card, Field, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
-import { words } from './phrases'
+import { waitNames, words } from './phrases'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -261,7 +261,7 @@ function StepPanel({
         <Footer code={entry} />
       </div>
     )
-  const settings = card.fields.filter((field) => field.kind !== 'text' && field.kind !== 'moves')
+  const settings = card.fields.filter((field) => field.kind === 'value')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -298,6 +298,19 @@ function StepPanel({
                 <TextField key={field.index} label={field.name} value={field.value} mono={/^[A-Z][A-Z0-9_]*$/.test(field.value)} onCommit={commit} />
               )
             })}
+          </Section>
+        )}
+        {card.waits.length > 0 && (
+          <Section title="Timing">
+            {card.waits.map(({ wait, on }) => (
+              <Toggle
+                key={wait}
+                label={waitNames[wait].label}
+                hint={waitNames[wait].hint}
+                checked={on}
+                onCommit={(next) => reshape((current) => current.withWait(card.id, wait, next))}
+              />
+            ))}
           </Section>
         )}
         {card.sockets.length > 0 && paths}
