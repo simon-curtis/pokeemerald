@@ -1,3 +1,0 @@
-#define MAP_TYPE_NONE 0
-#define MAP_TYPE_TOWN 1
-#define MAP_BATTLE_SCENE_NORMAL 2
