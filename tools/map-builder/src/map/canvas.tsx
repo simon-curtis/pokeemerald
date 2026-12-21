@@ -6,6 +6,7 @@ import { spriteUrl, type SpriteSize } from '../app/graphics'
 import { peerColor } from './peers'
 import { eventsOf, type MapEvent } from '../project/events'
 import type { CellChange, CellLayer, Region, Stamp } from './cells'
+import type { Shift } from './lift'
 import { drawOver, drawUnder, tile, type Overlay, type Scene, type SightLine } from './render'
 import type { MapState } from './session'
 import { tileMap, type Cell, type PlacedEvent, type Tool } from './tile-map'
@@ -29,6 +30,7 @@ interface MapCanvasProps {
   onSelectedChange: (id: string | null) => void
   onRegionChange: (region: Region | null) => void
   onPaint: (changes: readonly CellChange[]) => void
+  onMoveRegion: (from: Region, shift: Shift, changes: readonly CellChange[]) => void
   onPick: (cell: number) => void
   onPlace: (cell: Cell) => void
   onMove: (id: string, cell: Cell) => void
@@ -118,6 +120,7 @@ function MapCanvas(props: MapCanvasProps) {
     width: layout.width,
     height: layout.height,
     cells: state.cells,
+    overhead: state.atlas.overhead,
     tool: props.tool,
     stamp: props.stamp,
     layers: props.layers,
@@ -127,6 +130,7 @@ function MapCanvas(props: MapCanvasProps) {
     onSelectedChange: props.onSelectedChange,
     onRegionChange: props.onRegionChange,
     onPaint: props.onPaint,
+    onMoveRegion: props.onMoveRegion,
     onPick: props.onPick,
     onPlace: props.onPlace,
     onOpenMap: (name: string) => leaveSoon(`?map=${name}`, props.onLeave),
@@ -210,7 +214,7 @@ function MapCanvas(props: MapCanvasProps) {
     {},
     {
       'aria-label': `${state.view.name} map`,
-      className: `min-h-0 flex-1 bg-surface outline-none data-panning:cursor-grabbing ${cursors[props.tool] ?? ''}`,
+      className: `min-h-0 flex-1 bg-surface outline-none data-panning:cursor-grabbing data-liftable:cursor-move ${cursors[props.tool] ?? ''}`,
       children: (
         <>
           <canvas ref={under} aria-hidden="true" className={canvasClass} />

@@ -11,6 +11,7 @@ import {
   type Viewport,
 } from '@ui-sdk/core'
 import { combined, flooded, regionBetween, stampAt, tiled, type CellChange, type CellLayer, type Grid, type Region, type Stamp } from './cells'
+import { keptInside, moved, shifted, structureAt, within, type Shift } from './lift'
 import { tile } from './render'
 
 type Tool = 'select' | 'pencil' | 'rectangle' | 'fill' | 'pick' | 'place' | 'pan'
@@ -29,6 +30,7 @@ interface TileMapOptions {
   width: number
   height: number
   cells: Uint16Array
+  overhead: ReadonlySet<number>
   tool: Tool
   stamp: Stamp
   layers: readonly CellLayer[]
@@ -40,6 +42,7 @@ interface TileMapOptions {
   onSelectedChange?: (value: string | null, details: ChangeDetails<string>) => void
   onRegionChange?: (value: Region | null, details: ChangeDetails<string>) => void
   onPaint?: (changes: readonly CellChange[]) => void
+  onMoveRegion?: (from: Region, shift: Shift, changes: readonly CellChange[]) => void
   onPick?: (cell: number) => void
   onPlace?: (cell: Cell) => void
   onOpenMap?: (name: string) => void
@@ -54,6 +57,7 @@ interface TileMapState {
   region: Region | null
   cursor: Cell | null
   anchor: Cell | null
+  lifted: Region | null
   preview: readonly CellChange[]
 }
 
@@ -85,6 +89,7 @@ const tileMap = definePrimitive({
     width: 'value',
     height: 'value',
     cells: 'value',
+    overhead: 'value',
     tool: 'value',
     stamp: 'value',
     layers: 'value',
@@ -96,6 +101,7 @@ const tileMap = definePrimitive({
     onSelectedChange: 'callback',
     onRegionChange: 'callback',
     onPaint: 'callback',
+    onMoveRegion: 'callback',
     onPick: 'callback',
     onPlace: 'callback',
     onOpenMap: 'callback',
@@ -109,9 +115,10 @@ const tileMap = definePrimitive({
     region: options.region,
     cursor: null,
     anchor: null,
+    lifted: null,
     preview: [],
   }),
-  live: ['viewport', 'moving', 'cursor', 'preview', 'anchor'],
+  live: ['viewport', 'moving', 'cursor', 'preview', 'anchor', 'lifted'],
   controlled: ['selected', 'region'],
   sync: (options) => ({ positions: pixelPositions(options.events), selected: options.selected, region: options.region }),
   api: (context) => {
@@ -159,6 +166,22 @@ const tileMap = definePrimitive({
     const boxed = (from: Cell, to: Cell) => tiled(grid(), options().stamp, regionBetween(from.x, from.y, to.x, to.y), options().layers)
     const setRegion = (region: Region | null, event?: Event) => change('region', region, { reason: 'imperative', event })
     const select = (key: string | null, event?: Event) => change('selected', key, { reason: 'item-press', event })
+    const carry = (from: Region, shift: Shift, event?: Event) => {
+      const kept = keptInside(grid(), from, shift)
+      context.store.set({ preview: moved(grid(), from, kept) })
+      setRegion(shifted(from, kept), event)
+      return kept
+    }
+    const drop = (from: Region, shift: Shift) => {
+      const changes = state().preview
+      context.store.set({ preview: [], anchor: null, lifted: null })
+      if (shift.dx !== 0 || shift.dy !== 0) options().onMoveRegion?.(from, shift, changes)
+    }
+    const movable = () => options().tool === 'select' && options().onMoveRegion !== undefined
+    const liftable = (cell: Cell) => {
+      const region = state().region
+      return movable() && region !== null && within(region, cell.x, cell.y)
+    }
     const commit = (changes: readonly CellChange[]) => {
       context.store.set({ preview: [], anchor: null })
       if (changes.length > 0) options().onPaint?.(changes)
@@ -173,6 +196,7 @@ const tileMap = definePrimitive({
       if (tool === 'place') return options().onPlace?.(cell)
       if (tool === 'pencil') context.store.set({ anchor: cell, preview: stamped(cell) })
       if (tool === 'rectangle') context.store.set({ anchor: cell, preview: boxed(cell, cell) })
+      if (liftable(cell)) return context.store.set({ anchor: cell, lifted: state().region })
       if (tool === 'select') {
         context.store.set({ anchor: cell })
         select(null, event)
@@ -185,6 +209,8 @@ const tileMap = definePrimitive({
       const target = clamped(cell)
       if (!anchor || (cursor && cursor.x === target.x && cursor.y === target.y)) return
       context.store.set({ cursor: target })
+      const lifted = state().lifted
+      if (lifted) return void carry(lifted, { dx: target.x - anchor.x, dy: target.y - anchor.y }, event)
       if (tool === 'pencil') {
         const strokes = lineBetween(cursor ?? anchor, target).reduce((all, step) => combined(all, stamped(step)), preview)
         context.store.set({ preview: strokes })
@@ -192,12 +218,28 @@ const tileMap = definePrimitive({
       if (tool === 'rectangle') context.store.set({ preview: boxed(anchor, target) })
       if (tool === 'select') setRegion(regionBetween(anchor.x, anchor.y, target.x, target.y), event)
     }
-    const end = () => {
+    const end = (event?: Event) => {
+      const { lifted, cursor, anchor } = state()
+      if (lifted && anchor) {
+        const shift = keptInside(grid(), lifted, { dx: (cursor ?? anchor).x - anchor.x, dy: (cursor ?? anchor).y - anchor.y })
+        drop(lifted, shift)
+        if (shift.dx === 0 && shift.dy === 0) setRegion({ x: anchor.x, y: anchor.y, width: 1, height: 1 }, event)
+        return
+      }
       if (options().tool === 'select') return context.store.set({ anchor: null })
       commit(state().preview)
     }
+    const nudge = (dx: number, dy: number, event: Event) => {
+      const region = state().region
+      if (!region || !movable()) return
+      drop(region, carry(region, { dx, dy }, event))
+    }
+    const selectStructure = (cell: Cell, event?: Event) => {
+      const structure = movable() && inside(cell) ? structureAt(grid(), options().overhead, cell.x, cell.y) : null
+      if (structure) setRegion(structure, event)
+    }
     const cancel = () => {
-      context.store.set({ preview: [], anchor: null })
+      context.store.set({ preview: [], anchor: null, lifted: null })
       setRegion(null)
     }
 
@@ -230,6 +272,12 @@ const tileMap = definePrimitive({
       watch: (listener: () => void) => context.store.subscribe(listener),
       cellAt,
       begin,
+      hover: (cell: Cell) => {
+        const cursor = state().cursor
+        if (inside(cell) && (cursor?.x !== cell.x || cursor.y !== cell.y)) context.store.set({ cursor: cell })
+      },
+      liftable,
+      selectStructure,
       extend,
       end,
       cancel,
@@ -237,6 +285,10 @@ const tileMap = definePrimitive({
       setRegion,
       keydown: (event: KeyboardEvent) => {
         const arrow = arrows[event.key]
+        if (arrow && event.altKey && !event.metaKey && !event.ctrlKey) {
+          event.preventDefault()
+          return nudge(arrow[0], arrow[1], event)
+        }
         if (arrow && !event.altKey && !event.metaKey && !event.ctrlKey) {
           event.preventDefault()
           return stepCursor(arrow[0], arrow[1], event.shiftKey, event)
@@ -258,6 +310,11 @@ const tileMap = definePrimitive({
       paintRectangle: (x: number, y: number, toX: number, toY: number) => commit(boxed({ x, y }, { x: toX, y: toY })),
       fillAt: (x: number, y: number) => commit(flooded(grid(), options().stamp, x, y, options().layers)),
       selectRegion: (x: number, y: number, width: number, height: number) => setRegion({ x, y, width, height }),
+      selectStructureAt: (x: number, y: number) => selectStructure({ x, y }),
+      moveRegionBy: (dx: number, dy: number) => {
+        const region = state().region
+        if (region) drop(region, carry(region, { dx, dy }))
+      },
       selectEvent: (key: string) => select(key),
       moveEvent: (key: string, x: number, y: number) => move.moveTo(key, { x: x * tile, y: y * tile }),
       placeAt: (x: number, y: number) => options().onPlace?.({ x, y }),
@@ -274,6 +331,7 @@ const tileMap = definePrimitive({
         tabindex: '0',
         style: css({ position: 'relative', overflow: 'clip', 'touch-action': 'none', 'user-select': 'none' }),
       }),
+      live: live((state, { api }) => ({ 'data-liftable': state.cursor && api.liftable(state.cursor) ? '' : undefined })),
       on: {
         wheel: (event, { api }) => {
           if (!api.fixed()) api.viewport.wheel(event)
@@ -285,14 +343,16 @@ const tileMap = definePrimitive({
           api.begin(api.cellAt(event.clientX, event.clientY), event)
         },
         pointermove: (event, { el, api }) => {
-          if (el?.hasPointerCapture(event.pointerId)) api.extend(api.cellAt(event.clientX, event.clientY), event)
+          if (el?.hasPointerCapture(event.pointerId)) return api.extend(api.cellAt(event.clientX, event.clientY), event)
+          api.hover(api.cellAt(event.clientX, event.clientY))
         },
         pointerup: (event, { el, api }) => {
           if (!el?.hasPointerCapture(event.pointerId)) return
           el.releasePointerCapture(event.pointerId)
-          api.end()
+          api.end(event)
         },
         pointercancel: (_event, { api }) => api.cancel(),
+        dblclick: (event, { api }) => api.selectStructure(api.cellAt(event.clientX, event.clientY), event),
         keydown: (event, { el, api }) => {
           if (event.target === el) api.keydown(event)
         },
@@ -342,7 +402,21 @@ const tileMap = definePrimitive({
     }),
   }),
   agent: {
-    actions: ['paintAt', 'paintRectangle', 'fillAt', 'selectRegion', 'selectEvent', 'moveEvent', 'placeAt', 'openMap', 'openScript', 'revealCell', 'fitMap'],
+    actions: [
+      'paintAt',
+      'paintRectangle',
+      'fillAt',
+      'selectRegion',
+      'selectStructureAt',
+      'moveRegionBy',
+      'selectEvent',
+      'moveEvent',
+      'placeAt',
+      'openMap',
+      'openScript',
+      'revealCell',
+      'fitMap',
+    ],
     items: (api) => api.events(),
   },
 })

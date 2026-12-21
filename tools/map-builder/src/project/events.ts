@@ -121,6 +121,18 @@ function withEventsShifted(map: MapDocument, columns: number, rows: number): Map
   return { ...map, ...Object.fromEntries(entries) }
 }
 
+function withEventsMoved(map: MapDocument, ids: readonly string[], columns: number, rows: number): MapDocument {
+  const carried = new Set(ids)
+  const entries = (Object.keys(collections) as EventKind[]).flatMap((kind) => {
+    const collection = collections[kind]
+    const moved = editable(map)[collection]?.map((record, index) =>
+      carried.has(eventId(kind, index)) ? { ...record, x: Number(record.x) + columns, y: Number(record.y) + rows } : record,
+    )
+    return moved ? [[collection, moved]] : []
+  })
+  return { ...map, ...Object.fromEntries(entries) }
+}
+
 function eventsOutside(map: MapDocument, width: number, height: number) {
   return eventsOf(map).filter(({ record }) => {
     const [x, y] = [Number(record.x), Number(record.y)]
@@ -149,6 +161,7 @@ export {
   UnknownEventError,
   withEvent,
   withEventChanged,
+  withEventsMoved,
   withEventsShifted,
   withoutEvent,
   withoutEvents,

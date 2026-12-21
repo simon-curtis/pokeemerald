@@ -38,7 +38,7 @@ import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
 import { appearance, persisted, usePersisted } from '../app/preferences'
-import { eventOf, eventTemplates, withEvent, withEventChanged, withoutEvent, type EventTemplate } from '../project/events'
+import { eventOf, eventsOf, eventTemplates, withEvent, withEventChanged, withEventsMoved, withoutEvent, type EventTemplate } from '../project/events'
 import { CommandPalette, type CommandSection } from '../ui/command'
 import { Log } from '../ui/log'
 import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
@@ -53,7 +53,8 @@ import { MapPanel } from './map-panel'
 import { MapsPanel, mapUrl, type Groups } from './maps-panel'
 import { NewProjectDialog, OpenProjectDialog } from './project-dialogs'
 import { MapCanvas, type TileMapApi } from './canvas'
-import { allLayers, copied, layerValue, withLayer, type Region, type Stamp } from './cells'
+import { allLayers, copied, layerValue, withLayer, type CellChange, type Region, type Stamp } from './cells'
+import { within, type Shift } from './lift'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
 import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, withUsualMovement } from './movement'
@@ -228,6 +229,14 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         .map((index) => ({ index, before: state.cells[index], after: withLayer(state.cells[index], 'metatile', metatiles.cells[0] & 0x3ff) }))
         .filter((change) => change.before !== change.after),
     )
+  }
+  const moveRegion = (from: Region, shift: Shift, changes: readonly CellChange[]) => {
+    const carried = (session.map.shared_events_map === undefined ? eventsOf(session.map) : [])
+      .filter(({ record }) => within(from, Number(record.x), Number(record.y)))
+      .map((event) => event.id)
+    if (carried.length === 0) return session.moveTiles(changes, null)
+    const { object_events, warp_events, coord_events, bg_events } = withEventsMoved(session.map, carried, shift.dx, shift.dy)
+    session.moveTiles(changes, { object_events, warp_events, coord_events, bg_events })
   }
   const paste = () => {
     if (!clipboard) return
@@ -456,6 +465,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   if (next) setSelected(null)
                 }}
                 onPaint={(changes) => session.paint(changes)}
+                onMoveRegion={moveRegion}
                 onPick={(picked) => (mode === 'movement' ? setMovement(brushFrom(picked)) : pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] }))}
                 onPlace={place}
                 onMove={(id, target) => session.editEvents((map) => withEventChanged(map, id, { x: target.x, y: target.y }))}

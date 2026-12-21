@@ -345,6 +345,7 @@ const operations = {
       return {
         metatileCounts: atlas.metatileCounts,
         behaviors: atlas.behaviors,
+        overhead: atlas.overhead,
         movement: movement.forPair(primary, secondary, atlas.metatileCounts[1]),
         version: new Bun.CryptoHasher('sha256').update(atlas.png).digest('hex').slice(0, 16),
       }

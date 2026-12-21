@@ -5,6 +5,7 @@ interface Atlas {
   readonly url: string
   readonly metatileCounts: readonly [number, number]
   readonly behaviors: readonly number[]
+  readonly overhead: ReadonlySet<number>
   readonly movement: readonly number[]
 }
 
@@ -22,7 +23,14 @@ function atlasFor(primary: string, secondary: string) {
   if (cached) return cached
   const loading = call('get_atlas', { primary, secondary }).then(async (description) => {
     const url = `/api/atlas.png?primary=${primary}&secondary=${secondary}&v=${description.version}`
-    return { image: await loadImage(url), url, metatileCounts: description.metatileCounts, behaviors: description.behaviors, movement: description.movement }
+    return {
+      image: await loadImage(url),
+      url,
+      metatileCounts: description.metatileCounts,
+      behaviors: description.behaviors,
+      overhead: new Set(description.overhead),
+      movement: description.movement,
+    }
   })
   atlases.set(key, loading)
   loading.catch(() => atlases.delete(key))
