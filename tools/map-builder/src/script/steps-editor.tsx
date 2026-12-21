@@ -148,7 +148,7 @@ function StepPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
         <header>
           <h2 className="text-sm font-semibold">{card.title}</h2>
-          <p className="text-xs text-muted">Everything wired to this runs from left to right.</p>
+          <p className="text-xs text-muted">Everything wired to this runs from top to bottom.</p>
         </header>
         <SwitchField
           label="Hold the player still"
@@ -285,7 +285,7 @@ function StepsEditor({
 
   useEffect(() => {
     setSelected([entryId])
-    const first = requestAnimationFrame(() => typeof apiRef === 'object' && apiRef?.current?.openAt(entryId, 3.5))
+    const first = requestAnimationFrame(() => typeof apiRef === 'object' && apiRef?.current?.openAt(entryId, 420))
     return () => cancelAnimationFrame(first)
   }, [entry])
 
@@ -317,12 +317,8 @@ function StepsEditor({
       const talking = triggers.some((trigger) => trigger.script === entry && trigger.id.startsWith('object'))
       const [next, ids] = (first ? current.withLocks('lock', talking) : current).added(recipe.steps(label), from)
       made = ids
-      const start = from ? { x: positions[from.id].x + sizes.width + sizes.columnGap, y: at.y - sizes.header - sizes.slot / 2 } : at
-      return {
-        blueprint: next,
-        document: base,
-        placed: Object.fromEntries(ids.map((id, index) => [id, { x: start.x + index * (sizes.width + sizes.columnGap), y: start.y }])),
-      }
+      const placed = from ? {} : Object.fromEntries(ids.map((id, index) => [id, { x: at.x, y: at.y + index * (sizes.header + sizes.text + sizes.rowGap) }]))
+      return { blueprint: next, document: base, placed }
     })
     if (!keys || made.length === 0) return
     setSelected([keys.get(made[0])!])
@@ -389,8 +385,8 @@ function StepsEditor({
           <StepPanel key={card.id} session={session} state={state} blueprint={blueprint} card={card} cards={cards} entry={entry!} reshape={simply} />
         ) : (
           <p className="p-3 text-xs leading-5 text-muted">
-            Drag from the dot on the right of a step and let go on empty space to choose what happens next. Drop it on another step to wire them together.
-            Right-click empty space to add a loose step. Alt-click a dot to unwire it. Delete removes the selected steps.
+            Drag from the dot under a step and let go on empty space to choose what happens next. Drop it on another step to wire them together. Right-click
+            empty space to add a loose step. Alt-click a dot to unwire it. Delete removes the selected steps.
           </p>
         )}
       </Panel>

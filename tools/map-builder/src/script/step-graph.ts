@@ -19,13 +19,12 @@ interface StepNode {
   readonly id: string
   readonly label: string
   readonly height: number
-  readonly sockets: readonly { readonly pin: string; readonly y: number }[]
+  readonly sockets: readonly { readonly pin: string; readonly x: number }[]
 }
 
 interface StepGraphOptions {
   nodes: readonly StepNode[]
   width: number
-  inletY: number
   positions: Record<string, MovePoint>
   selected: string[]
   onPositionsChange?: (value: Record<string, MovePoint>, details: ChangeDetails<string>) => void
@@ -53,9 +52,31 @@ const looseDistance = 8
 const entryStep = 'entry'
 const editable = 'textarea, input, button, select, a, [data-slot="step-graph-port"]'
 
-function curve(from: MovePoint, to: MovePoint) {
-  const reach = Math.max(40, Math.abs(to.x - from.x) / 2)
-  return `M${from.x},${from.y} C${from.x + reach},${from.y} ${to.x - reach},${to.y} ${to.x},${to.y}`
+function rounded(points: readonly MovePoint[], radius: number) {
+  const corners = points.slice(1, -1).map((corner, index) => {
+    const toward = (other: MovePoint) => {
+      const length = Math.hypot(other.x - corner.x, other.y - corner.y)
+      const reach = Math.min(radius, length / 2)
+      return { x: corner.x + ((other.x - corner.x) / length) * reach, y: corner.y + ((other.y - corner.y) / length) * reach }
+    }
+    const before = toward(points[index])
+    const after = toward(points[index + 2])
+    return `L${before.x},${before.y} Q${corner.x},${corner.y} ${after.x},${after.y}`
+  })
+  const last = points.at(-1)!
+  return `M${points[0].x},${points[0].y} ${corners.join(' ')} L${last.x},${last.y}`
+}
+
+function bend(from: MovePoint, to: MovePoint) {
+  const reach = Math.max(36, Math.abs(to.y - from.y) / 2)
+  return `M${from.x},${from.y} C${from.x},${from.y + reach} ${to.x},${to.y - reach} ${to.x},${to.y}`
+}
+
+function curve(from: MovePoint, to: MovePoint, width: number) {
+  if (to.y > from.y) return bend(from, to)
+  const drop = 18
+  const lane = from.x < to.x ? Math.min(from.x, to.x) - width / 2 - drop * 2 : Math.max(from.x, to.x) + width / 2 + drop * 2
+  return rounded([from, { x: from.x, y: from.y + drop }, { x: lane, y: from.y + drop }, { x: lane, y: to.y - drop }, { x: to.x, y: to.y - drop }, to], 12)
 }
 
 function outlet(key: string) {
@@ -68,7 +89,6 @@ const stepGraph = definePrimitive({
   options: {
     nodes: 'value',
     width: 'value',
-    inletY: 'value',
     positions: 'value',
     selected: 'list',
     onPositionsChange: 'callback',
@@ -104,12 +124,12 @@ const stepGraph = definePrimitive({
     const point = (current: StepGraphState, port: string): MovePoint => {
       if (port.startsWith('in:')) {
         const at = placed(current, port.slice(3))
-        return { x: at.x, y: at.y + options().inletY }
+        return { x: at.x + options().width / 2, y: at.y }
       }
       const { id, pin } = outlet(port)
       const at = placed(current, id)
-      const socket = current.nodes.find((each) => each.id === id)?.sockets.find((each) => each.pin === pin)
-      return { x: at.x + options().width, y: at.y + (socket?.y ?? 0) }
+      const found = current.nodes.find((each) => each.id === id)
+      return { x: at.x + (found?.sockets.find((each) => each.pin === pin)?.x ?? 0), y: at.y + (found?.height ?? 0) }
     }
     const box = (id: string) => {
       const at = state().positions[id]
@@ -175,10 +195,11 @@ const stepGraph = definePrimitive({
       connect,
       lasso,
       drag,
-      path: (current: StepGraphState, from: string, to: string) => curve(point(current, from), point(current, to)),
+      path: (current: StepGraphState, from: string, to: string) => curve(point(current, from), point(current, to), options().width),
       draftPath: (current: StepGraphState) => {
         const draft = current.connecting
-        return draft ? curve(point(current, draft.from), draft.to ? point(current, draft.to) : draft) : ''
+        if (!draft) return ''
+        return draft.to ? curve(point(current, draft.from), point(current, draft.to), options().width) : bend(point(current, draft.from), draft)
       },
       nodes: () => state().nodes,
       selected: () => state().selected,
@@ -193,11 +214,11 @@ const stepGraph = definePrimitive({
       selectStep: (id: string) => selectOnly(id),
       connectSteps: (from: string, pin: string, to: string) =>
         connect.start(`out:${from}:${pin}`) && connect.target(`in:${to}`) && connect.commit({ reason: 'connect-key' }),
-      openAt: (id: string, columns: number) => {
+      openAt: (id: string, reach: number) => {
         const at = state().positions[id]
-        const reach = options().width * columns
+        const middle = (at?.x ?? 0) + options().width / 2
         return (
-          at !== undefined && viewport.fit({ left: at.x, top: at.y - reach / 8, right: at.x + reach, bottom: at.y + reach / 2 }, { padding: 32, maxZoom: 1 })
+          at !== undefined && viewport.fit({ left: middle - reach, top: at.y, right: middle + reach, bottom: at.y + reach * 1.5 }, { padding: 32, maxZoom: 1 })
         )
       },
       showStep: (id: string) => {

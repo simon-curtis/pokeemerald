@@ -1,4 +1,4 @@
-import { entryId, type Blueprint, type Pin, type Step } from '../project/scripts/blueprint'
+import { type Blueprint, type Pin, type Step } from '../project/scripts/blueprint'
 import type { ScriptDocument } from '../project/scripts/document'
 import type { ScriptFlow } from '../project/scripts/flow'
 import type { MacroCatalog } from '../project/scripts/macros'
@@ -18,7 +18,7 @@ interface Field {
 interface Socket {
   readonly pin: Pin
   readonly name: string
-  readonly y: number
+  readonly x: number
   readonly to?: string
 }
 
@@ -40,8 +40,7 @@ interface Wire {
   readonly to: string
 }
 
-const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 8, columnGap: 70, rowGap: 32 }
-const columns = 3
+const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 8, columnGap: 36, rowGap: 44 }
 const arrows: Readonly<Record<string, string>> = { up: '↑', down: '↓', left: '←', right: '→' }
 
 function moveSummary(document: ScriptDocument, label: string) {
@@ -72,7 +71,7 @@ function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlo
     const sockets = pins.map((pin): Socket => ({
       pin,
       name: pinName(pin, catalog.flow(step.name)),
-      y: sizes.header + pins.indexOf(pin) * sizes.slot + sizes.slot / 2,
+      x: (sizes.width * (pins.indexOf(pin) + 1)) / (pins.length + 1),
       ...(step.outs[pin] === undefined ? {} : { to: step.outs[pin] }),
     }))
     const phrase = entry ? { title: entryTitle, tone: 'event' as const } : phraseOf(step)
@@ -83,7 +82,7 @@ function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlo
       tone: phrase.tone,
       fields,
       sockets,
-      height: sizes.header + Math.max(1, pins.length) * sizes.slot + body + sizes.padding,
+      height: sizes.header + body + (pins.length > 1 ? sizes.slot : sizes.padding),
       entry,
       ...(blueprint.leavesTheFile(step) ? { elsewhere: step.operands.at(-1) } : {}),
     }
@@ -98,23 +97,40 @@ function wiresOf(cards: readonly Card[]): Wire[] {
   )
 }
 
+interface Branch {
+  readonly card: Card
+  readonly twigs: readonly Branch[]
+  readonly width: number
+}
+
 function arrangedCards(cards: readonly Card[], pinned: Readonly<Record<string, Point>>): Record<string, Point> {
   const byId = new Map(cards.map((card) => [card.id, card]))
+  const claimed = new Set<string>()
   const placed = new Map<string, Point>()
-  const floor: number[] = []
-  const place = (id: string, column: number, minimumY: number) => {
-    const card = byId.get(id)
-    if (!card || placed.has(id)) return
-    const wraps = column >= columns
-    const at = wraps ? 0 : column
-    const y = wraps ? Math.max(0, ...floor) + sizes.rowGap : Math.max(floor[at] ?? 0, minimumY)
-    if (wraps) floor.fill(y)
-    placed.set(id, { x: at * (sizes.width + sizes.columnGap), y })
-    floor[at] = y + card.height + sizes.rowGap
-    for (const socket of card.sockets) if (socket.to !== undefined) place(socket.to, at + 1, y)
+  const span = (twigs: readonly Branch[]) => twigs.reduce((sum, twig) => sum + twig.width, 0) + Math.max(0, twigs.length - 1) * sizes.columnGap
+  const grown = (card: Card): Branch => {
+    claimed.add(card.id)
+    const twigs = card.sockets.flatMap((socket) => {
+      const next = socket.to === undefined ? undefined : byId.get(socket.to)
+      return next && !claimed.has(next.id) ? [grown(next)] : []
+    })
+    return { card, twigs, width: Math.max(sizes.width, span(twigs)) }
   }
-  place(entryId, 0, 0)
-  for (const card of cards) place(card.id, 0, Math.max(0, ...floor) + sizes.rowGap)
+  const place = (branch: Branch, left: number, top: number) => {
+    placed.set(branch.card.id, { x: left + (branch.width - sizes.width) / 2, y: top })
+    let twigLeft = left + (branch.width - span(branch.twigs)) / 2
+    for (const twig of branch.twigs) {
+      place(twig, twigLeft, top + branch.card.height + sizes.rowGap)
+      twigLeft += twig.width + sizes.columnGap
+    }
+  }
+  let left = 0
+  for (const card of [...cards.filter((each) => each.entry), ...cards]) {
+    if (claimed.has(card.id)) continue
+    const branch = grown(card)
+    place(branch, left, 0)
+    left += branch.width + sizes.columnGap * 3
+  }
   return Object.fromEntries(cards.map((card) => [card.id, pinned[card.key] ?? placed.get(card.id)!]))
 }
 
