@@ -41,15 +41,16 @@ import { eventOf, eventTemplates, withEvent, withEventChanged, withoutEvent, typ
 import { CommandPalette, type CommandSection } from '../ui/command'
 import { Log } from '../ui/log'
 import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
-import { Notices, toast } from '../ui/notices'
+import { Notices, reported, toast } from '../ui/notices'
 import { Sheets } from '../ui/tabs'
 import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
-import { control, field, popup } from '../ui/styles'
+import { button, control, field, popup, primaryButton } from '../ui/styles'
 import { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog } from './dialogs'
 import { EventPanel, scriptUrl } from './event-panel'
 import { MapPanel } from './map-panel'
 import { MapsPanel, mapUrl, type Groups } from './maps-panel'
+import { NewProjectDialog, OpenProjectDialog } from './project-dialogs'
 import { MapCanvas, type TileMapApi } from './canvas'
 import { copied, layerValue, withLayer, type CellLayer, type Region, type Stamp } from './cells'
 import { TilePalette, type PaletteFilter } from './palette'
@@ -105,7 +106,7 @@ function useSession(name: string | null) {
 }
 
 type Sheet = 'tiles' | 'event' | 'map'
-type Dialog = 'new-map' | 'tilesets' | 'remove-map' | 'new-game' | null
+type Dialog = 'new-map' | 'tilesets' | 'remove-map' | 'new-game' | 'new-project' | 'projects' | null
 
 const templateChoices = eventTemplates.map((template) => ({ value: template, label: template.replace('_', ' ') }))
 const paletteFilters: readonly Choice<PaletteFilter>[] = (['all', 'primary', 'secondary', 'used'] as const).map((value) => ({
@@ -138,6 +139,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [dialog, setDialog] = useState<Dialog>(null)
   const [palette, setPalette] = useState(false)
   const [logShown, setLogShown] = useState(false)
+  const [projects, setProjects] = useState<readonly { name: string }[]>([])
   const api = useRef<TileMapApi>(null)
   const build = useBuild((finished) =>
     finished.status === 'succeeded'
@@ -206,6 +208,10 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     void call('build', { run: andRun, wait: false }).catch((error: Error) => toast.error(error.message))
   }
   const leave = (url: string) => void session.leave(url)
+  const openProject = (name: string) => {
+    toast.info(`Opening ${name}…`)
+    void reported(call('open_project', { name })).then((started) => started && leave(started.url))
+  }
   const toggleTheme = () => appearance.set({ theme: theme === 'dark' ? 'light' : 'dark' })
 
   const mapActions: readonly Action[] = [
@@ -214,6 +220,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     { value: 'resize', label: 'Resize or crop…', run: () => setSheet('map') },
     { value: 'scripts', label: 'Open map scripts', run: () => leave(`script.html?map=${state.view.scriptsOwner}`) },
     { value: 'new-game', label: 'New game settings…', separated: true, run: () => setDialog('new-game') },
+    { value: 'new-project', label: 'New project…', separated: true, run: () => setDialog('new-project') },
+    { value: 'projects', label: 'Open project…', run: () => setDialog('projects') },
     { value: 'remove-map', label: 'Remove map…', separated: true, destructive: true, run: () => setDialog('remove-map') },
   ]
   const editActions: readonly Action[] = [
@@ -247,6 +255,10 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
       ],
     },
     {
+      label: 'Projects',
+      entries: projects.map((project) => ({ value: `project:${project.name}`, label: `Open project: ${project.name}`, run: () => openProject(project.name) })),
+    },
+    {
       label: 'Maps',
       entries: groups.flatMap((entry) => entry.maps.map((map) => ({ value: `map:${map}`, label: map, run: () => leave(mapUrl(map)) }))),
     },
@@ -263,6 +275,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   useShortcut('mod+b', () => startBuild(false), { description: 'Build ROM' })
 
   useEffect(() => connectAgent(`map ${session.name}`), [session])
+  useEffect(() => void call('list_projects', {}).then((listed) => setProjects(listed.projects.filter((project) => !project.current))), [])
   useEffect(
     () =>
       listen({
@@ -497,15 +510,61 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
       <TilesetsDialog open={dialog === 'tilesets'} onOpenChange={(open) => setDialog(open ? 'tilesets' : null)} session={session} state={state} />
       <RemoveMapDialog open={dialog === 'remove-map'} onOpenChange={(open) => setDialog(open ? 'remove-map' : null)} session={session} groups={groups} />
       <NewGameDialog open={dialog === 'new-game'} onOpenChange={(open) => setDialog(open ? 'new-game' : null)} groups={groups} current={state.view.name} />
+      <NewProjectDialog
+        open={dialog === 'new-project'}
+        onOpenChange={(open) => setDialog(open ? 'new-project' : null)}
+        onLeave={leave}
+        tilesetDefaults={{ primary: state.view.layout.primary_tileset, secondary: state.view.layout.secondary_tileset }}
+      />
+      <OpenProjectDialog
+        open={dialog === 'projects'}
+        onOpenChange={(open) => setDialog(open ? 'projects' : null)}
+        onLeave={leave}
+        onNew={() => setDialog('new-project')}
+      />
       <Notices />
     </div>
+  )
+}
+
+function NoMaps({ groups }: { groups: Groups }) {
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const leave = (url: string) => location.assign(url)
+  return (
+    <>
+      <main className="grain flex h-full flex-col items-center justify-center gap-3 bg-panel text-center">
+        <IconMap2 size={32} stroke={1.5} className="text-muted" />
+        <h1 className="text-base font-semibold">This project has no maps</h1>
+        <p className="max-w-sm text-xs text-muted">Create the first map to start painting, or open another project.</p>
+        <div className="flex gap-2 pt-1">
+          <button type="button" className={primaryButton} onClick={() => setDialog('new-map')}>
+            New map…
+          </button>
+          <button type="button" className={button} onClick={() => setDialog('projects')}>
+            Open project…
+          </button>
+          <button type="button" className={button} onClick={() => setDialog('new-project')}>
+            New project…
+          </button>
+        </div>
+      </main>
+      <NewMapDialog open={dialog === 'new-map'} onOpenChange={(open) => setDialog(open ? 'new-map' : null)} groups={groups} />
+      <NewProjectDialog open={dialog === 'new-project'} onOpenChange={(open) => setDialog(open ? 'new-project' : null)} onLeave={leave} />
+      <OpenProjectDialog
+        open={dialog === 'projects'}
+        onOpenChange={(open) => setDialog(open ? 'projects' : null)}
+        onLeave={leave}
+        onNew={() => setDialog('new-project')}
+      />
+      <Notices />
+    </>
   )
 }
 
 function MapPage() {
   const [groups, setGroups] = useState<Groups | null>(null)
   const [sprites, setSprites] = useState<Readonly<Record<string, SpriteSize>> | null>(null)
-  const name = requestedMap ?? groups?.[0]?.maps[0] ?? null
+  const name = requestedMap ?? groups?.flatMap((entry) => entry.maps)[0] ?? null
   const { session, failure } = useSession(name)
   useEffect(() => {
     void call('list_maps', {}).then(setGroups)
@@ -517,6 +576,7 @@ function MapPage() {
         {failure}
       </p>
     )
+  if (groups && name === null) return <NoMaps groups={groups} />
   if (!session || !groups || !sprites) return <p className="p-6 text-muted">Loading…</p>
   return <Editor key={session.name} session={session} groups={groups} sprites={sprites} />
 }

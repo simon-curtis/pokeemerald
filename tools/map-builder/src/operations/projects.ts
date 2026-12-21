@@ -17,6 +17,11 @@ interface GameProject {
   readonly path: string
 }
 
+interface GameProjectList {
+  readonly source: string
+  readonly projects: readonly (GameProject & { readonly current: boolean })[]
+}
+
 interface CreatedGameProject extends GameProject {
   readonly commit: string
   readonly report: BlankProjectReport
@@ -51,14 +56,21 @@ class GameProjects {
     this.root = resolve(root)
   }
 
-  async list(): Promise<GameProject[]> {
-    const listing = await run(['git', 'worktree', 'list', '--porcelain'], this.root)
-    return listing
+  async list(): Promise<GameProjectList> {
+    const [listing, source] = await Promise.all([run(['git', 'worktree', 'list', '--porcelain'], this.root), this.mainCheckout()])
+    const projects = listing
       .split('\n\n')
       .map((entry) => ({ path: /^worktree (.+)$/m.exec(entry)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(entry)?.[1] }))
       .flatMap(({ path, branch }) =>
-        path !== undefined && branch?.startsWith(branchPrefix) ? [{ name: branch.slice(branchPrefix.length), branch, path }] : [],
+        path !== undefined && branch?.startsWith(branchPrefix) ? [{ name: branch.slice(branchPrefix.length), branch, path, current: path === this.root }] : [],
       )
+    return { source, projects }
+  }
+
+  async find(name: string): Promise<GameProject> {
+    const project = (await this.list()).projects.find((entry) => entry.name === name)
+    if (!project) throw new GameProjectError(`No project named ${name}`)
+    return project
   }
 
   async create(input: GameProjectRequest): Promise<CreatedGameProject> {
@@ -98,4 +110,4 @@ class GameProjects {
   }
 }
 
-export { type CreatedGameProject, type GameProject, GameProjectError, type GameProjectRequest, GameProjects, gameProjectSchema }
+export { type CreatedGameProject, type GameProject, type GameProjectList, GameProjectError, type GameProjectRequest, GameProjects, gameProjectSchema }

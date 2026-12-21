@@ -8,6 +8,9 @@ interface Announcement {
 }
 
 const packageDirectory = resolve(import.meta.dir, '../..')
-const announcementPath = join(packageDirectory, '.map-builder/server.json')
+
+function announcementPath(root: string) {
+  return join(root, 'tools/map-builder/.map-builder/server.json')
+}
 
 export { announcementPath, packageDirectory, type Announcement }

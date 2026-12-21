@@ -9,11 +9,13 @@ import { ScriptFlow } from '../project/scripts/flow'
 import { mapScriptsPath } from '../project/scripts/library'
 import type { BuildRunner } from './builds'
 import { gameProjectSchema, type GameProjects } from './projects'
+import type { ProjectServers } from './servers'
 
 interface Services {
   readonly project: Project
   readonly builds: BuildRunner
   readonly projects: GameProjects
+  readonly servers: ProjectServers
 }
 
 interface Operation<Input extends z.ZodType, Output> {
@@ -293,6 +295,12 @@ const operations = {
     input: gameProjectSchema,
     tool: true,
     run: ({ projects }, input) => projects.create(input),
+  }),
+  open_project: operation({
+    description: 'Start the map builder for a game project, or find the one already running, and return its address.',
+    input: z.strictObject({ name: z.string().min(1) }),
+    tool: true,
+    run: async ({ projects, servers }, { name }) => ({ url: await servers.open((await projects.find(name)).path) }),
   }),
   list_tilesets: operation({
     description: 'List tileset labels, split into primary and secondary.',

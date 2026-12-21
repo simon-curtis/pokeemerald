@@ -291,12 +291,14 @@ class Project {
       blockdata_filepath: `data/layouts/${name}/map.bin`,
     }
     const fill: Block = { metatile: 1, collision: 0, elevation: 3 }
+    const sibling = groups.groups.find((entry) => entry.group === request.group)?.maps[0]
+    const setting = sibling === undefined ? undefined : await this.map(sibling)
     const map: MapDocument = {
       id: `MAP_${upperSnake(name)}`,
       name,
       layout: layoutId,
-      music: 'MUS_LITTLEROOT',
-      region_map_section: request.regionSection ?? 'MAPSEC_LITTLEROOT_TOWN',
+      music: setting?.music ?? 'MUS_LITTLEROOT',
+      region_map_section: request.regionSection ?? setting?.region_map_section ?? 'MAPSEC_LITTLEROOT_TOWN',
       requires_flash: false,
       weather: 'WEATHER_SUNNY',
       map_type: 'MAP_TYPE_TOWN',

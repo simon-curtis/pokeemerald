@@ -6,7 +6,7 @@ import { ChoiceField, NumberField, SearchField, SwitchField, TextField } from '.
 import { reported } from '../ui/notices'
 import { button } from '../ui/styles'
 import { searchIn } from './event-panel'
-import { mapUrl, type Groups } from './maps-panel'
+import { mapUrl, userGroups, type Groups } from './maps-panel'
 import type { MapSession, MapState } from './session'
 
 type Tilesets = OperationOutput<'list_tilesets'>
@@ -61,25 +61,28 @@ function TilesetFields({
   )
 }
 
-function NewMapDialog({ open, onOpenChange, groups, state }: DialogProps & { groups: Groups; state: MapState }) {
+function NewMapDialog({ open, onOpenChange, groups, state }: DialogProps & { groups: Groups; state?: MapState }) {
   const tilesets = useTilesets(open)
+  const choices = userGroups(groups)
   const [draft, setDraft] = useState({
     name: '',
-    group: groups.find((entry) => entry.maps.includes(state.view.name))?.group ?? groups[0].group,
+    group: choices.find((entry) => state && entry.maps.includes(state.view.name))?.group ?? choices[0]?.group ?? '',
     width: 20,
     height: 20,
-    primary: state.view.layout.primary_tileset,
-    secondary: state.view.layout.secondary_tileset,
+    primary: state?.view.layout.primary_tileset ?? '',
+    secondary: state?.view.layout.secondary_tileset ?? '',
   })
-  const valid = /^[A-Z][A-Za-z0-9_]*$/.test(draft.name)
+  const primary = draft.primary || tilesets?.primary[0] || ''
+  const secondary = draft.secondary || tilesets?.secondary[0] || ''
+  const valid = /^[A-Z][A-Za-z0-9_]*$/.test(draft.name) && draft.group !== ''
   const create = async () => {
     await call('create_map', {
       name: draft.name,
       group: draft.group,
       width: draft.width,
       height: draft.height,
-      primaryTileset: draft.primary,
-      secondaryTileset: draft.secondary,
+      primaryTileset: primary,
+      secondaryTileset: secondary,
     })
     location.assign(mapUrl(draft.name))
   }
@@ -98,16 +101,14 @@ function NewMapDialog({ open, onOpenChange, groups, state }: DialogProps & { gro
         label="Group"
         value={draft.group}
         choices={labelled(
-          groups.map((entry) => entry.group),
+          choices.map((entry) => entry.group),
           'gMapGroup_',
         )}
         onCommit={(group) => setDraft({ ...draft, group })}
       />
       <NumberField label="Width" value={draft.width} min={1} max={255} onCommit={(width) => setDraft({ ...draft, width })} />
       <NumberField label="Height" value={draft.height} min={1} max={255} onCommit={(height) => setDraft({ ...draft, height })} />
-      {tilesets && (
-        <TilesetFields tilesets={tilesets} primary={draft.primary} secondary={draft.secondary} onChange={(pair) => setDraft({ ...draft, ...pair })} />
-      )}
+      {tilesets && <TilesetFields tilesets={tilesets} primary={primary} secondary={secondary} onChange={(pair) => setDraft({ ...draft, ...pair })} />}
     </Modal>
   )
 }
@@ -143,7 +144,8 @@ function TilesetsDialog({ open, onOpenChange, session, state }: DialogProps & { 
 function RemoveMapDialog({ open, onOpenChange, session, groups }: DialogProps & { session: MapSession; groups: Groups }) {
   const remove = async () => {
     await call('remove_map', { map: session.name })
-    location.assign(mapUrl(groups.flatMap((entry) => entry.maps).find((map) => map !== session.name)!))
+    const next = groups.flatMap((entry) => entry.maps).find((map) => map !== session.name)
+    location.assign(next === undefined ? location.pathname : mapUrl(next))
   }
   return (
     <Confirm
@@ -158,7 +160,11 @@ function RemoveMapDialog({ open, onOpenChange, session, groups }: DialogProps & 
 }
 
 function startAt(map: string): CustomStart {
-  return { mode: 'custom', mapName: map, x: 5, y: 5, facing: 'south', respawn: 'HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F', flags: [], variables: [] }
+  return { mode: 'custom', mapName: map, x: 5, y: 5, facing: 'south', respawn: '', flags: [], variables: [] }
+}
+
+async function firstOf(category: 'healLocations' | 'flags' | 'variables') {
+  return (await searchIn(category)(''))[0] ?? ''
 }
 
 function NewGameDialog({ open, onOpenChange, groups, current }: DialogProps & { groups: Groups; current: string }) {
@@ -166,9 +172,11 @@ function NewGameDialog({ open, onOpenChange, groups, current }: DialogProps & { 
   const [start, setStart] = useState(() => startAt(current))
   useEffect(() => {
     if (!open) return
-    void reported(call('get_new_game', {})).then((settings) => {
-      setCustom(settings?.mode === 'custom')
-      if (settings?.mode === 'custom') setStart(settings as CustomStart)
+    void reported(Promise.all([call('get_new_game', {}), firstOf('healLocations')])).then((loaded) => {
+      if (!loaded) return
+      const [settings, respawn] = loaded
+      setCustom(settings.mode === 'custom')
+      setStart(settings.mode === 'custom' ? (settings as CustomStart) : { ...startAt(current), respawn })
     })
   }, [open])
   const maps = groups.flatMap((entry) => entry.maps)
@@ -215,7 +223,7 @@ function NewGameDialog({ open, onOpenChange, groups, current }: DialogProps & { 
               {removeButton(() => patch({ flags: start.flags.filter((_, position) => position !== index) }))}
             </div>
           ))}
-          <button type="button" className={button} onClick={() => patch({ flags: [...start.flags, { flag: 'FLAG_SYS_POKEMON_GET', set: true }] })}>
+          <button type="button" className={button} onClick={async () => patch({ flags: [...start.flags, { flag: await firstOf('flags'), set: true }] })}>
             Add flag
           </button>
           <h3 className="pt-2 text-[11px] font-semibold tracking-wide text-muted uppercase">Variables</h3>
@@ -240,7 +248,7 @@ function NewGameDialog({ open, onOpenChange, groups, current }: DialogProps & { 
           <button
             type="button"
             className={button}
-            onClick={() => patch({ variables: [...start.variables, { variable: 'VAR_LITTLEROOT_INTRO_STATE', value: 0 }] })}
+            onClick={async () => patch({ variables: [...start.variables, { variable: await firstOf('variables'), value: 0 }] })}
           >
             Add variable
           </button>
@@ -250,4 +258,4 @@ function NewGameDialog({ open, onOpenChange, groups, current }: DialogProps & { 
   )
 }
 
-export { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog }
+export { facings, NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetFields, TilesetsDialog, useTilesets, type DialogProps }

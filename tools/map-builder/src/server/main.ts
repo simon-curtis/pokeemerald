@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { BuildRunner } from '../operations/builds'
 import { GameProjects } from '../operations/projects'
+import { ProjectServers } from '../operations/servers'
 import { DiskFiles } from '../project/files'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
@@ -43,8 +44,9 @@ const builds = new BuildRunner({
 })
 const watcher = new ProjectWatcher(root, files)
 const relay = new AgentRelay()
+const servers = new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: values.dev, firstPort: apiPort + 1 })
 const server = new EditorServer({
-  services: { project, builds, projects: new GameProjects(root) },
+  services: { project, builds, projects: new GameProjects(root), servers },
   files,
   watcher,
   relay,
@@ -68,17 +70,18 @@ const ui = values.dev
     })
   : undefined
 
-await mkdir(dirname(announcementPath), { recursive: true })
+await mkdir(dirname(announcementPath(root)), { recursive: true })
 const announcement: Announcement = { api: `http://127.0.0.1:${apiPort}`, ui: uiUrl, token, root }
-await writeFile(announcementPath, `${JSON.stringify(announcement, null, 2)}\n`, { mode: 0o600 })
+await writeFile(announcementPath(root), `${JSON.stringify(announcement, null, 2)}\n`, { mode: 0o600 })
 console.log(`Map builder for ${root}\n  ${uiUrl}`)
 
 async function shutDown() {
   if (ui?.pid !== undefined && ui.exitCode === null) process.kill(-ui.pid, 'SIGTERM')
+  servers.stop()
   builds.stop()
   watcher.stop()
   await server.stop()
-  await rm(announcementPath, { force: true })
+  await rm(announcementPath(root), { force: true })
   process.exit(0)
 }
 

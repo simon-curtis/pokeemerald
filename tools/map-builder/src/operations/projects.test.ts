@@ -52,7 +52,10 @@ test.skipIf(!worktrunk)('a project is a committed blank game on its own branch a
   expect((await new Project(new DiskFiles(created.path)).groups()).names).toEqual(['FirstTown'])
   expect((await new Project(new DiskFiles(root)).groups()).names).toEqual(['TownA', 'RouteB', 'HouseC'])
   expect(await git(root, 'status', '--porcelain')).toBe('')
-  expect(await projects.list()).toEqual([{ name: 'my-game', branch: 'game/my-game', path: created.path }])
+  expect(await projects.list()).toEqual({ source: root, projects: [{ name: 'my-game', branch: 'game/my-game', path: created.path, current: false }] })
+  expect((await new GameProjects(created.path).list()).projects[0].current).toBe(true)
+  expect(await projects.find('my-game')).toMatchObject({ path: created.path })
+  expect(projects.find('other')).rejects.toThrow('No project named other')
   expect(projects.create(request)).rejects.toThrow('already exists')
 })
 
@@ -61,7 +64,7 @@ test.skipIf(!worktrunk)('uncommitted changes in the source project refuse creati
   await writeFile(join(root, 'src/engine.c'), '// edited\n')
   const projects = new GameProjects(root)
   expect(projects.create(request)).rejects.toThrow(GameProjectError)
-  expect(await projects.list()).toEqual([])
+  expect((await projects.list()).projects).toEqual([])
 })
 
 test.skipIf(!worktrunk)('a failed creation leaves no branch or worktree behind', async () => {

@@ -24,7 +24,7 @@ import { SearchField, TextField } from '../ui/fields'
 import { ActionMenu, type Action } from '../ui/menus'
 import { Notices, toast } from '../ui/notices'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
-import { button, dangerButton, field } from '../ui/styles'
+import { button, dangerButton, field, primaryButton } from '../ui/styles'
 import { Sheets } from '../ui/tabs'
 import { Bar, BarButton, BarGroup, BarSeparator } from '../ui/toolbar'
 import { ScriptGraph, type ScriptGraphApi } from './graph'
@@ -492,10 +492,20 @@ function Editor({ session }: { session: ScriptSession }) {
 
 function ScriptPage() {
   const [session, setSession] = useState<ScriptSession | null>(null)
-  const [failure, setFailure] = useState<string | null>(target ? null : 'Open a script with ?map=, ?label= or ?path=.')
+  const [failure, setFailure] = useState<string | null>(null)
   useEffect(() => {
     if (target) ScriptSession.open(target).then(setSession, (error: Error) => setFailure(error.message))
   }, [])
+  if (!target)
+    return (
+      <main className="grain flex h-full flex-col items-center justify-center gap-3 bg-panel text-center">
+        <h1 className="text-base font-semibold">No script is open</h1>
+        <p className="max-w-sm text-xs text-muted">Scripts open from a map: its Map menu for the map scripts, or an event for the script it runs.</p>
+        <a href="./" className={primaryButton}>
+          Go to the maps
+        </a>
+      </main>
+    )
   if (failure)
     return (
       <p role="alert" className="p-6 text-danger">
