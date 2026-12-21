@@ -36,7 +36,7 @@ const phrases: Readonly<Record<string, Phrase>> = {
   playbgm: { title: 'Play music', tone: 'world', about: 'Changes the music.' },
   playfanfare: { title: 'Play fanfare', tone: 'world', about: 'Plays a short jingle over the music.' },
   waitfanfare: { title: 'Wait for the fanfare', tone: 'world', about: 'Waits until the jingle has finished.' },
-  setweather: { title: 'Set the weather', tone: 'world', about: 'Chooses the weather. It shows once "Show the weather" runs.' },
+  setweather: { title: 'Change the weather', tone: 'world', about: 'Changes the weather on this map.' },
   doweather: { title: 'Show the weather', tone: 'world', about: 'Starts the weather that was chosen.' },
   fadescreen: { title: 'Fade the screen', tone: 'world', about: 'Fades the screen to or from black or white.' },
   delay: { title: 'Wait', tone: 'world', about: 'Waits for a number of frames. Sixty frames is one second.' },
@@ -46,7 +46,7 @@ const phrases: Readonly<Record<string, Phrase>> = {
   waitmovement: { title: 'Wait for the move', tone: 'world', about: 'Waits until the character has finished moving.' },
   removeobject: { title: 'Hide character', tone: 'world', about: 'Takes a character off the map.' },
   addobject: { title: 'Show character', tone: 'world', about: 'Puts a character back on the map.' },
-  setwildbattle: { title: 'Prepare wild battle', tone: 'world', about: 'Chooses the wild Pokémon for the next battle.' },
+  setwildbattle: { title: 'Wild battle', tone: 'world', about: 'Chooses a wild Pokémon to fight.' },
   dowildbattle: { title: 'Start wild battle', tone: 'world', about: 'Starts the wild battle that was prepared.' },
   trainerbattle_single: { title: 'Trainer battle', tone: 'world', about: 'Starts a battle against a trainer.' },
   special: { title: 'Special', tone: 'plain' },
@@ -80,15 +80,49 @@ const phrases: Readonly<Record<string, Phrase>> = {
   return: { title: 'Go back', tone: 'event', about: 'Goes back to the steps that ran these.' },
 }
 
-const waitNames: Readonly<Record<Wait, { readonly label: string; readonly hint: string; readonly short: string }>> = {
-  quiet: { label: 'Wait for other sounds first', hint: 'A sound that is still playing finishes before this starts.', short: 'for other sounds first' },
+interface WaitName {
+  readonly label: string
+  readonly hint: string
+  readonly word: string
+  readonly short: string
+  readonly usual?: boolean
+}
+
+const ownWaitNames: Readonly<Record<string, WaitName>> = {
+  'setweather.waited': {
+    label: 'Show it straight away',
+    hint: 'The weather changes as soon as this step runs. Turn it off to show it later with "Show the weather".',
+    word: 'shows',
+    short: 'later',
+    usual: true,
+  },
+  'setwildbattle.waited': {
+    label: 'Start the battle straight away',
+    hint: 'The battle begins as soon as this step runs. Turn it off to start it later with "Start wild battle".',
+    word: 'starts',
+    short: 'later',
+    usual: true,
+  },
+}
+const waitNames: Readonly<Record<Wait, WaitName>> = {
+  quiet: {
+    label: 'Wait for other sounds first',
+    hint: 'A sound that is still playing finishes before this starts.',
+    word: 'waits',
+    short: 'for other sounds first',
+  },
   over: {
     label: 'Run alongside the next step',
     hint: 'The next step starts straight away, and the script waits for this one to finish after it.',
+    word: 'waits',
     short: 'after the next step',
   },
-  waited: { label: 'Wait until it finishes', hint: 'The next step starts only when this one is over.', short: 'until it finishes' },
+  waited: { label: 'Wait until it finishes', hint: 'The next step starts only when this one is over.', word: 'waits', short: 'until it finishes' },
 }
+function waitName(command: string, wait: Wait) {
+  return ownWaitNames[`${command}.${wait}`] ?? waitNames[wait]
+}
+
 const pinNames: Readonly<Record<string, string>> = { next: 'then', yes: 'yes', no: 'no', branch: 'if so', call: 'run' }
 const prefixes =
   /^(SPECIES|ITEM|FLAG|VAR|SE|MUS|WEATHER|MSGBOX|OBJ_EVENT_GFX|MAPSEC|MAP|TRAINER_BATTLE|TRAINER|LOCALID|MOVEMENT_TYPE|MOVE|FADE|DIR|STDSTRING|STD|CRY_MODE|FLDEFF|GAME_STAT|MULTI|BERRY_STAGE|POKENEWS|STEP_CB|CONTEST_CATEGORY|HEAL_LOCATION|METATILE)_/
@@ -166,10 +200,7 @@ const recipes: readonly Recipe[] = [
     group: 'Battle',
     words: 'wild battle fight pokemon encounter',
     needs: ['setwildbattle', 'dowildbattle'],
-    steps: () => [
-      { name: 'setwildbattle', operands: ['SPECIES_ZIGZAGOON', '5'] },
-      { name: 'dowildbattle', operands: [] },
-    ],
+    steps: () => [{ name: 'setwildbattle', operands: ['SPECIES_ZIGZAGOON', '5'], waited: true }],
   },
   {
     title: 'Heal the party',
@@ -204,10 +235,7 @@ const recipes: readonly Recipe[] = [
     group: 'World',
     words: 'weather rain sun snow sand',
     needs: ['setweather', 'doweather'],
-    steps: () => [
-      { name: 'setweather', operands: ['WEATHER_RAIN'] },
-      { name: 'doweather', operands: [] },
-    ],
+    steps: () => [{ name: 'setweather', operands: ['WEATHER_RAIN'], waited: true }],
   },
   { title: 'Wait', group: 'World', words: 'wait pause delay frames', needs: ['delay'], steps: () => [{ name: 'delay', operands: ['30'] }] },
   {
@@ -269,4 +297,4 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export { iconOf, waitNames, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
+export { iconOf, waitName, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }

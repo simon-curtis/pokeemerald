@@ -9,7 +9,7 @@ import { control, field as fieldStyle } from '../ui/styles'
 import type { Card, Field, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
-import { friendly, iconOf, waitNames, words } from './phrases'
+import { friendly, iconOf, waitName, words } from './phrases'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -313,8 +313,8 @@ function StepPanel({
             {card.waits.map(({ wait, on }) => (
               <Toggle
                 key={wait}
-                label={waitNames[wait].label}
-                hint={waitNames[wait].hint}
+                label={waitName(card.command, wait).label}
+                hint={waitName(card.command, wait).hint}
                 checked={on}
                 onCommit={(next) => reshape((current) => current.withWait(card.id, wait, next))}
               />
