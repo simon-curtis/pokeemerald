@@ -5,7 +5,7 @@ import { formatLabel, formatStatement, isIdentifier } from './syntax'
 
 type Pin = 'next' | 'so' | 'yes' | 'no'
 type Locks = '' | 'lock' | 'lockall'
-type Wait = 'quiet' | 'waited'
+type Wait = 'quiet' | 'waited' | 'over'
 
 interface Tag {
   readonly name: string
@@ -26,6 +26,7 @@ interface Step {
   readonly jumps?: Pin
   readonly quiet?: boolean
   readonly waited?: boolean
+  readonly over?: boolean
 }
 
 interface StepDraft {
@@ -34,6 +35,7 @@ interface StepDraft {
   readonly operands: readonly string[]
   readonly quiet?: boolean
   readonly waited?: boolean
+  readonly over?: boolean
 }
 
 interface Written {
@@ -52,12 +54,13 @@ const releases: Readonly<Record<string, string>> = { lock: 'release', lockall: '
 const answers: Readonly<Record<string, Pin>> = { YES: 'yes', NO: 'no' }
 const hiddenStops = new Set(['end', 'return'])
 const flowing = new Set<Block['kind']>(['script', 'alias'])
+const exclusive: Readonly<Partial<Record<Wait, Wait>>> = { waited: 'over', over: 'waited' }
 const waits: Readonly<Record<string, Partial<Record<Wait, readonly [string, ...string[]]>>>> = {
-  playmoncry: { quiet: ['waitse'], waited: ['waitmoncry'] },
-  playfanfare: { quiet: ['waitse'], waited: ['waitfanfare'] },
-  playse: { waited: ['waitse'] },
+  playmoncry: { quiet: ['waitse'], waited: ['waitmoncry'], over: ['waitmoncry'] },
+  playfanfare: { quiet: ['waitse'], waited: ['waitfanfare'], over: ['waitfanfare'] },
+  playse: { waited: ['waitse'], over: ['waitse'] },
   message: { waited: ['waitmessage'] },
-  applymovement: { waited: ['waitmovement', '0'] },
+  applymovement: { waited: ['waitmovement', '0'], over: ['waitmovement', '0'] },
 }
 
 function isWait(row: { readonly name: string; readonly operands: readonly string[] }, wait: readonly string[] | undefined) {
@@ -120,7 +123,8 @@ class Blueprint {
   }
 
   withWait(id: string, wait: Wait, on: boolean) {
-    return this.replaced({ ...this.step(id), [wait]: on })
+    const other = exclusive[wait]
+    return this.replaced({ ...this.step(id), [wait]: on, ...(on && other ? { [other]: false } : {}) })
   }
 
   leavesTheFile(step: Step) {
@@ -167,6 +171,7 @@ class Blueprint {
         closing: [],
         quiet: draft.quiet,
         waited: draft.waited,
+        over: draft.over,
       }
       const onward = last ? displaced : ids[index + 1]
       const onwards = this.pins(made).filter((each) => each !== 'so')
@@ -253,6 +258,8 @@ interface Draft {
   target?: string
   quiet?: boolean
   waited?: boolean
+  over?: boolean
+  trailed?: boolean
 }
 
 interface Run {
@@ -284,7 +291,7 @@ class Reader {
     const drafts = [...this.runs.values()].flatMap((run) => this.numbered(run))
     const renamed = new Map(drafts.map(([draft, id]) => [draft.id, id]))
     const steps = drafts.map(([draft, id]): Step => {
-      const { answer: _answer, target: _target, ...step } = draft
+      const { answer: _answer, target: _target, trailed: _trailed, ...step } = draft
       return { ...step, id, outs: Object.fromEntries(Object.entries(draft.outs).map(([pin, to]) => [pin, renamed.get(to)!])) }
     })
     return make(steps, locks, faces, [...blocks.keys()])
@@ -320,8 +327,11 @@ class Reader {
       } else if (row.name === 'goto' && row.target !== undefined && this.isLocal(row.target) && plain) {
         run.after = row.target
         ended = true
-      } else if (previous?.kind === 'command' && plain && !previous.waited && isWait(row, waits[previous.name]?.waited)) {
+      } else if (previous?.kind === 'command' && plain && !previous.waited && !previous.trailed && isWait(row, waits[previous.name]?.waited)) {
         previous.waited = true
+      } else if (plain && this.overlaps(run.drafts.at(-2), previous, row)) {
+        run.drafts.at(-2)!.over = true
+        previous!.trailed = true
       } else if (previous && pending.length === 0 && this.plain(previous) && !previous.waited && isWait(previous, waits[row.name]?.quiet)) {
         Object.assign(previous, { name: row.name, operands: row.operands, tail, quiet: true })
         if (row.target !== undefined && this.isLocal(row.target)) previous.target = row.target
@@ -338,6 +348,18 @@ class Reader {
     }
     if (!ended) run.after = block.next
     return run
+  }
+
+  private overlaps(starter: Draft | undefined, between: Draft | undefined, row: { readonly name: string; readonly operands: readonly string[] }) {
+    return (
+      starter?.kind === 'command' &&
+      !starter.waited &&
+      !starter.over &&
+      isWait(row, waits[starter.name]?.over) &&
+      between?.kind === 'command' &&
+      this.catalog.flow(between.name) === 'next' &&
+      !Object.values(releases).includes(between.name)
+    )
   }
 
   private answers(name: string, operands: readonly string[], previous: Draft | undefined) {
@@ -541,14 +563,18 @@ class Writer {
 
   private chain(start: string, pending: string[]) {
     let step = this.steps.get(start)!
+    let owed: Step | undefined
     this.open(step)
     for (;;) {
       this.emitted.add(step.id)
       this.lines.push(...step.comments.map((comment) => `\t${comment}`))
       if (step.kind === 'entry') this.entryLines()
       else this.stepLines(step, pending)
+      if (owed) this.overLines(owed)
       const pin = this.blueprint.fallPin(step)
       const next = pin === undefined ? undefined : this.steps.get(step.outs[pin] ?? '')
+      owed = step.over && next && !this.emitted.has(next.id) ? step : undefined
+      if (step.over && !owed) this.overLines(step)
       if (!next) return this.close(step)
       if (this.emitted.has(next.id)) return this.emit('goto', [this.labelOf(next.id)])
       if (next.tags.length > 0 || this.targeted.has(next.id) || (this.incoming.get(next.id) ?? 0) > 1) this.open(next)
@@ -583,7 +609,12 @@ class Writer {
     const { quiet, waited } = waits[step.name] ?? {}
     if (step.quiet && quiet) this.emit(quiet[0], quiet.slice(1))
     this.emit(step.name, step.operands, step.tail)
-    if (step.waited && waited) this.emit(waited[0], waited.slice(1))
+    if (step.waited && !step.over && waited) this.emit(waited[0], waited.slice(1))
+  }
+
+  private overLines(step: Step) {
+    const wait = waits[step.name]?.over
+    if (wait) this.emit(wait[0], wait.slice(1))
   }
 
   private stub(step: Step, pending: string[]) {
