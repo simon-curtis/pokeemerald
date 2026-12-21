@@ -45,7 +45,7 @@ With `--supervised`, an engine update that changes the editor installs its packa
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
 
-With the Select tool, double-click a building to select all of it (walls, door and walk-behind roof), then drag the selection, or press `Alt` with an arrow key, to move it. The tiles go with their movement and with every character, warp, trigger and sign standing on them, and the place they left is filled with the ground found around it: each cell takes the nearest walkable tile bordering the selection, ignoring tiles that border it only once. A move is one undo step.
+With the Select tool, double-click a building to select all of it (walls, door and walk-behind roof), then drag the selection, or press `Alt` with an arrow key, to move it. The tiles go with their movement and with every character, warp, trigger and sign standing on them, and the place they left is filled with the ground found around it. Each cell first takes the nearest walkable tile bordering the selection, ignoring tiles that border it only once. Where that would put two tiles together that the original game's maps never put together, such as grass straight against a path, the fill searches for the cheapest set of tiles those maps do allow side by side, which draws the edge and corner tiles between the two kinds of ground. A move is one undo step.
 
 ## Working together
 
@@ -110,6 +110,10 @@ fixtures/engine/  a miniature engine tree the unit tests read
 ## Usual movement
 
 `src/project/usual-movement.json` holds, for each tileset, the movement each of its metatiles usually has. `bun run movement-census <tree>` rebuilds it from a tree that still has the original maps, and prints how often those maps agree with it.
+
+## Usual neighbors
+
+`src/project/usual-neighbors.json` lists, for each tileset, every pair of metatiles the original maps place side by side or one above the other. `bun run neighbor-census <tree>` rebuilds it from a tree that still has the original maps.
 
 ## Checks
 

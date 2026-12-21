@@ -1,5 +1,6 @@
 import { checkServer } from '@ui-sdk/core/testing'
 import { expect, test } from 'bun:test'
+import { noFacts } from './ground'
 import { tileMap } from './tile-map'
 
 test('renders the same on a server: events sit on their cells and the selected one is marked', () => {
@@ -9,7 +10,7 @@ test('renders the same on a server: events sit on their cells and the selected o
       width: 4,
       height: 3,
       cells: new Uint16Array(12),
-      overhead: new Set(),
+      facts: noFacts,
       tool: 'select',
       stamp: { width: 1, height: 1, cells: [1] },
       layers: ['metatile'],

@@ -8,6 +8,7 @@
     "mcp": "bun src/mcp/main.ts",
     "account": "bun src/server/account.ts",
     "movement-census": "bun src/project/movement-census.ts",
+    "neighbor-census": "bun src/project/neighbor-census.ts",
     "build": "vp build",
     "test": "bun test",
     "corpus": "bun test corpus",

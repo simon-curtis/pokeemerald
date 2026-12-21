@@ -6,6 +6,7 @@ import { spriteUrl, type SpriteSize } from '../app/graphics'
 import { peerColor } from './peers'
 import { eventsOf, type MapEvent } from '../project/events'
 import type { CellChange, CellLayer, Region, Stamp } from './cells'
+import { neighborRules } from './ground'
 import type { Shift } from './lift'
 import { drawOver, drawUnder, tile, type Overlay, type Scene, type SightLine } from './render'
 import type { MapState } from './session'
@@ -116,11 +117,12 @@ function MapCanvas(props: MapCanvasProps) {
     () => events.map((event) => ({ id: event.id, label: describe(event), x: Number(event.record.x), y: Number(event.record.y) })),
     [events],
   )
+  const facts = useMemo(() => ({ ...state.atlas, neighbors: neighborRules(state.atlas.neighbors) }), [state.atlas])
   const handle = usePrimitive(tileMap, {
     width: layout.width,
     height: layout.height,
     cells: state.cells,
-    overhead: state.atlas.overhead,
+    facts,
     tool: props.tool,
     stamp: props.stamp,
     layers: props.layers,
