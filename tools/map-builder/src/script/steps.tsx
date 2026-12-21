@@ -46,15 +46,8 @@ const Port = ({ value, ...props }: { value: string } & Omit<PartProps<'span'>, '
 
 const port =
   'absolute size-2.5 rounded-full pointer-events-auto ring-1 ring-black/50 after:absolute after:-inset-2 after:rounded-full data-[connect=candidate]:ring-2 data-[connect=candidate]:ring-white data-[connect=target]:ring-2 data-[connect=target]:ring-white'
-const paints: Readonly<Record<Tone, { readonly title: string; readonly body: string }>> = {
-  event: { title: '#322', body: '#533' },
-  talk: { title: '#232', body: '#353' },
-  choice: { title: '#223', body: '#335' },
-  give: { title: '#432', body: '#653' },
-  world: { title: '#323', body: '#535' },
-  plain: { title: '#2b2b2b', body: '#353535' },
-}
-const links: Readonly<Record<string, string>> = { next: '#b39ddb', yes: '#7bd88f', no: '#ff6e6e', so: '#ffa931' }
+const paint = { title: '#2b2b2b', body: '#353535', wire: '#9a9a9a' }
+const dots: Readonly<Record<Tone, string>> = { event: '#c97b7b', talk: '#86b98f', choice: '#8aa3c9', give: '#c9ae7b', world: '#a892c4', plain: '#888' }
 const grid = {
   backgroundImage:
     'linear-gradient(rgba(0,0,0,.32) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.32) 2px, transparent 2px), linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px)',
@@ -218,8 +211,8 @@ function StepsGraph(props: StepsGraphProps) {
                   from={wire.from}
                   to={wire.to}
                   fill="none"
-                  stroke={links[wire.key.slice(wire.key.lastIndexOf(':') + 1)]}
-                  strokeWidth="3"
+                  stroke={paint.wire}
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                 />
               ))}
@@ -232,13 +225,13 @@ function StepsGraph(props: StepsGraphProps) {
                 aria-label={card.title}
                 data-tone={card.tone}
                 className="rounded-[10px] font-sans text-[#ddd] shadow-[0_6px_18px_rgba(0,0,0,.55)] outline outline-1 outline-black/70 data-dragging:opacity-80 data-selected:outline-2 data-selected:outline-white data-touched:outline-white data-[connect=target]:outline-2 data-[connect=target]:outline-white focus-visible:outline-2 focus-visible:outline-white"
-                style={{ width: sizes.width, height: card.height, background: paints[card.tone].body }}
+                style={{ width: sizes.width, height: card.height, background: paint.body }}
               >
                 <header
                   className="flex items-center gap-2 rounded-t-[10px] px-2.5 text-[13px] text-[#ccc]"
-                  style={{ height: sizes.header, background: paints[card.tone].title }}
+                  style={{ height: sizes.header, background: paint.title }}
                 >
-                  <span className="size-2.5 shrink-0 rounded-full bg-[#888]" />
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: dots[card.tone] }} />
                   <span className="truncate">{card.title}</span>
                   {card.elsewhere !== undefined && <span className="ml-auto truncate font-mono text-[10px] text-[#888]">{card.elsewhere}</span>}
                 </header>
@@ -248,7 +241,7 @@ function StepsGraph(props: StepsGraphProps) {
                     value={`in:${card.id}`}
                     data-port={`in:${card.id}`}
                     className={`${port} -left-[5px]`}
-                    style={{ top: sizes.header + sizes.slot / 2 - 5, background: links.next }}
+                    style={{ top: sizes.header + sizes.slot / 2 - 5, background: paint.wire }}
                   />
                 )}
                 {card.sockets.map((socket) => (
@@ -258,7 +251,7 @@ function StepsGraph(props: StepsGraphProps) {
                     data-port={`out:${card.id}:${socket.pin}`}
                     data-wired={socket.to === undefined ? undefined : ''}
                     className={`${port} -right-[5px] cursor-crosshair`}
-                    style={{ top: socket.y - 5, background: links[socket.pin] }}
+                    style={{ top: socket.y - 5, background: paint.wire }}
                   />
                 ))}
               </NodePart>
