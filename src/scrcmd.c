@@ -1365,6 +1365,26 @@ bool8 ScrCmd_multichoice(struct ScriptContext *ctx)
     }
 }
 
+bool8 ScrCmd_chooseanswer(struct ScriptContext *ctx)
+{
+    const u8 *answers[MAX_ANSWERS];
+    const u8 *answer;
+    u8 count = 0;
+    bool8 lastOnBPress = ScriptReadByte(ctx);
+
+    while ((answer = (const u8 *)ScriptReadWord(ctx)) != NULL)
+    {
+        if (count < MAX_ANSWERS)
+            answers[count++] = answer;
+    }
+
+    if (!ScriptMenu_Answers(answers, count, lastOnBPress))
+        return FALSE;
+
+    ScriptContext_Stop();
+    return TRUE;
+}
+
 bool8 ScrCmd_multichoicedefault(struct ScriptContext *ctx)
 {
     u8 left = ScriptReadByte(ctx);
