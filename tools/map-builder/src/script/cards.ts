@@ -21,6 +21,7 @@ interface Member {
   readonly value: string
   readonly label: string
   readonly icon?: string
+  readonly at?: { readonly x: number; readonly y: number }
 }
 
 interface Socket {

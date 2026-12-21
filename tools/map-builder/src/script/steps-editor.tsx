@@ -41,9 +41,19 @@ function castOf(triggers: readonly Trigger[]): Member[] {
     .filter((trigger) => trigger.id.startsWith('object'))
     .map((trigger, index): Member => {
       const graphics = trigger.graphics_id ?? ''
-      return { value: trigger.local_id ?? String(index + 1), label: `${friendly(graphics) || 'Character'} (${index + 1})`, icon: iconOf(graphics) }
+      return {
+        value: trigger.local_id ?? String(index + 1),
+        label: `${friendly(graphics) || 'Character'} (${index + 1})`,
+        icon: iconOf(graphics),
+        ...(trigger.x === undefined || trigger.y === undefined ? {} : { at: { x: trigger.x, y: trigger.y } }),
+      }
     })
   return [{ value: 'LOCALID_PLAYER', label: 'The player', icon: iconOf('OBJ_EVENT_GFX_BRENDAN_NORMAL') }, ...people]
+}
+
+function standingSpot(trigger: Trigger | undefined) {
+  if (trigger?.x === undefined || trigger.y === undefined) return undefined
+  return { x: trigger.x, y: trigger.id.startsWith('coord') ? trigger.y : trigger.y + 1 }
 }
 
 function scriptTitle(label: string, triggers: readonly Trigger[]) {
@@ -235,6 +245,8 @@ function StepsEditor({
             cards={cards}
             entry={entry!}
             cast={cast}
+            map={map}
+            spot={standingSpot(triggers.find((trigger) => trigger.script === entry))}
             onMoves={withMoves}
             reshape={simply}
             onJump={(id) => {

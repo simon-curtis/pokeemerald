@@ -8,6 +8,7 @@ import {
   IconArrowUpRight,
   IconChevronLeft,
   IconChevronRight,
+  IconMapPin,
   IconMinus,
   IconPlugConnectedX,
   IconPlus,
@@ -23,7 +24,9 @@ import { button, control, field as fieldStyle, segment, segments } from '../ui/s
 import type { Card, Field, Member, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
+import { PathPicker } from './path-picker'
 import { friendly, iconOf, moveName, runsOf, travelOf, waitName } from './phrases'
+import type { Tile } from './route'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -149,7 +152,18 @@ function wayOf(name: string) {
   return ways.find(({ way }) => name.endsWith(`_${way}`))
 }
 
-function Moves({ state, field, onCommit }: { state: ScriptState; field: Field; onCommit: (names: string[]) => void }) {
+function Moves({
+  state,
+  field,
+  picker,
+  onCommit,
+}: {
+  state: ScriptState
+  field: Field
+  picker?: (onClose: () => void) => ReactNode
+  onCommit: (names: string[]) => void
+}) {
+  const [picking, setPicking] = useState(false)
   const [pace, setPace] = useState<(typeof paces)[number]['key']>('walk')
   const moves = state.document
     .statements(field.value)
@@ -166,6 +180,13 @@ function Moves({ state, field, onCommit }: { state: ScriptState; field: Field; o
   const stem = paces.find((each) => each.key === pace)!.stem
   return (
     <Section title="Path" aside={<span className="text-[11px] text-muted tabular-nums">{moves.length === 1 ? '1 move' : `${moves.length} moves`}</span>}>
+      {picker && (
+        <button type="button" className={`${button} self-start`} onClick={() => setPicking(true)}>
+          <IconMapPin size={13} />
+          Pick the destination on the map
+        </button>
+      )}
+      {picking && picker?.(() => setPicking(false))}
       {runs.length === 0 ? (
         <p className="sunken rounded-md border border-dashed border-edge px-2.5 py-2 text-[11px] leading-4 text-muted">
           No moves yet. Pick a kind of move and press an arrow once for every tile.
@@ -294,6 +315,8 @@ function StepPanel({
   cards,
   entry,
   cast,
+  map,
+  spot,
   reshape,
   onJump,
   onMoves,
@@ -305,6 +328,8 @@ function StepPanel({
   cards: readonly Card[]
   entry: string
   cast: readonly Member[]
+  map?: string
+  spot?: Tile
   reshape: (change: (blueprint: Blueprint) => Blueprint) => void
   onJump: (id: string) => void
   onMoves: (id: string, index: number) => void
@@ -356,6 +381,14 @@ function StepPanel({
       </div>
     )
   const settings = card.fields.filter((field) => field.kind === 'value')
+  const who = settings.find((field) => categoryFor(state.catalog, macro, field.index) === 'localIds')?.value
+  const walked = (label: string, names: readonly string[]) =>
+    session.edit((document) =>
+      document.withStatements(
+        label,
+        [...names, 'step_end'].map((name) => ({ name, operands: [] })),
+      ),
+    )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -413,14 +446,21 @@ function StepPanel({
                 key={field.index}
                 state={state}
                 field={field}
-                onCommit={(names) =>
-                  session.edit((document) =>
-                    document.withStatements(
-                      field.value,
-                      [...names, 'step_end'].map((name) => ({ name, operands: [] })),
-                    ),
-                  )
+                picker={
+                  map === undefined || who === undefined
+                    ? undefined
+                    : (onClose) => (
+                        <PathPicker
+                          map={map}
+                          cast={cast}
+                          who={who}
+                          spot={who === 'LOCALID_PLAYER' ? spot : undefined}
+                          onClose={onClose}
+                          onCommit={(names) => walked(field.value, names)}
+                        />
+                      )
                 }
+                onCommit={(names) => walked(field.value, names)}
               />
             )
           return null
