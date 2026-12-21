@@ -58,7 +58,7 @@ import type { Overlay } from './render'
 import { MapSession } from './session'
 import type { Cell, Tool } from './tile-map'
 
-const icon = { size: 16, stroke: 1.75 }
+const icon = { size: 18, stroke: 2 }
 const tools: readonly Choice<Tool>[] = [
   { value: 'select', label: 'Select', shortcut: 'v', icon: <IconPointer {...icon} /> },
   { value: 'pencil', label: 'Pencil', shortcut: 'b', icon: <IconBrush {...icon} /> },

@@ -8,7 +8,7 @@ const dangerButton = `${lifted} lifted-danger px-3 font-medium text-white`
 const segments = 'sunken flex items-center rounded-[7px] bg-well p-0.5'
 const cluster = 'lifted flex items-center divide-x divide-ink/10 overflow-hidden rounded-md *:rounded-none'
 const segment =
-  'inline-flex h-6 min-w-7 cursor-default items-center justify-center gap-1.5 rounded-[5px] px-1.5 text-muted outline-none select-none hover:text-ink data-pressed:lifted data-pressed:text-ink data-selected:lifted data-selected:text-ink data-disabled:opacity-40'
+  'inline-flex h-6 min-w-7 cursor-default items-center justify-center gap-1.5 rounded-[5px] px-1.5 text-ink/75 outline-none select-none hover:text-ink data-pressed:lifted data-pressed:text-ink data-selected:lifted data-selected:text-ink data-disabled:opacity-40'
 const popup = 'grain z-50 rounded-lg border border-edge bg-panel p-1 text-ink shadow-xl shadow-black/30 outline-none'
 const menuItem =
   'flex h-7 cursor-default items-center justify-between gap-6 rounded-md px-2 outline-none select-none data-highlighted:lifted-accent data-highlighted:text-white data-disabled:opacity-40'

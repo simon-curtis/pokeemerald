@@ -31,7 +31,7 @@ import { ScriptGraph, type ScriptGraphApi } from './graph'
 import { categoryFor, draftOf, edgesOf, linkedOperand, shownBlocks, type Category } from './model'
 import { ScriptSession, type ScriptState, type Target } from './session'
 
-const icon = { size: 16, stroke: 1.75 }
+const icon = { size: 18, stroke: 2 }
 const query = new URLSearchParams(location.search)
 const requested = { path: query.get('path'), label: query.get('label'), map: query.get('map') }
 const target: Target | null = requested.path
