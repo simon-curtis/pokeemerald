@@ -25,6 +25,8 @@
   --panel: #ffffff;
   --raised: #f6f7f9;
   --well: rgb(0 0 0 / 0.07);
+  --sink: inset 0 1px 2px rgb(0 0 0 / 0.1);
+  --bar: linear-gradient(#fdfdfe, #f0f2f5);
   --face: linear-gradient(#ffffff, #f7f8fa);
   --lift: 0 0 0 0.5px rgb(0 0 0 / 0.2), 0 1px 1.5px rgb(0 0 0 / 0.14);
   --accent-face: linear-gradient(#3b8cff, #0a6cf0);
@@ -46,6 +48,8 @@
   --panel: #171b22;
   --raised: #1f242d;
   --well: rgb(0 0 0 / 0.32);
+  --sink: inset 0 1px 2px rgb(0 0 0 / 0.45);
+  --bar: linear-gradient(#222731, #181c23);
   --face: linear-gradient(#3a404b, #323842);
   --lift: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.35);
   --edge: #2c333f;
@@ -74,6 +78,14 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+@utility sunken {
+  box-shadow: var(--sink);
+}
+
+@utility bar-face {
+  background-image: var(--bar);
 }
 
 @utility lifted {

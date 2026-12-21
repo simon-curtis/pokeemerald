@@ -43,7 +43,7 @@ import { Log } from '../ui/log'
 import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
 import { Notices, toast } from '../ui/notices'
 import { Sheets } from '../ui/tabs'
-import { Bar, BarButton, BarChoice, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
+import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { control, field, popup } from '../ui/styles'
 import { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog } from './dialogs'
@@ -293,12 +293,16 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <BarSeparator />
         <BarSwitches label="Painted layers" value={layers} choices={layerChoices} onValueChange={(next) => next.length > 0 && setLayers(next)} />
         <BarSeparator />
-        <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
-        <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
+        <BarGroup>
+          <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
+          <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
+        </BarGroup>
         <BarSeparator />
-        <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.zoomBy(1 / 1.5)} />
-        <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.zoomBy(1.5)} />
-        <BarButton label="Fit map" shortcut="0" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fitMap()} />
+        <BarGroup>
+          <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.zoomBy(1 / 1.5)} />
+          <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.zoomBy(1.5)} />
+          <BarButton label="Fit map" shortcut="0" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fitMap()} />
+        </BarGroup>
         <BarSeparator />
         <BarSwitches label="Overlays" value={preferences.overlays} choices={overlayChoices} onValueChange={(next) => view.set({ overlays: next })} />
         <span className="flex-1" />
@@ -312,15 +316,19 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           onPress={() => startBuild(false)}
         />
         <BarButton label="Build and run" icon={<IconPlayerPlay {...icon} />} text="Run" tone="primary" disabled={building} onPress={() => startBuild(true)} />
-        <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
-        <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
+        <BarGroup>
+          <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
+          <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
+        </BarGroup>
         <BarSeparator />
-        <BarButton label="Command palette" shortcut="ctrl k" icon={<IconCommand {...icon} />} onPress={() => setPalette(true)} />
-        <BarButton
-          label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          icon={theme === 'dark' ? <IconSun {...icon} /> : <IconMoon {...icon} />}
-          onPress={toggleTheme}
-        />
+        <BarGroup>
+          <BarButton label="Command palette" shortcut="ctrl k" icon={<IconCommand {...icon} />} onPress={() => setPalette(true)} />
+          <BarButton
+            label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            icon={theme === 'dark' ? <IconSun {...icon} /> : <IconMoon {...icon} />}
+            onPress={toggleTheme}
+          />
+        </BarGroup>
       </Bar>
       <Panels>
         <Panel label="Maps" defaultSize={16} minSize={10}>

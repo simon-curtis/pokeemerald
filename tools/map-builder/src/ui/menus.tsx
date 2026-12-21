@@ -1,6 +1,7 @@
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu'
 import type { ReactNode } from 'react'
-import { control, menuItem, popup } from './styles'
+import { IconChevronDown } from '@tabler/icons-react'
+import { button, menuItem, popup } from './styles'
 
 interface Action {
   readonly value: string
@@ -36,9 +37,10 @@ function run(actions: readonly Action[], value: string) {
 function ActionMenu({ label, icon, actions }: { label: string; icon?: ReactNode; actions: readonly Action[] }) {
   return (
     <Menu onAction={(value) => run(actions, value)}>
-      <MenuTrigger className={`${control} px-2 data-open:bg-raised`}>
+      <MenuTrigger className={`${button} pr-1.5 data-open:brightness-95`}>
         {icon}
         {label}
+        <IconChevronDown size={12} className="text-muted" />
       </MenuTrigger>
       <MenuContent sideOffset={4} align="start" className={`${popup} min-w-48`}>
         <ActionItems actions={actions} />

@@ -1,5 +1,6 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import type { ReactNode } from 'react'
+import { segment, segments } from './styles'
 
 interface Sheet<Value extends string> {
   readonly value: Value
@@ -20,13 +21,9 @@ function Sheets<Value extends string>({
 }) {
   return (
     <Tabs value={value} onValueChange={(next) => next !== null && onValueChange(next as Value)} className="flex min-h-0 flex-1 flex-col">
-      <TabsList aria-label={label} className="flex h-9 shrink-0 items-center gap-1 border-b border-edge px-2">
+      <TabsList aria-label={label} className={`${segments} m-1.5 shrink-0`}>
         {sheets.map((sheet) => (
-          <TabsTab
-            key={sheet.value}
-            value={sheet.value}
-            className="h-6 cursor-default rounded-md px-2 text-xs text-muted outline-none select-none hover:bg-raised data-selected:bg-raised data-selected:text-ink"
-          >
+          <TabsTab key={sheet.value} value={sheet.value} className={`${segment} flex-1 text-xs`}>
             {sheet.label}
           </TabsTab>
         ))}

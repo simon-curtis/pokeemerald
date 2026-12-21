@@ -2,7 +2,7 @@ import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { Toolbar, ToolbarButton, ToolbarSeparator } from '@ui-sdk/react/toolbar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip'
 import type { ReactElement, ReactNode } from 'react'
-import { button, control, keycap, popup, primaryButton, segment, segments } from './styles'
+import { button, cluster, control, keycap, popup, primaryButton, segment, segments } from './styles'
 
 const tones = { plain: control, raised: button, primary: primaryButton }
 
@@ -27,7 +27,7 @@ function Hint({ label, shortcut, children }: { label: string; shortcut?: string;
 
 function Bar({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Toolbar aria-label={label} className="flex h-10 shrink-0 items-center gap-0.5 border-b border-edge bg-panel px-2">
+    <Toolbar aria-label={label} className="flex h-10 shrink-0 items-center gap-0.5 bar-face border-b border-edge bg-panel px-2">
       {children}
     </Toolbar>
   )
@@ -35,6 +35,10 @@ function Bar({ label, children }: { label: string; children: ReactNode }) {
 
 function BarSeparator() {
   return <ToolbarSeparator className="mx-1.5 h-5 w-px bg-edge" />
+}
+
+function BarGroup({ children }: { children: ReactNode }) {
+  return <div className={cluster}>{children}</div>
 }
 
 function BarButton({
@@ -100,10 +104,10 @@ function BarSwitches<Value extends string>({
   onValueChange: (value: Value[]) => void
 }) {
   return (
-    <ToggleGroup aria-label={label} multiple value={[...value]} onValueChange={(next) => onValueChange(next as Value[])} className="flex items-center gap-0.5">
+    <ToggleGroup aria-label={label} multiple value={[...value]} onValueChange={(next) => onValueChange(next as Value[])} className={segments}>
       {choices.map((choice) => (
         <Hint key={choice.value} label={choice.label} shortcut={choice.shortcut}>
-          <Toggle value={choice.value} aria-label={choice.label} className={control}>
+          <Toggle value={choice.value} aria-label={choice.label} className={segment}>
             {choice.icon}
           </Toggle>
         </Hint>
@@ -112,4 +116,4 @@ function BarSwitches<Value extends string>({
   )
 }
 
-export { Bar, BarButton, BarChoice, BarSeparator, BarSwitches, Hint, type Choice }
+export { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, Hint, type Choice }

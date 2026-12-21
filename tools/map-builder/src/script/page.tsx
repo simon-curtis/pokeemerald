@@ -26,7 +26,7 @@ import { Notices, toast } from '../ui/notices'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { button, dangerButton, field } from '../ui/styles'
 import { Sheets } from '../ui/tabs'
-import { Bar, BarButton, BarSeparator } from '../ui/toolbar'
+import { Bar, BarButton, BarGroup, BarSeparator } from '../ui/toolbar'
 import { ScriptGraph, type ScriptGraphApi } from './graph'
 import { categoryFor, draftOf, edgesOf, linkedOperand, shownBlocks, type Category } from './model'
 import { ScriptSession, type ScriptState, type Target } from './session'
@@ -356,7 +356,7 @@ function Editor({ session }: { session: ScriptSession }) {
     <div className="flex h-full flex-col">
       <Bar label="Script tools">
         {map && (
-          <a href={`./?map=${map}`} aria-label={`Back to ${map}`} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 outline-none hover:bg-raised">
+          <a href={`./?map=${map}`} aria-label={`Back to ${map}`} className={button}>
             <IconArrowLeft {...icon} />
             {map}
           </a>
@@ -372,29 +372,37 @@ function Editor({ session }: { session: ScriptSession }) {
           disabled={!state.dirty || state.saving}
           onPress={() => void session.save()}
         />
-        <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
-        <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
+        <BarGroup>
+          <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
+          <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
+        </BarGroup>
         <BarSeparator />
         <ActionMenu label="New" actions={newActions} />
-        <BarButton
-          label="Tidy layout"
-          icon={<IconLayoutDistributeVertical {...icon} />}
-          onPress={() => (session.tidy(), requestAnimationFrame(() => api.current?.fit()))}
-        />
+        <BarGroup>
+          <BarButton
+            label="Tidy layout"
+            icon={<IconLayoutDistributeVertical {...icon} />}
+            onPress={() => (session.tidy(), requestAnimationFrame(() => api.current?.fit()))}
+          />
+        </BarGroup>
         <BarSeparator />
-        <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.viewport.zoomBy(1 / 1.3)} />
-        <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.viewport.zoomBy(1.3)} />
-        <BarButton label="Fit graph" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fit()} />
-        {activeScope !== null && <BarButton label="Show the whole file" text="Whole file" onPress={() => setScope(null)} />}
+        <BarGroup>
+          <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.viewport.zoomBy(1 / 1.3)} />
+          <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.viewport.zoomBy(1.3)} />
+          <BarButton label="Fit graph" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fit()} />
+        </BarGroup>
+        {activeScope !== null && <BarButton label="Show the whole file" text="Whole file" tone="raised" onPress={() => setScope(null)} />}
         {activeScope === null && block && (
-          <BarButton label={`Show only what ${block.label} reaches`} text="Focus section" onPress={() => setScope(block.label)} />
+          <BarButton label={`Show only what ${block.label} reaches`} text="Focus section" tone="raised" onPress={() => setScope(block.label)} />
         )}
         <span className="flex-1" />
-        <BarButton
-          label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          icon={theme === 'dark' ? <IconSun {...icon} /> : <IconMoon {...icon} />}
-          onPress={toggleTheme}
-        />
+        <BarGroup>
+          <BarButton
+            label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            icon={theme === 'dark' ? <IconSun {...icon} /> : <IconMoon {...icon} />}
+            onPress={toggleTheme}
+          />
+        </BarGroup>
       </Bar>
       <Panels>
         <Panel label="Library" defaultSize={18} minSize={12}>
