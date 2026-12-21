@@ -11,8 +11,8 @@ const keys: readonly (readonly [key: string, button: string])[] = [
   ['K', 'B'],
   ['Q', 'L'],
   ['P', 'R'],
-  ['V', 'Start'],
-  ['B', 'Select'],
+  ['V', 'Select'],
+  ['B', 'Start'],
 ]
 const [usualSpeed, hurriedSpeed] = [1, 2]
 
