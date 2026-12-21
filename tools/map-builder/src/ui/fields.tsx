@@ -64,7 +64,7 @@ function SwitchField({ label, checked, onCommit }: Labeled & { checked: boolean;
       <Switch
         checked={checked}
         onCheckedChange={(next) => onCommit(next)}
-        className="flex h-5 w-9 items-center rounded-full bg-edge px-0.5 outline-none data-checked:bg-accent"
+        className="flex cursor-pointer h-5 w-9 items-center rounded-full bg-edge px-0.5 outline-none data-checked:bg-accent"
       >
         <SwitchThumb className="size-4 rounded-full bg-panel shadow transition-transform data-checked:translate-x-4" />
       </Switch>
@@ -81,7 +81,7 @@ function ChoiceField<Value extends string>({
   return (
     <Row label={label}>
       <Select items={[...choices]} value={value} onValueChange={(next) => next !== null && next !== value && onCommit(next as Value)}>
-        <SelectTrigger className={`${field} flex items-center justify-between text-left`}>
+        <SelectTrigger className={`${field} flex cursor-pointer items-center justify-between text-left`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent sideOffset={4} className={`${popup} max-h-72 min-w-(--anchor-width) overflow-y-auto`}>

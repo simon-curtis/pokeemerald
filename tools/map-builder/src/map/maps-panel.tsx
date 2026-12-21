@@ -9,7 +9,7 @@ import { field } from '../ui/styles'
 type Groups = OperationOutput<'list_maps'>
 
 const row =
-  'flex h-6 cursor-default items-center gap-1 truncate rounded-md pr-2 pl-[calc(var(--tree-level)*0.75rem-0.5rem)] outline-none select-none hover:bg-ink/6 data-current:lifted-accent data-current:font-medium data-current:text-white'
+  'flex h-6 cursor-pointer disabled:cursor-default data-disabled:cursor-default items-center gap-1 truncate rounded-md pr-2 pl-[calc(var(--tree-level)*0.75rem-0.5rem)] outline-none select-none hover:bg-ink/6 data-current:lifted-accent data-current:font-medium data-current:text-white'
 
 function groupTitle(group: string) {
   return group.replace('gMapGroup_', '')

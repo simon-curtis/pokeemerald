@@ -7,7 +7,7 @@ function Notices() {
         <Toast className="relative rounded-lg border border-edge bg-panel p-3 pr-8 text-ink shadow-xl shadow-black/30 data-[type=error]:border-danger data-[type=success]:border-good">
           <ToastTitle className="text-xs font-semibold" />
           <ToastDescription className="mt-0.5 text-xs break-words text-muted" />
-          <ToastClose aria-label="Dismiss" className="absolute top-2 right-2 text-muted hover:text-ink">
+          <ToastClose aria-label="Dismiss" className="absolute top-2 right-2 cursor-pointer text-muted hover:text-ink">
             ×
           </ToastClose>
         </Toast>

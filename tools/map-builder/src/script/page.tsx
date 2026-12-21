@@ -42,7 +42,7 @@ const target: Target | null = requested.path
       ? { map: requested.map }
       : null
 const item =
-  'flex h-6 cursor-default items-center truncate rounded-md px-2 font-mono text-[11px] outline-none select-none data-highlighted:bg-raised data-selected:bg-accent data-selected:text-accent-ink'
+  'flex h-6 cursor-pointer items-center truncate rounded-md px-2 font-mono text-[11px] outline-none select-none data-highlighted:bg-raised data-selected:bg-accent data-selected:text-accent-ink'
 
 function mapOf(path: string) {
   return /^data\/maps\/([^/]+)\//.exec(path)?.[1]
