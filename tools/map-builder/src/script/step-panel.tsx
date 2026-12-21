@@ -26,7 +26,7 @@ import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
 import { PathPicker } from './path-picker'
 import { friendly, iconOf, moveName, runsOf, travelOf, waitName } from './phrases'
-import { travelledBefore, type Tile } from './route'
+import { facings, noFacing, stopsOf, tileOf, travelledBefore, walkOperands, type Stop, type Tile } from './route'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -176,38 +176,130 @@ function MoveMode({ mode, onSwitch }: { mode: 'walkto' | 'steps'; onSwitch: (nex
   )
 }
 
-function Destination({
-  x,
-  y,
+function StopRow({
+  number,
+  stop,
+  only,
   picker,
-  onCoordinate,
-  onExactSteps,
+  onChange,
+  onRemove,
 }: {
-  x: string
-  y: string
-  picker?: (onClose: () => void) => ReactNode
-  onCoordinate: (axis: 'x' | 'y', value: string) => void
-  onExactSteps: () => void
+  number: number
+  stop: Stop
+  only: boolean
+  picker?: (onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
+  onChange: (stop: Stop) => void
+  onRemove: () => void
 }) {
   const [picking, setPicking] = useState(false)
+  const coordinate = (axis: 'x' | 'y') => (
+    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-muted">
+      {axis.toUpperCase()}
+      <input
+        key={stop[axis]}
+        aria-label={`Stop ${number} ${axis}`}
+        defaultValue={stop[axis]}
+        className={`${fieldStyle} h-6 px-1.5 text-xs`}
+        onBlur={(event) =>
+          event.currentTarget.value.trim() !== '' && event.currentTarget.value !== stop[axis] && onChange({ ...stop, [axis]: event.currentTarget.value.trim() })
+        }
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      />
+    </label>
+  )
   return (
-    <Section title="Destination">
-      <MoveMode mode="walkto" onSwitch={(next) => next === 'steps' && onExactSteps()} />
-      <p className="text-xs font-medium">
-        Walk to ({x}, {y})
-      </p>
-      <p className="text-[11px] leading-4 text-muted">Finds a walkable route to this tile from wherever the character starts.</p>
-      {picker && (
-        <button type="button" className={`${button} self-start`} onClick={() => setPicking(true)}>
-          <IconMapPin size={13} />
-          Pick the destination on the map
+    <li className="flex flex-col gap-1.5 rounded-md border border-edge bg-surface/50 p-2">
+      <div className="flex items-center gap-2">
+        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-ink/15 text-[10px] font-semibold">{number}</span>
+        {coordinate('x')}
+        {coordinate('y')}
+        {picker && (
+          <button
+            type="button"
+            aria-label={`Pick stop ${number} on the map`}
+            title="Pick on the map"
+            className={`${control} h-6 min-w-6`}
+            onClick={() => setPicking(true)}
+          >
+            <IconMapPin size={13} />
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={`Remove stop ${number}`}
+          title="Remove this stop"
+          className={`${control} h-6 min-w-6`}
+          disabled={only}
+          onClick={onRemove}
+        >
+          <IconX size={13} />
         </button>
-      )}
-      {picking && picker?.(() => setPicking(false))}
-      <div className="flex flex-col gap-2 pt-1">
-        <TextField label="X" value={x} mono={/^[A-Z][A-Z0-9_]*$/.test(x)} onCommit={(value) => onCoordinate('x', value)} />
-        <TextField label="Y" value={y} mono={/^[A-Z][A-Z0-9_]*$/.test(y)} onCommit={(value) => onCoordinate('y', value)} />
       </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-muted">On arriving</span>
+        <div role="group" aria-label={`Stop ${number} facing`} className={segments}>
+          {facings.map((facing) => (
+            <button
+              key={facing.value}
+              type="button"
+              title={facing.label}
+              aria-label={facing.label}
+              aria-pressed={stop.facing === facing.value}
+              data-pressed={stop.facing === facing.value ? '' : undefined}
+              className={`${segment} px-1.5 text-xs`}
+              onClick={() => onChange({ ...stop, facing: facing.value })}
+            >
+              {facing.mark || 'Keep'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {picking &&
+        picker?.(
+          () => setPicking(false),
+          (tile) => onChange({ ...stop, x: String(tile.x), y: String(tile.y) }),
+        )}
+    </li>
+  )
+}
+
+function Stops({
+  stops,
+  picker,
+  onStops,
+  onExactSteps,
+}: {
+  stops: readonly Stop[]
+  picker?: (index: number, onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
+  onStops: (stops: Stop[]) => void
+  onExactSteps: () => void
+}) {
+  const [adding, setAdding] = useState(false)
+  const added = (tile: Tile) => onStops([...stops, { x: String(tile.x), y: String(tile.y), facing: noFacing }])
+  return (
+    <Section title="Route">
+      <MoveMode mode="walkto" onSwitch={(next) => next === 'steps' && onExactSteps()} />
+      <p className="text-[11px] leading-4 text-muted">
+        Walks to each stop in turn, finding a way round anything in between, from wherever the character starts.
+      </p>
+      <ol className="flex flex-col gap-1.5">
+        {stops.map((stop, index) => (
+          <StopRow
+            key={index}
+            number={index + 1}
+            stop={stop}
+            only={stops.length === 1}
+            picker={picker && ((onClose, onPicked) => picker(index, onClose, onPicked))}
+            onChange={(next) => onStops(stops.map((each, at) => (at === index ? next : each)))}
+            onRemove={() => onStops(stops.filter((_, at) => at !== index))}
+          />
+        ))}
+      </ol>
+      <button type="button" className={`${button} self-start`} onClick={() => (picker ? setAdding(true) : added({ x: 0, y: 0 }))}>
+        <IconPlus size={13} />
+        Then walk on to another tile
+      </button>
+      {adding && picker?.(stops.length, () => setAdding(false), added)}
     </Section>
   )
 }
@@ -507,30 +599,33 @@ function StepPanel({
           if (field.kind === 'text')
             return <Dialogue key={field.index} field={field} onCommit={(text) => session.edit((document) => document.withText(field.value, stored(text)))} />
           if (field.kind === 'destination') {
-            const x = step.operands[1] ?? '0'
-            const y = step.operands[2] ?? '0'
-            const destination = /^\d+$/.test(x) && /^\d+$/.test(y) ? { x: Number(x), y: Number(y) } : undefined
+            const stops = stopsOf(step.operands)
+            const mover = step.operands[0] ?? 'LOCALID_PLAYER'
             return (
-              <Destination
+              <Stops
                 key={field.index}
-                x={x}
-                y={y}
+                stops={stops}
                 picker={
-                  map === undefined || who === undefined
+                  map === undefined
                     ? undefined
-                    : (onClose) => (
+                    : (index, onClose, onPicked) => (
                         <PathPicker
                           map={map}
                           cast={cast}
-                          who={who}
-                          destination={destination}
+                          who={mover}
+                          number={index + 1}
+                          destination={tileOf(stops[index])}
+                          stops={stops.flatMap((stop, at) => {
+                            const tile = tileOf(stop)
+                            return tile && at !== index ? [{ ...tile, number: at + 1 }] : []
+                          })}
                           travelled={travelledBefore(blueprint, state.document, card.id)}
                           onClose={onClose}
-                          onCommit={(tile) => onWalkTo(card.id, tile)}
+                          onCommit={onPicked}
                         />
                       )
                 }
-                onCoordinate={(axis, value) => reshape((next) => next.withOperand(card.id, axis === 'x' ? 1 : 2, value))}
+                onStops={(next) => reshape((current) => current.withCommand(card.id, 'walkto', walkOperands(mover, next)))}
                 onExactSteps={() => onExactSteps(card.id)}
               />
             )

@@ -10,7 +10,40 @@ interface Tile {
 
 type Travel = { readonly kind: 'offset'; readonly x: number; readonly y: number } | { readonly kind: 'at'; readonly x: number; readonly y: number }
 
+interface Stop {
+  readonly x: string
+  readonly y: string
+  readonly facing: string
+}
+
 const nonNegative = /^\d+$/
+const noFacing = 'DIR_NONE'
+const facings = [
+  { value: noFacing, label: 'Keep the way they walked', mark: '' },
+  { value: 'DIR_SOUTH', label: 'Face down', mark: '↓' },
+  { value: 'DIR_NORTH', label: 'Face up', mark: '↑' },
+  { value: 'DIR_WEST', label: 'Face left', mark: '←' },
+  { value: 'DIR_EAST', label: 'Face right', mark: '→' },
+] as const
+
+function stopsOf(operands: readonly string[]): Stop[] {
+  const stops: Stop[] = []
+  for (let at = 1; at < operands.length; at += 3) stops.push({ x: operands[at], y: operands[at + 1] ?? '0', facing: operands[at + 2] ?? noFacing })
+  return stops
+}
+
+function walkOperands(who: string, stops: readonly Stop[]) {
+  const flat = stops.flatMap((stop) => [stop.x, stop.y, stop.facing])
+  return [who, ...(stops.at(-1)?.facing === noFacing ? flat.slice(0, -1) : flat)]
+}
+
+function tileOf(stop: Stop | undefined): Tile | undefined {
+  return stop && nonNegative.test(stop.x) && nonNegative.test(stop.y) ? { x: Number(stop.x), y: Number(stop.y) } : undefined
+}
+
+function stopSummary(stops: readonly Stop[]) {
+  return stops.map((stop) => `(${stop.x}, ${stop.y})${facings.find((facing) => facing.value === stop.facing)?.mark ?? ''}`).join(' › ')
+}
 
 function stepsBefore(blueprint: Blueprint, id: string): Step[] {
   const cameFrom = new Map<string, string | null>([[entryId, null]])
@@ -30,8 +63,8 @@ function travelledBefore(blueprint: Blueprint, document: ScriptDocument, id: str
   const moved: Record<string, Travel> = {}
   for (const step of stepsBefore(blueprint, id)) {
     if (step.name === 'walkto') {
-      const [who, x, y] = step.operands
-      if (who !== undefined && nonNegative.test(x ?? '') && nonNegative.test(y ?? '')) moved[who] = { kind: 'at', x: Number(x), y: Number(y) }
+      const end = tileOf(stopsOf(step.operands).at(-1))
+      if (end) moved[step.operands[0]] = { kind: 'at', ...end }
       continue
     }
     const [who, path] = step.operands
@@ -50,4 +83,4 @@ function placedAt(at: Tile | undefined, travelled: Travel | undefined): Tile | u
   return at ? { x: at.x + travelled.x, y: at.y + travelled.y } : undefined
 }
 
-export { placedAt, travelledBefore, type Tile, type Travel }
+export { facings, noFacing, placedAt, stopSummary, stopsOf, tileOf, travelledBefore, walkOperands, type Stop, type Tile, type Travel }

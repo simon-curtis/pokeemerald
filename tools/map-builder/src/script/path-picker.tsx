@@ -21,6 +21,7 @@ const overLayer = atlasColumns * source
 const metatileBits = 0x3ff
 const collisionBits = 0x0c00
 const destinationColor = '#f43f5e'
+const otherStopColor = '#a3a3a3'
 
 async function terrainOf(map: string): Promise<Terrain> {
   const view = await call('get_map', { map })
@@ -55,7 +56,7 @@ function Mark({ at, color, label }: { at: Tile; color: string; label: string }) 
       className="pointer-events-none absolute rounded-[3px] text-[9px] leading-none font-semibold text-black"
       style={{ left: at.x * side, top: at.y * side, width: side, height: side, boxShadow: `inset 0 0 0 3px ${color}` }}
     >
-      <span className="absolute -top-3 left-0 rounded-sm px-1 py-0.5" style={{ background: color }}>
+      <span className="absolute -top-3 left-0 rounded-sm px-1 py-0.5 whitespace-nowrap" style={{ background: color }}>
         {label}
       </span>
     </div>
@@ -66,7 +67,9 @@ function PathPicker({
   map,
   cast,
   who,
+  number,
   destination,
+  stops = [],
   travelled,
   onClose,
   onCommit,
@@ -74,7 +77,9 @@ function PathPicker({
   map: string
   cast: readonly Member[]
   who: string
+  number?: number
   destination?: Tile
+  stops?: readonly (Tile & { readonly number: number })[]
   travelled: Readonly<Record<string, Travel>>
   onClose: () => void
   onCommit: (tile: Tile) => void
@@ -177,7 +182,10 @@ function PathPicker({
             {hover && (
               <div className="pointer-events-none absolute bg-white/25" style={{ left: hover.x * side, top: hover.y * side, width: side, height: side }} />
             )}
-            {picked && inside(picked) && <Mark at={picked} color={destinationColor} label="destination" />}
+            {stops.map((stop) => (
+              <Mark key={stop.number} at={stop} color={otherStopColor} label={`stop ${stop.number}`} />
+            ))}
+            {picked && inside(picked) && <Mark at={picked} color={destinationColor} label={number === undefined ? 'destination' : `stop ${number}`} />}
           </div>
         )}
         {!terrain && <p className="p-6 text-xs text-muted">{failure ?? 'Loading the map…'}</p>}

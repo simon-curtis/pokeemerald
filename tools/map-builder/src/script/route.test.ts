@@ -5,7 +5,7 @@ import { ScriptFlow } from '../project/scripts/flow'
 import { MacroCatalog } from '../project/scripts/macros'
 import { fixture } from '../project/testing'
 import { cardsOf } from './cards'
-import { placedAt, travelledBefore } from './route'
+import { placedAt, stopSummary, stopsOf, travelledBefore, walkOperands } from './route'
 
 test('earlier relative moves accumulate offsets and walkto sets an absolute position', async () => {
   const catalog = await MacroCatalog.load(fixture)
@@ -69,4 +69,28 @@ test('a walkto card shows the mover and destination coordinates', async () => {
     { kind: 'destination', index: 1, name: 'to', value: '12,7', shown: '(12, 7)' },
     { kind: 'wait', index: -1, name: 'waits', value: 'waited', shown: 'until it finishes' },
   ])
+})
+
+test('a walkto chain reads as stops with facings and writes back the same operands', () => {
+  const chain = ['LOCALID_PLAYER', '13', '6', 'DIR_SOUTH', '3', '9']
+  const stops = stopsOf(chain)
+  expect(stops).toEqual([
+    { x: '13', y: '6', facing: 'DIR_SOUTH' },
+    { x: '3', y: '9', facing: 'DIR_NONE' },
+  ])
+  expect(stopSummary(stops)).toBe('(13, 6)↓ › (3, 9)')
+  expect(walkOperands('LOCALID_PLAYER', stops)).toEqual(chain)
+  expect(walkOperands('2', stopsOf(['2', '4', '5']))).toEqual(['2', '4', '5'])
+  expect(walkOperands('2', [{ x: '4', y: '5', facing: 'DIR_EAST' }])).toEqual(['2', '4', '5', 'DIR_EAST'])
+})
+
+test('after a walkto chain the mover stands on its last stop', async () => {
+  const catalog = await MacroCatalog.load(fixture)
+  const document = ScriptDocument.parse(
+    ['Town_EventScript_Tour::', '\twalkto LOCALID_PLAYER, 13, 6, DIR_SOUTH, 3, 9', '\twaitmovement 0', '\tlock', '\tend', ''].join('\n'),
+  )
+  const flow = new ScriptFlow(document, 'data/maps/Town/scripts.inc', catalog, () => undefined)
+  const blueprint = Blueprint.read(document, flow, catalog, 'Town_EventScript_Tour')
+  expect(travelledBefore(blueprint, document, blueprint.steps.at(-1)!.id)).toEqual({ LOCALID_PLAYER: { kind: 'at', x: 3, y: 9 } })
+  expect(blueprint.written(document).document.print()).toContain('walkto LOCALID_PLAYER, 13, 6, DIR_SOUTH, 3, 9')
 })

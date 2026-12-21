@@ -633,12 +633,22 @@
 		.endif
 	.endm
 
-	@ Walks the specified (localId) object along a walkable route to the map tile (x, y).
-	.macro walkto localId:req, x:req, y:req
+	@ Walks the specified (localId) object along walkable routes through each stop in turn.
+	@ A stop is x, y and the direction to face on arriving (DIR_NONE keeps the direction walked).
+	.macro walkto localId:req, stops:vararg
 		.byte SCR_OP_WALKTO
 		.2byte \localId
+		walkto_stops \stops
+		.2byte 0xFFFF
+	.endm
+
+	.macro walkto_stops x:req, y:req, facing=DIR_NONE, rest:vararg
 		.2byte \x
 		.2byte \y
+		.byte \facing
+		.ifnb \rest
+		walkto_stops \rest
+		.endif
 	.endm
 
 	@ Blocks script execution until the movements being applied to the specified (localId) object finish.
