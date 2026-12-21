@@ -168,7 +168,7 @@ function runsOf(names: readonly string[]) {
   return runs
 }
 
-function travelOf(names: readonly string[]) {
+function offsetOf(names: readonly string[]) {
   let [x, y] = [0, 0]
   for (const name of names) {
     const stride = strides.find(([pattern]) => pattern.test(name))?.[1] ?? 0
@@ -178,6 +178,11 @@ function travelOf(names: readonly string[]) {
     if (way === 'up') y -= stride
     if (way === 'down') y += stride
   }
+  return { x, y }
+}
+
+function travelOf(names: readonly string[]) {
+  const { x, y } = offsetOf(names)
   const parts = [x !== 0 && `${Math.abs(x)} ${x > 0 ? 'right' : 'left'}`, y !== 0 && `${Math.abs(y)} ${y > 0 ? 'down' : 'up'}`].filter(Boolean)
   return parts.length === 0 ? 'Ends where it started' : `Ends ${parts.join(', ')} of where it started`
 }
@@ -340,4 +345,20 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export { moveName, runsOf, travelOf, iconOf, waitName, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
+export {
+  offsetOf,
+  moveName,
+  runsOf,
+  travelOf,
+  iconOf,
+  waitName,
+  fieldName,
+  friendly,
+  phraseOf,
+  pinName,
+  recipesFor,
+  words,
+  type Phrase,
+  type Recipe,
+  type Tone,
+}

@@ -1,3 +1,8 @@
+import type { Blueprint, Step } from '../project/scripts/blueprint'
+import { entryId } from '../project/scripts/blueprint'
+import type { ScriptDocument } from '../project/scripts/document'
+import { offsetOf } from './phrases'
+
 interface Tile {
   readonly x: number
   readonly y: number
@@ -47,4 +52,30 @@ function movesAlong(route: readonly Tile[], stem: string) {
   })
 }
 
-export { movesAlong, routeBetween, type Ground, type Tile }
+function stepsBefore(blueprint: Blueprint, id: string): Step[] {
+  const cameFrom = new Map<string, string | null>([[entryId, null]])
+  const queue = [entryId]
+  for (let at = queue.shift(); at !== undefined && at !== id; at = queue.shift())
+    for (const next of Object.values(blueprint.step(at).outs)) {
+      if (cameFrom.has(next)) continue
+      cameFrom.set(next, at)
+      queue.push(next)
+    }
+  const before: Step[] = []
+  for (let at = cameFrom.get(id); at; at = cameFrom.get(at)) before.unshift(blueprint.step(at))
+  return before
+}
+
+function travelledBefore(blueprint: Blueprint, document: ScriptDocument, id: string): Readonly<Record<string, Tile>> {
+  const moved: Record<string, Tile> = {}
+  for (const step of stepsBefore(blueprint, id)) {
+    const [who, path] = step.operands
+    if (step.name !== 'applymovement' || path === undefined || !document.has(path)) continue
+    const offset = offsetOf(document.statements(path).map((statement) => statement.name))
+    const so = moved[who] ?? { x: 0, y: 0 }
+    moved[who] = { x: so.x + offset.x, y: so.y + offset.y }
+  }
+  return moved
+}
+
+export { movesAlong, routeBetween, travelledBefore, type Ground, type Tile }
