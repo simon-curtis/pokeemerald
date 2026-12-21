@@ -278,4 +278,4 @@ function StepsGraph(props: StepsGraphProps) {
   )
 }
 
-export { StepsGraph, type From, type StepGraphApi }
+export { dots, StepsGraph, type From, type StepGraphApi }

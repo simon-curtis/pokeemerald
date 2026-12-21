@@ -1,4 +1,5 @@
 const lineWidth = 36
+const shownLines = 2
 const placeholder = /\{[A-Z0-9_ ]+\}/g
 const widthOf = (word: string) => word.replace(placeholder, 'PLAYERS').length
 
@@ -30,9 +31,15 @@ function pages(text: string) {
     .filter((page) => page.some((line) => line !== ''))
 }
 
+function screens(text: string) {
+  return pages(text).flatMap((lines) =>
+    lines.length <= shownLines ? [lines] : lines.slice(shownLines - 1).map((_, top) => lines.slice(top, top + shownLines)),
+  )
+}
+
 function stored(text: string) {
   const written = pages(text).map((page) => page.map((line, index) => (index === 0 ? line : `${index === 1 ? '\\n' : '\\l'}${line}`)).join(''))
   return `${written.join('\\p').replace(/"/g, '”')}$`
 }
 
-export { lineWidth, pages, spoken, stored }
+export { lineWidth, pages, screens, shownLines, spoken, stored }

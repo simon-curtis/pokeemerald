@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { pages, spoken, stored } from './dialogue'
+import { pages, screens, spoken, stored } from './dialogue'
 
 test('game text reads as plain lines with a blank line between boxes', () => {
   expect(spoken('GROUDON: Grrraaaoh!\\p(Translation: Hello.\\nI live here now.)$')).toBe('GROUDON: Grrraaaoh!\n\n(Translation: Hello.\nI live here now.)')
@@ -16,4 +16,8 @@ test('plain text is wrapped to the box, scrolls after two lines and ends properl
 test('text that already fits comes back unchanged', () => {
   const original = 'GROUDON looks deeply hurt.\\pIt turns the sun up to maximum\\nout of spite.$'
   expect(stored(spoken(original))).toBe(original)
+})
+
+test('a box that scrolls is seen two lines at a time', () => {
+  expect(screens('One\ntwo\nthree\n\nBye!')).toEqual([['One', 'two'], ['two', 'three'], ['Bye!']])
 })
