@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { z } from 'zod'
 import { BlankProject, blankProjectSchema, type BlankProjectReport } from '../project/blank/blank'
 import { DiskFiles } from '../project/files'
+import { run } from './command'
 
 const branchPrefix = 'game/'
 const sharedDirectories = ['tools/map-builder/node_modules', 'tools/agbcc']
@@ -28,19 +29,6 @@ interface CreatedGameProject extends GameProject {
 }
 
 class GameProjectError extends Error {}
-
-class CommandError extends Error {
-  constructor(command: readonly string[], output: string) {
-    super(`${command.join(' ')} failed: ${output.trim()}`)
-  }
-}
-
-async function run(command: readonly string[], cwd: string) {
-  const child = Bun.spawn([...command], { cwd, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' })
-  const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
-  if (code !== 0) throw new CommandError(command, stderr || stdout)
-  return stdout
-}
 
 async function present(path: string) {
   return lstat(path).then(

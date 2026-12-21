@@ -23,6 +23,7 @@ import {
   IconCategory,
   IconCommand,
   IconHammer,
+  IconRefresh,
   IconMap2,
   IconPlayerPlay,
   IconPlayerStop,
@@ -34,6 +35,7 @@ import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { connectAgent } from '../app/agent'
 import { call, listen, signOut, visitor, type Visitor } from '../app/api'
+import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
 import { appearance, persisted, usePersisted } from '../app/preferences'
@@ -204,6 +206,16 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     setTool('select')
     select(placed)
   }
+  const engine = useEngine()
+  const engineBehind = engine.status?.behind ?? 0
+  const updateEngine = () =>
+    void engine.update().then(
+      (updated) =>
+        updated.editorChanged
+          ? toast.info(`Engine updated by ${updated.applied} commits`, { description: 'The editor itself changed too: restart its server to load it.' })
+          : toast.success(`Engine updated by ${updated.applied} commits`),
+      (error: Error) => toast.error('Engine not updated', { description: error.message }),
+    )
   const startBuild = (andRun: boolean) => {
     setLogShown(true)
     void call('build', { run: andRun, wait: false }).catch((error: Error) => toast.error(error.message))
@@ -249,6 +261,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         ...[...mapActions, ...editActions]
           .filter((action) => !action.disabled)
           .map((action) => ({ value: action.value, label: action.label, run: action.run })),
+        ...(engineBehind > 0 ? [{ value: 'update-engine', label: 'Update engine', run: updateEngine }] : []),
         { value: 'build', label: 'Build ROM', run: () => startBuild(false) },
         { value: 'build-run', label: 'Build and run', run: () => startBuild(true) },
         { value: 'fit', label: 'Fit map to view', run: () => void api.current?.fitMap() },
@@ -322,6 +335,15 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <BarSeparator />
         <BarSwitches label="Overlays" value={preferences.overlays} choices={overlayChoices} onValueChange={(next) => view.set({ overlays: next })} />
         <span className="flex-1" />
+        {engineBehind > 0 && (
+          <BarButton
+            label={`${engineBehind} new engine ${engineBehind === 1 ? 'commit' : 'commits'}: ${engine.status?.incoming[0]}`}
+            icon={<IconRefresh {...icon} />}
+            text="Update engine"
+            tone="primary"
+            onPress={updateEngine}
+          />
+        )}
         <BarButton
           label="Build ROM"
           shortcut="ctrl b"

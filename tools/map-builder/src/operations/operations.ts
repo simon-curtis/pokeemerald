@@ -8,6 +8,7 @@ import { ScriptDocument } from '../project/scripts/document'
 import { ScriptFlow } from '../project/scripts/flow'
 import { mapScriptsPath } from '../project/scripts/library'
 import type { BuildRunner } from './builds'
+import type { EngineUpdates } from './engine'
 import { gameProjectSchema, type GameProjects } from './projects'
 import type { ProjectServers } from './servers'
 
@@ -16,6 +17,7 @@ interface Services {
   readonly builds: BuildRunner
   readonly projects: GameProjects
   readonly servers: ProjectServers
+  readonly engine: EngineUpdates
 }
 
 interface Operation<Input extends z.ZodType, Output> {
@@ -301,6 +303,18 @@ const operations = {
     input: z.strictObject({ name: z.string().min(1) }),
     tool: true,
     run: async ({ projects, servers }, { name }) => ({ url: await servers.open((await projects.find(name)).path) }),
+  }),
+  engine_status: operation({
+    description: 'Fetch the engine branch this project follows and report how many commits the project is behind it, with their subjects.',
+    input: none,
+    tool: true,
+    run: ({ engine }) => engine.status(),
+  }),
+  update_engine: operation({
+    description: 'Fast-forward this project to the newest commit of the engine branch it follows. Refuses when the project has commits of its own.',
+    input: none,
+    tool: true,
+    run: ({ engine }) => engine.update(),
   }),
   list_tilesets: operation({
     description: 'List tileset labels, split into primary and secondary.',

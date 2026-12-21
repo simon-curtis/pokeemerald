@@ -46,6 +46,8 @@ A blank project has:
 
 **Open project** lists the projects and opens one. The server edits one tree, so opening starts a second server for that project's folder on the next free port, or finds the one already running, and the browser moves to it. Those servers stop when the server that started them stops.
 
+A checkout that follows a branch on a remote (its upstream) is treated as following that engine. When the branch gains commits, **Update engine** appears in the map toolbar and fast-forwards the checkout to them; unsaved map and script edits in other files stay as they are. It refuses when the checkout has commits the engine does not, or when a new commit touches a file with unsaved edits. A commit that changes the editor needs the server restarted to take effect.
+
 ## Files it writes
 
 - `data/maps/<Name>/map.json`, `data/maps/map_groups.json`, `data/layouts/layouts.json`, `data/layouts/<Name>/map.bin` and `border.bin`.
@@ -62,7 +64,7 @@ Script files are parsed into a document that keeps every line, so a section that
 bun run mcp
 ```
 
-Register it with an MCP client as the command `bun` with the arguments `run` and the absolute path of `src/mcp/main.ts`. The file tools (maps, cells, events, properties, tilesets, resize, scripts, constants, new game, build, projects) work without the editor running. `create_project`, `list_projects` and `open_project` are the project tools; `--root` points the MCP server at a project's folder.
+Register it with an MCP client as the command `bun` with the arguments `run` and the absolute path of `src/mcp/main.ts`. The file tools (maps, cells, events, properties, tilesets, resize, scripts, constants, new game, build, projects) work without the editor running. `create_project`, `list_projects` and `open_project` are the project tools, and `engine_status` and `update_engine` follow the engine branch; `--root` points the MCP server at a project's folder.
 
 `editor_snapshot`, `editor_query` and `editor_act` drive the editor open in a browser through the running server. They take an optional `client` argument when more than one browser tab is connected.
 

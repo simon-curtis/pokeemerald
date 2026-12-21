@@ -4,6 +4,7 @@ import { createServer } from 'node:net'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { BuildRunner } from '../operations/builds'
+import { EngineUpdates } from '../operations/engine'
 import { GameProjects } from '../operations/projects'
 import { ProjectServers } from '../operations/servers'
 import { DiskFiles } from '../project/files'
@@ -60,7 +61,7 @@ const access = values['public-origin']
   : new LocalAccess({ token, port: apiPort, trustedOrigins: values.dev ? [uiUrl, `http://localhost:${uiPort}`] : [] })
 const servers = new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: values.dev, firstPort: apiPort + 1 })
 const server = new EditorServer({
-  services: { project, builds, projects: new GameProjects(root), servers },
+  services: { project, builds, projects: new GameProjects(root), servers, engine: new EngineUpdates(root) },
   files,
   watcher,
   relay,

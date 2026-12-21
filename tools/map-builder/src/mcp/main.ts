@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { BuildRunner } from '../operations/builds'
+import { EngineUpdates } from '../operations/engine'
 import { GameProjects } from '../operations/projects'
 import { ProjectServers } from '../operations/servers'
 import { operationNames, operations, perform, type OperationName, type Services } from '../operations/operations'
@@ -48,6 +49,7 @@ const root = await findProjectRoot(resolve(values.root ?? packageDirectory))
 const services: Services = {
   project: new Project(new DiskFiles(root)),
   projects: new GameProjects(root),
+  engine: new EngineUpdates(root),
   servers: new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: true, firstPort: 3000 }),
   builds: new BuildRunner({
     root,
