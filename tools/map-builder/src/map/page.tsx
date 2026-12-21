@@ -25,6 +25,7 @@ import {
   IconHammer,
   IconRefresh,
   IconMap2,
+  IconDownload,
   IconPlayerPlay,
   IconPlayerStop,
   IconTerminal2,
@@ -287,6 +288,12 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     void call('build', { wait: false }).catch((error: Error) => toast.error(error.message))
   }
   const play = () => setGame((shown) => shown + 1)
+  const download = async () => {
+    const built = await call('build', { wait: true }).catch((error: Error) => void toast.error(error.message))
+    if (built?.status !== 'succeeded') return
+    const link = Object.assign(document.createElement('a'), { href: '/api/rom.gba', download: 'pokeemerald.gba' })
+    link.click()
+  }
   const leave = (url: string) => void session.leave(url)
   const openProject = (name: string) => {
     toast.info(`Opening ${name}…`)
@@ -345,6 +352,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         ...(engineBehind > 0 ? [{ value: 'update-engine', label: 'Update engine', run: updateEngine }] : []),
         { value: 'build', label: 'Build ROM', run: startBuild },
         { value: 'play', label: 'Build and play', run: play },
+        { value: 'download', label: 'Build and download the ROM', run: () => void download() },
         { value: 'fit', label: 'Fit map to view', run: () => void api.current?.fitMap() },
         { value: 'theme', label: 'Toggle theme', run: toggleTheme },
         { value: 'log', label: 'Toggle build log', run: () => setLogShown((shown) => !shown) },
@@ -440,6 +448,14 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         )}
         <BarButton label="Build ROM" shortcut="ctrl b" icon={<IconHammer {...icon} />} text="Build" tone="raised" disabled={building} onPress={startBuild} />
         <BarButton label="Build and play" icon={<IconPlayerPlay {...icon} />} text="Play" tone="primary" onPress={play} />
+        <BarButton
+          label="Build and download the ROM"
+          icon={<IconDownload {...icon} />}
+          text="Download"
+          tone="raised"
+          disabled={building}
+          onPress={() => void download()}
+        />
         <BarGroup>
           <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
           <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
