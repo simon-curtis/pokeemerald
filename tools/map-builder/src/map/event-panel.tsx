@@ -1,10 +1,11 @@
 import { call } from '../app/api'
 import type { ConstantCategory } from '../project/constants'
 import { withEventChanged, withoutEvent, type MapEvent } from '../project/events'
-import { NumberField, SearchField, TextField } from '../ui/fields'
+import { ChoiceField, NumberField, SearchField, TextField } from '../ui/fields'
 import { reported, toast } from '../ui/notices'
 import { button, dangerButton } from '../ui/styles'
 import { describe } from './canvas'
+import { elevationChoices } from './levels'
 import type { MapSession } from './session'
 
 type Category = ConstantCategory | 'maps' | 'labels'
@@ -25,7 +26,6 @@ const categories: Readonly<Record<string, Category>> = {
 const ranges: Readonly<Record<string, readonly [number, number]>> = {
   x: [0, 255],
   y: [0, 255],
-  elevation: [0, 15],
   movement_range_x: [0, 15],
   movement_range_y: [0, 15],
 }
@@ -71,6 +71,8 @@ function EventPanel({ session, event, onRemoved }: { session: MapSession; event:
         const category = categories[key]
         if (category)
           return <SearchField key={key} label={title(key)} value={String(value)} search={searchIn(category)} onCommit={(next) => change(key, next)} />
+        if (key === 'elevation')
+          return <ChoiceField key={key} label={title(key)} value={String(value)} choices={elevationChoices} onCommit={(next) => change(key, Number(next))} />
         if (typeof value === 'number')
           return <NumberField key={key} label={title(key)} value={value} min={ranges[key]?.[0]} max={ranges[key]?.[1]} onCommit={(next) => change(key, next)} />
         return <TextField key={key} label={title(key)} value={String(value)} onCommit={(next) => change(key, next)} />

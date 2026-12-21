@@ -72,26 +72,34 @@ function SwitchField({ label, checked, onCommit }: Labeled & { checked: boolean;
   )
 }
 
-function ChoiceField<Value extends string>({
-  label,
-  value,
-  choices,
-  onCommit,
-}: Labeled & { value: Value; choices: readonly { value: Value; label: string }[]; onCommit: (value: Value) => void }) {
+interface Choices<Value extends string> {
+  readonly label: string
+  readonly value: Value
+  readonly choices: readonly { value: Value; label: string }[]
+  readonly onCommit: (value: Value) => void
+}
+
+function ChoiceSelect<Value extends string>({ label, value, choices, onCommit }: Choices<Value>) {
   return (
-    <Row label={label}>
-      <Select items={[...choices]} value={value} onValueChange={(next) => next !== null && next !== value && onCommit(next as Value)}>
-        <SelectTrigger className={`${field} flex cursor-pointer items-center justify-between text-left`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent sideOffset={4} className={`${popup} max-h-72 min-w-(--anchor-width) overflow-y-auto`}>
-          {choices.map((choice) => (
-            <SelectItem key={choice.value} value={choice.value} label={choice.label} className={menuItem}>
-              {choice.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <Select items={[...choices]} value={value} onValueChange={(next) => next !== null && next !== value && onCommit(next as Value)}>
+      <SelectTrigger aria-label={label} className={`${field} flex cursor-pointer items-center justify-between gap-2 text-left`}>
+        <SelectValue className="truncate" />
+      </SelectTrigger>
+      <SelectContent sideOffset={4} className={`${popup} max-h-72 min-w-(--anchor-width) overflow-y-auto`}>
+        {choices.map((choice) => (
+          <SelectItem key={choice.value} value={choice.value} label={choice.label} className={menuItem}>
+            {choice.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function ChoiceField<Value extends string>(props: Choices<Value>) {
+  return (
+    <Row label={props.label}>
+      <ChoiceSelect {...props} />
     </Row>
   )
 }
@@ -139,4 +147,4 @@ function SearchField({
   )
 }
 
-export { ChoiceField, NumberField, Row, SearchField, SwitchField, TextField }
+export { ChoiceField, ChoiceSelect, NumberField, Row, SearchField, SwitchField, TextField }
