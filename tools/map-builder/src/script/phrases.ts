@@ -6,6 +6,7 @@ type Tone = 'event' | 'talk' | 'choice' | 'give' | 'world' | 'plain'
 interface Phrase {
   readonly title: string
   readonly tone: Tone
+  readonly about?: string
 }
 
 interface Recipe {
@@ -18,45 +19,45 @@ interface Recipe {
 }
 
 const phrases: Readonly<Record<string, Phrase>> = {
-  msgbox: { title: 'Say', tone: 'talk' },
-  message: { title: 'Show text', tone: 'talk' },
-  closemessage: { title: 'Close the text box', tone: 'talk' },
-  waitmessage: { title: 'Wait for the text', tone: 'talk' },
-  waitbuttonpress: { title: 'Wait for a button press', tone: 'talk' },
-  giveitem: { title: 'Give item', tone: 'give' },
-  givemon: { title: 'Give Pokémon', tone: 'give' },
-  giveegg: { title: 'Give egg', tone: 'give' },
-  checkitem: { title: 'Check for item', tone: 'give' },
-  removeitem: { title: 'Take item', tone: 'give' },
-  playse: { title: 'Play sound', tone: 'world' },
-  waitse: { title: 'Wait for the sound', tone: 'world' },
-  playmoncry: { title: 'Play cry', tone: 'world' },
-  waitmoncry: { title: 'Wait for the cry', tone: 'world' },
-  playbgm: { title: 'Play music', tone: 'world' },
-  playfanfare: { title: 'Play fanfare', tone: 'world' },
-  waitfanfare: { title: 'Wait for the fanfare', tone: 'world' },
-  setweather: { title: 'Set the weather', tone: 'world' },
-  doweather: { title: 'Show the weather', tone: 'world' },
-  fadescreen: { title: 'Fade the screen', tone: 'world' },
-  delay: { title: 'Wait', tone: 'world' },
-  warp: { title: 'Go to map', tone: 'world' },
-  waitstate: { title: 'Wait until it is done', tone: 'world' },
-  applymovement: { title: 'Move', tone: 'world' },
-  waitmovement: { title: 'Wait for the move', tone: 'world' },
-  removeobject: { title: 'Hide character', tone: 'world' },
-  addobject: { title: 'Show character', tone: 'world' },
-  setwildbattle: { title: 'Prepare wild battle', tone: 'world' },
-  dowildbattle: { title: 'Start wild battle', tone: 'world' },
-  trainerbattle_single: { title: 'Trainer battle', tone: 'world' },
+  msgbox: { title: 'Say', tone: 'talk', about: 'Shows words in the text box and waits for a button press.' },
+  message: { title: 'Show text', tone: 'talk', about: 'Shows words in the text box and carries straight on.' },
+  closemessage: { title: 'Close the text box', tone: 'talk', about: 'Takes the text box off the screen.' },
+  waitmessage: { title: 'Wait for the text', tone: 'talk', about: 'Waits until the words have finished appearing.' },
+  waitbuttonpress: { title: 'Wait for a button press', tone: 'talk', about: 'Waits for the player to press a button.' },
+  giveitem: { title: 'Give item', tone: 'give', about: 'Puts an item in the bag and tells the player about it.' },
+  givemon: { title: 'Give Pokémon', tone: 'give', about: 'Adds a Pokémon to the party, or to the PC when the party is full.' },
+  giveegg: { title: 'Give egg', tone: 'give', about: 'Adds an egg to the party.' },
+  checkitem: { title: 'Check for item', tone: 'give', about: 'Checks whether the bag holds an item.' },
+  removeitem: { title: 'Take item', tone: 'give', about: 'Takes an item out of the bag.' },
+  playse: { title: 'Play sound', tone: 'world', about: 'Plays a sound effect.' },
+  waitse: { title: 'Wait for the sound', tone: 'world', about: 'Waits until the sound effect has finished.' },
+  playmoncry: { title: 'Play cry', tone: 'world', about: `Plays a Pokémon's cry.` },
+  waitmoncry: { title: 'Wait for the cry', tone: 'world', about: 'Waits until the cry has finished.' },
+  playbgm: { title: 'Play music', tone: 'world', about: 'Changes the music.' },
+  playfanfare: { title: 'Play fanfare', tone: 'world', about: 'Plays a short jingle over the music.' },
+  waitfanfare: { title: 'Wait for the fanfare', tone: 'world', about: 'Waits until the jingle has finished.' },
+  setweather: { title: 'Set the weather', tone: 'world', about: 'Chooses the weather. It shows once "Show the weather" runs.' },
+  doweather: { title: 'Show the weather', tone: 'world', about: 'Starts the weather that was chosen.' },
+  fadescreen: { title: 'Fade the screen', tone: 'world', about: 'Fades the screen to or from black or white.' },
+  delay: { title: 'Wait', tone: 'world', about: 'Waits for a number of frames. Sixty frames is one second.' },
+  warp: { title: 'Go to map', tone: 'world', about: 'Takes the player to another map.' },
+  waitstate: { title: 'Wait until it is done', tone: 'world', about: 'Waits until the step before it is done.' },
+  applymovement: { title: 'Move', tone: 'world', about: 'Makes a character walk, turn or jump.' },
+  waitmovement: { title: 'Wait for the move', tone: 'world', about: 'Waits until the character has finished moving.' },
+  removeobject: { title: 'Hide character', tone: 'world', about: 'Takes a character off the map.' },
+  addobject: { title: 'Show character', tone: 'world', about: 'Puts a character back on the map.' },
+  setwildbattle: { title: 'Prepare wild battle', tone: 'world', about: 'Chooses the wild Pokémon for the next battle.' },
+  dowildbattle: { title: 'Start wild battle', tone: 'world', about: 'Starts the wild battle that was prepared.' },
+  trainerbattle_single: { title: 'Trainer battle', tone: 'world', about: 'Starts a battle against a trainer.' },
   special: { title: 'Special', tone: 'plain' },
   specialvar: { title: 'Special into number', tone: 'plain' },
-  setflag: { title: 'Remember', tone: 'choice' },
-  clearflag: { title: 'Forget', tone: 'choice' },
-  setvar: { title: 'Set number', tone: 'choice' },
-  addvar: { title: 'Add to number', tone: 'choice' },
-  subvar: { title: 'Take from number', tone: 'choice' },
-  goto_if_set: { title: 'If remembered', tone: 'choice' },
-  goto_if_unset: { title: 'If not remembered', tone: 'choice' },
+  setflag: { title: 'Remember', tone: 'choice', about: 'Remembers that something happened, for the rest of the game.' },
+  clearflag: { title: 'Forget', tone: 'choice', about: 'Forgets that something happened.' },
+  setvar: { title: 'Set number', tone: 'choice', about: 'Stores a number.' },
+  addvar: { title: 'Add to number', tone: 'choice', about: 'Adds to a stored number.' },
+  subvar: { title: 'Take from number', tone: 'choice', about: 'Takes away from a stored number.' },
+  goto_if_set: { title: 'If remembered', tone: 'choice', about: 'Takes the "if so" path when something is remembered.' },
+  goto_if_unset: { title: 'If not remembered', tone: 'choice', about: 'Takes the "if so" path when something is not remembered.' },
   goto_if_eq: { title: 'If equal', tone: 'choice' },
   goto_if_ne: { title: 'If not equal', tone: 'choice' },
   goto_if_lt: { title: 'If less', tone: 'choice' },
@@ -66,17 +67,17 @@ const phrases: Readonly<Record<string, Phrase>> = {
   call_if_set: { title: 'Run if remembered', tone: 'choice' },
   call_if_unset: { title: 'Run if not remembered', tone: 'choice' },
   call_if_eq: { title: 'Run if equal', tone: 'choice' },
-  call: { title: 'Run steps', tone: 'choice' },
-  goto: { title: 'Continue in', tone: 'choice' },
+  call: { title: 'Run steps', tone: 'choice', about: 'Runs another set of steps, then carries on here.' },
+  goto: { title: 'Continue in', tone: 'choice', about: 'Carries on in another script.' },
   switch: { title: 'Choose by number', tone: 'choice' },
   case: { title: 'When it is', tone: 'choice' },
-  lock: { title: 'Stop the player', tone: 'plain' },
-  lockall: { title: 'Stop everyone', tone: 'plain' },
-  release: { title: 'Let the player go', tone: 'plain' },
-  releaseall: { title: 'Let everyone go', tone: 'plain' },
-  faceplayer: { title: 'Face the player', tone: 'plain' },
-  end: { title: 'Stop', tone: 'event' },
-  return: { title: 'Go back', tone: 'event' },
+  lock: { title: 'Stop the player', tone: 'plain', about: 'Stops the player from walking away.' },
+  lockall: { title: 'Stop everyone', tone: 'plain', about: 'Stops every character on the map.' },
+  release: { title: 'Let the player go', tone: 'plain', about: 'Lets the player walk again.' },
+  releaseall: { title: 'Let everyone go', tone: 'plain', about: 'Lets every character move again.' },
+  faceplayer: { title: 'Face the player', tone: 'plain', about: 'Turns the character toward the player.' },
+  end: { title: 'Stop', tone: 'event', about: 'Ends the script.' },
+  return: { title: 'Go back', tone: 'event', about: 'Goes back to the steps that ran these.' },
 }
 
 const pinNames: Readonly<Record<string, string>> = { next: 'then', yes: 'yes', no: 'no', branch: 'if so', call: 'run' }
@@ -97,7 +98,7 @@ function friendly(value: string) {
 }
 
 function phraseOf(step: Pick<Step, 'kind' | 'name' | 'operands'>): Phrase {
-  if (step.kind === 'ask') return { title: 'Ask yes or no', tone: 'choice' }
+  if (step.kind === 'ask') return { title: 'Ask yes or no', tone: 'choice', about: 'Shows a question and follows the path for the answer.' }
   return phrases[step.name] ?? { title: step.name, tone: 'plain' }
 }
 

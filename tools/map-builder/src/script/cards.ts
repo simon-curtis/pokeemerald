@@ -26,6 +26,7 @@ interface Card {
   readonly id: string
   readonly key: string
   readonly title: string
+  readonly about?: string
   readonly tone: Tone
   readonly fields: readonly Field[]
   readonly sockets: readonly Socket[]
@@ -74,11 +75,12 @@ function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlo
       x: (sizes.width * (pins.indexOf(pin) + 1)) / (pins.length + 1),
       ...(step.outs[pin] === undefined ? {} : { to: step.outs[pin] }),
     }))
-    const phrase = entry ? { title: entryTitle, tone: 'event' as const } : phraseOf(step)
+    const phrase = entry ? { title: entryTitle, tone: 'event' as const, about: undefined } : phraseOf(step)
     return {
       id: step.id,
       key: stepKey(blueprint.label, step.id),
       title: phrase.title,
+      about: phrase.about,
       tone: phrase.tone,
       fields,
       sockets,

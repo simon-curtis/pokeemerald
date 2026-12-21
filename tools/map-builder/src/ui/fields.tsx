@@ -26,8 +26,9 @@ function TextField({
   value,
   placeholder,
   live,
+  mono,
   onCommit,
-}: Labeled & { value: string; placeholder?: string; live?: boolean; onCommit: (value: string) => void }) {
+}: Labeled & { value: string; placeholder?: string; live?: boolean; mono?: boolean; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   const commit = () => draft !== value && onCommit(draft)
@@ -42,7 +43,7 @@ function TextField({
         }}
         onBlur={commit}
         onKeyDown={(event) => event.key === 'Enter' && commit()}
-        className={field}
+        className={mono ? `${field} font-mono text-[11px]` : field}
       />
     </Row>
   )

@@ -1,18 +1,15 @@
 import { Listbox, ListboxItem } from '@ui-sdk/react/listbox'
-import { Textarea } from '@ui-sdk/react/textarea'
-import { IconX } from '@tabler/icons-react'
 import { useEffect, useMemo, useState, type Ref } from 'react'
 import { call } from '../app/api'
 import { Blueprint, entryId, type Pin, type Step } from '../project/scripts/blueprint'
 import type { ScriptDocument } from '../project/scripts/document'
-import { SearchField, SwitchField, TextField } from '../ui/fields'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
-import { button, control, dangerButton, field as fieldStyle } from '../ui/styles'
-import { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field } from './cards'
-import { pages, stored } from './dialogue'
-import { categoryFor, type Category } from './model'
+import { button } from '../ui/styles'
+import { arrangedCards, cardsOf, sizes, wiresOf } from './cards'
+import { stored } from './dialogue'
 import { friendly, recipesFor, words, type Recipe } from './phrases'
 import type { Reshaped, ScriptSession, ScriptState } from './session'
+import { StepPanel } from './step-panel'
 import { StepsGraph, type From, type StepGraphApi } from './steps'
 
 interface Trigger {
@@ -48,180 +45,6 @@ function orphaned(document: ScriptDocument, removed: readonly Step[]) {
   const statements = document.lines.filter((line) => line.kind === 'statement')
   const labels = [...new Set(removed.flatMap((step) => step.operands))].filter((label) => document.has(label) && !document.section(label).label.global)
   return labels.filter((label) => (document.isText(label) || label.includes('_Movement_')) && uses(label, statements) === uses(label, removed))
-}
-
-function Dialogue({ field, onCommit }: { field: Field; onCommit: (text: string) => void }) {
-  const [draft, setDraft] = useState(field.shown)
-  useEffect(() => setDraft(field.shown), [field.shown])
-  const boxes = pages(draft)
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs text-muted">Words (a blank line starts a new box)</span>
-      <Textarea
-        aria-label="Words"
-        value={draft}
-        rows={5}
-        spellCheck={false}
-        onValueChange={setDraft}
-        onBlur={() => draft !== field.shown && onCommit(draft)}
-        className={`${fieldStyle} h-auto py-1.5 text-xs leading-5`}
-      />
-      <span className="text-xs text-muted">How it looks in the game</span>
-      {boxes.map((lines, index) => (
-        <div
-          key={index}
-          className="relative rounded-md border-[3px] border-[#5fb8a8] bg-[#f8f8f8] px-2.5 py-1.5 font-mono text-[11px] leading-[18px] whitespace-pre text-[#404040]"
-        >
-          {lines.join('\n')}
-          <span className="absolute right-1.5 bottom-0.5 text-[9px] text-[#909090]">
-            {index + 1} of {boxes.length}
-            {lines.length > 2 ? ', scrolls' : ''}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function Moves({ state, field, onCommit }: { state: ScriptState; field: Field; onCommit: (names: string[]) => void }) {
-  const moves = state.document
-    .statements(field.value)
-    .map((statement) => statement.name)
-    .filter((name) => name !== 'step_end')
-  const known = useMemo(
-    () => state.catalog.all.filter((macro) => macro.family === 'movement' && macro.name !== 'step_end').map((macro) => macro.name),
-    [state.catalog],
-  )
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-muted">Moves, in order</span>
-      {moves.map((name, index) => (
-        <div key={index} className="flex items-center gap-1 text-xs">
-          <span className="w-5 text-right text-muted">{index + 1}</span>
-          <span className="flex-1 truncate rounded bg-surface px-1.5 py-0.5">{words(name)}</span>
-          <button
-            type="button"
-            aria-label={`Remove move ${index + 1}`}
-            className={`${control} size-6`}
-            onClick={() => onCommit(moves.filter((_, at) => at !== index))}
-          >
-            <IconX size={12} />
-          </button>
-        </div>
-      ))}
-      <SearchField
-        key={moves.length}
-        label="Add a move"
-        value=""
-        search={async (needle) => known.filter((name) => name.includes(needle.toLowerCase().replace(/ /g, '_'))).slice(0, 60)}
-        onCommit={(name) => known.includes(name) && onCommit([...moves, name])}
-      />
-    </div>
-  )
-}
-
-function StepPanel({
-  session,
-  state,
-  blueprint,
-  card,
-  cards,
-  entry,
-  reshape,
-}: {
-  session: ScriptSession
-  state: ScriptState
-  blueprint: Blueprint
-  card: Card
-  cards: readonly Card[]
-  entry: string
-  reshape: (change: (blueprint: Blueprint) => Blueprint) => void
-}) {
-  const step = blueprint.step(card.id)
-  const macro = state.catalog.find(step.name)
-  const search = (category: Category) => async (needle: string) => {
-    const local = category === 'labels' ? state.document.labels.filter((label) => label.toLowerCase().includes(needle.toLowerCase())).slice(0, 30) : []
-    return [...new Set([...local, ...(await call('search_constants', { category, query: needle.replace(/ /g, '_'), limit: 60 }))])]
-  }
-  if (card.entry)
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
-        <header>
-          <h2 className="text-sm font-semibold">{card.title}</h2>
-          <p className="text-xs text-muted">Everything wired to this runs from top to bottom.</p>
-        </header>
-        <SwitchField
-          label="Hold the player still"
-          checked={blueprint.locks !== ''}
-          onCommit={(on) => reshape((next) => next.withLocks(on ? 'lock' : '', on && next.faces))}
-        />
-        <SwitchField
-          label="Turn to face the player"
-          checked={blueprint.faces}
-          onCommit={(on) => reshape((next) => next.withLocks(on ? next.locks || 'lock' : next.locks, on))}
-        />
-        <p className="pt-2 font-mono text-[10px] break-all text-muted">{entry}</p>
-      </div>
-    )
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
-      <header>
-        <h2 className="text-sm font-semibold">{card.title}</h2>
-        <p className="text-xs text-muted">{macro?.summary.split(/(?<=\.)\s/)[0] || step.name}</p>
-      </header>
-      {card.fields.map((field) => {
-        const commit = (value: string) => reshape((next) => next.withOperand(card.id, field.index, value))
-        if (field.kind === 'text')
-          return <Dialogue key={field.index} field={field} onCommit={(text) => session.edit((document) => document.withText(field.value, stored(text)))} />
-        if (field.kind === 'moves')
-          return (
-            <Moves
-              key={field.index}
-              state={state}
-              field={field}
-              onCommit={(names) =>
-                session.edit((document) =>
-                  document.withStatements(
-                    field.value,
-                    [...names, 'step_end'].map((name) => ({ name, operands: [] })),
-                  ),
-                )
-              }
-            />
-          )
-        const category = categoryFor(state.catalog, macro, field.index)
-        return category ? (
-          <SearchField key={field.index} label={field.name} value={field.value} search={search(category)} onCommit={commit} />
-        ) : (
-          <TextField key={field.index} label={field.name} value={field.value} onCommit={commit} />
-        )
-      })}
-      {card.elsewhere !== undefined && (
-        <a href={`script.html?label=${card.elsewhere}`} className={button}>
-          Open {card.elsewhere}
-        </a>
-      )}
-      {card.sockets
-        .filter((socket) => socket.to !== undefined)
-        .map((socket) => (
-          <div key={socket.pin} className="flex items-center gap-2 text-xs">
-            <span className="text-muted">{socket.name}</span>
-            <span className="flex-1 truncate">{cards.find((each) => each.id === socket.to)?.title}</span>
-            <button type="button" className={button} onClick={() => reshape((next) => next.connected(card.id, socket.pin, undefined))}>
-              Unwire
-            </button>
-          </div>
-        ))}
-      <div className="pt-1">
-        <button type="button" className={dangerButton} onClick={() => reshape((next) => next.without(card.id))}>
-          Delete step
-        </button>
-      </div>
-      <p className="font-mono text-[10px] break-all text-muted">
-        {step.name} {step.operands.join(', ')}
-      </p>
-    </div>
-  )
 }
 
 function StepsEditor({
@@ -382,7 +205,20 @@ function StepsEditor({
       <PanelHandle label="Resize details" />
       <Panel label="Details" grain defaultSize={24} minSize={16}>
         {blueprint && card ? (
-          <StepPanel key={card.id} session={session} state={state} blueprint={blueprint} card={card} cards={cards} entry={entry!} reshape={simply} />
+          <StepPanel
+            key={card.id}
+            session={session}
+            state={state}
+            blueprint={blueprint}
+            card={card}
+            cards={cards}
+            entry={entry!}
+            reshape={simply}
+            onJump={(id) => {
+              setSelected([id])
+              if (typeof apiRef === 'object') apiRef?.current?.showStep(id)
+            }}
+          />
         ) : (
           <p className="p-3 text-xs leading-5 text-muted">
             Drag from the dot under a step and let go on empty space to choose what happens next. Drop it on another step to wire them together. Right-click
