@@ -30,6 +30,8 @@ import { Bar, BarButton, BarGroup, BarSeparator } from '../ui/toolbar'
 import { ScriptGraph, type ScriptGraphApi } from './graph'
 import { categoryFor, draftOf, edgesOf, linkedOperand, shownBlocks, type Category } from './model'
 import { ScriptSession, type ScriptState, type Target } from './session'
+import type { StepGraphApi } from './steps'
+import { StepsEditor } from './steps-editor'
 
 const icon = { size: 18, stroke: 2 }
 const query = new URLSearchParams(location.search)
@@ -233,6 +235,10 @@ function Editor({ session }: { session: ScriptSession }) {
   const [rowId, setRowId] = useState<number | null>(null)
   const [side, setSide] = useState<'sections' | 'commands'>('sections')
   const api = useRef<ScriptGraphApi>(null)
+  const steps = useRef<StepGraphApi>(null)
+  const [view, setView] = useState<'steps' | 'advanced'>('steps')
+  const [entry, setEntry] = useState<string | null>(requested.label)
+  const shown = () => (view === 'steps' ? steps.current : api.current)
   const map = mapOf(state.path)
 
   const activeScope = scope !== null && state.document.has(scope) ? scope : null
@@ -378,22 +384,34 @@ function Editor({ session }: { session: ScriptSession }) {
           <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
         </BarGroup>
         <BarSeparator />
-        <ActionMenu label="New" actions={newActions} />
+        <BarGroup>
+          <BarButton label="Show the script as wired steps" text="Steps" tone={view === 'steps' ? 'raised' : 'plain'} onPress={() => setView('steps')} />
+          <BarButton
+            label="Show the script file as it is written"
+            text="Advanced"
+            tone={view === 'advanced' ? 'raised' : 'plain'}
+            onPress={() => setView('advanced')}
+          />
+        </BarGroup>
+        <BarSeparator />
+        {view === 'advanced' && <ActionMenu label="New" actions={newActions} />}
         <BarGroup>
           <BarButton
             label="Tidy layout"
             icon={<IconLayoutDistributeVertical {...icon} />}
-            onPress={() => (session.tidy(), requestAnimationFrame(() => api.current?.fit()))}
+            onPress={() => (session.tidy(), requestAnimationFrame(() => shown()?.fit()))}
           />
         </BarGroup>
         <BarSeparator />
         <BarGroup>
-          <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.viewport.zoomBy(1 / 1.3)} />
-          <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.viewport.zoomBy(1.3)} />
-          <BarButton label="Fit graph" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fit()} />
+          <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => shown()?.viewport.zoomBy(1 / 1.3)} />
+          <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => shown()?.viewport.zoomBy(1.3)} />
+          <BarButton label="Fit graph" icon={<IconZoomScan {...icon} />} onPress={() => shown()?.fit()} />
         </BarGroup>
-        {activeScope !== null && <BarButton label="Show the whole file" text="Whole file" tone="raised" onPress={() => setScope(null)} />}
-        {activeScope === null && block && (
+        {view === 'advanced' && activeScope !== null && (
+          <BarButton label="Show the whole file" text="Whole file" tone="raised" onPress={() => setScope(null)} />
+        )}
+        {view === 'advanced' && activeScope === null && block && (
           <BarButton label={`Show only what ${block.label} reaches`} text="Focus section" tone="raised" onPress={() => setScope(block.label)} />
         )}
         <span className="flex-1" />
@@ -405,84 +423,91 @@ function Editor({ session }: { session: ScriptSession }) {
           />
         </BarGroup>
       </Bar>
-      <Panels>
-        <Panel label="Library" grain defaultSize={18} minSize={12}>
-          <Sheets
-            label="Library"
-            value={side}
-            onValueChange={setSide}
-            sheets={[
-              {
-                value: 'sections',
-                label: 'Sections',
-                content: (
-                  <Filtered label="Sections" placeholder="Filter sections" values={state.document.labels} selected={block?.label ?? null} onPick={reveal} />
-                ),
-              },
-              {
-                value: 'commands',
-                label: 'Commands',
-                content: (
-                  <Filtered
-                    label="Commands"
-                    placeholder="Filter commands, Enter inserts"
-                    values={macros.map((macro) => macro.name)}
-                    selected={null}
-                    onPick={insert}
-                  />
-                ),
-              },
-            ]}
-          />
-        </Panel>
-        <PanelHandle label="Resize library" />
-        <Panel label="Graph">
-          <ScriptGraph
-            label={`Script graph of ${state.path}`}
-            blocks={blocks}
-            edges={edges}
-            positions={state.positions}
-            selected={selected}
-            row={rowId}
-            apiRef={api}
-            onPositionsChange={(positions) =>
-              session.place(
-                Object.fromEntries(
-                  Object.entries(positions).filter(([label, point]) => point.x !== state.positions[label]?.x || point.y !== state.positions[label]?.y),
-                ),
-              )
-            }
-            onSelectedChange={(next) => {
-              setSelected(next)
-              if (next.length > 0 && rowOwner && !next.includes(rowOwner.label)) setRowId(null)
-            }}
-            onRowChange={setRowId}
-            onConnect={connect}
-            onRowRemove={(id) => session.edit((document) => document.withoutLine(id))}
-            onRowMove={moveRow}
-          />
-        </Panel>
-        <PanelHandle label="Resize inspector" />
-        <Panel label="Inspector" grain defaultSize={24} minSize={16}>
-          {row && rowOwner && row.name !== '' ? (
-            <RowPanel key={row.id} session={session} state={state} block={rowOwner} row={row} />
-          ) : block ? (
-            <BlockPanel key={block.label} session={session} state={state} block={block} onRemoved={() => setSelected([])} />
-          ) : (
-            <p className="flex-1 p-3 text-xs text-muted">
-              Select a section or a line. Drag from a line's port to a section to point the line at it, or focus a line and press C, pick a target with the
-              arrow keys, and press Enter. Alt+Up and Alt+Down reorder lines; Delete removes one.
-            </p>
-          )}
-          {block && state.document.has(block.label) && <Source state={state} label={block.label} />}
-        </Panel>
-      </Panels>
+      {view === 'steps' && (
+        <StepsEditor session={session} state={state} entry={entry} map={map} apiRef={steps} onEntry={setEntry} onAdvanced={() => setView('advanced')} />
+      )}
+      {view === 'advanced' && (
+        <Panels>
+          <Panel label="Library" grain defaultSize={18} minSize={12}>
+            <Sheets
+              label="Library"
+              value={side}
+              onValueChange={setSide}
+              sheets={[
+                {
+                  value: 'sections',
+                  label: 'Sections',
+                  content: (
+                    <Filtered label="Sections" placeholder="Filter sections" values={state.document.labels} selected={block?.label ?? null} onPick={reveal} />
+                  ),
+                },
+                {
+                  value: 'commands',
+                  label: 'Commands',
+                  content: (
+                    <Filtered
+                      label="Commands"
+                      placeholder="Filter commands, Enter inserts"
+                      values={macros.map((macro) => macro.name)}
+                      selected={null}
+                      onPick={insert}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </Panel>
+          <PanelHandle label="Resize library" />
+          <Panel label="Graph">
+            <ScriptGraph
+              label={`Script graph of ${state.path}`}
+              blocks={blocks}
+              edges={edges}
+              positions={state.positions}
+              selected={selected}
+              row={rowId}
+              apiRef={api}
+              onPositionsChange={(positions) =>
+                session.place(
+                  Object.fromEntries(
+                    Object.entries(positions).filter(([label, point]) => point.x !== state.positions[label]?.x || point.y !== state.positions[label]?.y),
+                  ),
+                )
+              }
+              onSelectedChange={(next) => {
+                setSelected(next)
+                if (next.length > 0 && rowOwner && !next.includes(rowOwner.label)) setRowId(null)
+              }}
+              onRowChange={setRowId}
+              onConnect={connect}
+              onRowRemove={(id) => session.edit((document) => document.withoutLine(id))}
+              onRowMove={moveRow}
+            />
+          </Panel>
+          <PanelHandle label="Resize inspector" />
+          <Panel label="Inspector" grain defaultSize={24} minSize={16}>
+            {row && rowOwner && row.name !== '' ? (
+              <RowPanel key={row.id} session={session} state={state} block={rowOwner} row={row} />
+            ) : block ? (
+              <BlockPanel key={block.label} session={session} state={state} block={block} onRemoved={() => setSelected([])} />
+            ) : (
+              <p className="flex-1 p-3 text-xs text-muted">
+                Select a section or a line. Drag from a line's port to a section to point the line at it, or focus a line and press C, pick a target with the
+                arrow keys, and press Enter. Alt+Up and Alt+Down reorder lines; Delete removes one.
+              </p>
+            )}
+            {block && state.document.has(block.label) && <Source state={state} label={block.label} />}
+          </Panel>
+        </Panels>
+      )}
       <output aria-label="Status" className="grain relative flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
         <span className="text-ink">{state.path}</span>
-        <span>
-          {blocks.length} of {state.document.sections.length} sections
-        </span>
-        {activeScope !== null && <span>reachable from {activeScope}</span>}
+        {view === 'advanced' && (
+          <span>
+            {blocks.length} of {state.document.sections.length} sections
+          </span>
+        )}
+        {view === 'advanced' && activeScope !== null && <span>reachable from {activeScope}</span>}
         <span className="flex-1" />
         <span>{state.saving ? 'Saving…' : state.dirty ? 'Unsaved changes' : 'Saved'}</span>
       </output>

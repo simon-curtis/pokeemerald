@@ -62,7 +62,7 @@ const statement = z.strictObject({
     )
     .max(32),
 })
-const positions = z.record(identifier, z.strictObject({ x: z.number(), y: z.number() }))
+const positions = z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(\+[a-z0-9]+)?$/), z.strictObject({ x: z.number(), y: z.number() }))
 const none = z.strictObject({})
 
 function operation<Input extends z.ZodType, Output>(definition: Operation<Input, Output>) {
