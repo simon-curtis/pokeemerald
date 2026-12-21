@@ -8,6 +8,6 @@ const proxied = { target: api, changeOrigin: true, ws: true, headers: { authoriz
 export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: { proxy: api ? { '/api': proxied } : {} },
-  build: { rollupOptions: { input: ['index.html', 'script.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'script.html', 'login.html'] } },
   fmt: { singleQuote: true, semi: false, printWidth: 160, ignorePatterns: ['fixtures/**'] },
 })

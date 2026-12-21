@@ -23,8 +23,23 @@ async function call<Name extends OperationName>(name: Name, input: OperationInpu
     body: JSON.stringify(input),
   })
   const body = await response.json()
+  if (response.status === 401 && body.signIn) location.assign(body.signIn)
   if (!response.ok) throw new ApiError(body.error)
   return body
+}
+
+interface Visitor {
+  readonly project: string
+  readonly user: string
+  readonly signedIn: boolean
+}
+
+function visitor(): Promise<Visitor> {
+  return fetch('/api/session').then((response) => response.json())
+}
+
+function signOut() {
+  return fetch('/api/logout', { method: 'POST' }).then((response) => location.assign(response.url))
 }
 
 function listen(handlers: { change?: (change: FileChange) => void; build?: (event: BuildEvent) => void }) {
@@ -43,4 +58,4 @@ function loadImage(url: string) {
     .then((blob) => createImageBitmap(blob))
 }
 
-export { ApiError, call, clientId, listen, loadImage, type BuildEvent, type FileChange }
+export { ApiError, call, clientId, listen, loadImage, signOut, visitor, type BuildEvent, type FileChange, type Visitor }

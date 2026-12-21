@@ -9,6 +9,8 @@ import { ProjectServers } from '../operations/servers'
 import { DiskFiles } from '../project/files'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
+import { LocalAccess, PublicAccess } from './access'
+import { Accounts, Sessions, defaultAccountsPath } from './accounts'
 import { EditorServer } from './http'
 import { AgentRelay } from './relay'
 import { announcementPath, packageDirectory, type Announcement } from './announcement'
@@ -28,7 +30,16 @@ async function freePort(from: number): Promise<number> {
   return (await portIsFree(from)) ? from : freePort(from + 1)
 }
 
-const { values } = parseArgs({ options: { dev: { type: 'boolean', default: false }, root: { type: 'string' }, port: { type: 'string' } } })
+const { values } = parseArgs({
+  options: {
+    dev: { type: 'boolean', default: false },
+    root: { type: 'string' },
+    port: { type: 'string' },
+    'public-origin': { type: 'string' },
+    accounts: { type: 'string', default: defaultAccountsPath },
+  },
+})
+if (values.dev && values['public-origin']) throw new Error('A public origin serves the built pages; leave out --dev')
 const root = await findProjectRoot(resolve(values.root ?? packageDirectory))
 const uiPort = await freePort(Number(values.port ?? firstPort))
 const apiPort = values.dev ? await freePort(uiPort + 1) : uiPort
@@ -44,17 +55,19 @@ const builds = new BuildRunner({
 })
 const watcher = new ProjectWatcher(root, files)
 const relay = new AgentRelay()
+const access = values['public-origin']
+  ? new PublicAccess({ origin: values['public-origin'], token, port: apiPort, accounts: new Accounts(values.accounts), sessions: new Sessions() })
+  : new LocalAccess({ token, port: apiPort, trustedOrigins: values.dev ? [uiUrl, `http://localhost:${uiPort}`] : [] })
 const servers = new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: values.dev, firstPort: apiPort + 1 })
 const server = new EditorServer({
   services: { project, builds, projects: new GameProjects(root), servers },
   files,
   watcher,
   relay,
-  token,
+  access,
   port: apiPort,
   projectName: basename(root),
   staticDirectory: join(packageDirectory, 'dist'),
-  trustedOrigins: values.dev ? [uiUrl, `http://localhost:${uiPort}`] : [],
 })
 
 watcher.subscribe((change) => void project.changed(change.path))
@@ -73,7 +86,7 @@ const ui = values.dev
 await mkdir(dirname(announcementPath(root)), { recursive: true })
 const announcement: Announcement = { api: `http://127.0.0.1:${apiPort}`, ui: uiUrl, token, root }
 await writeFile(announcementPath(root), `${JSON.stringify(announcement, null, 2)}\n`, { mode: 0o600 })
-console.log(`Map builder for ${root}\n  ${uiUrl}`)
+console.log(`Map builder for ${root}\n  ${values['public-origin'] ?? uiUrl}`)
 
 async function shutDown() {
   if (ui?.pid !== undefined && ui.exitCode === null) process.kill(-ui.pid, 'SIGTERM')

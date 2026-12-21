@@ -33,7 +33,7 @@ import { NumberInput, NumberInputControl } from '@ui-sdk/react/number-input'
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { connectAgent } from '../app/agent'
-import { call, listen } from '../app/api'
+import { call, listen, signOut, visitor, type Visitor } from '../app/api'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
 import { appearance, persisted, usePersisted } from '../app/preferences'
@@ -140,6 +140,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [palette, setPalette] = useState(false)
   const [logShown, setLogShown] = useState(false)
   const [projects, setProjects] = useState<readonly { name: string }[]>([])
+  const [signedIn, setSignedIn] = useState<Visitor | null>(null)
   const api = useRef<TileMapApi>(null)
   const build = useBuild((finished) =>
     finished.status === 'succeeded'
@@ -223,6 +224,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     { value: 'new-project', label: 'New project…', separated: true, run: () => setDialog('new-project') },
     { value: 'projects', label: 'Open project…', run: () => setDialog('projects') },
     { value: 'remove-map', label: 'Remove map…', separated: true, destructive: true, run: () => setDialog('remove-map') },
+    ...(signedIn ? [{ value: 'sign-out', label: `Sign out ${signedIn.user}`, separated: true, run: () => void signOut() }] : []),
   ]
   const editActions: readonly Action[] = [
     { value: 'undo', label: 'Undo', shortcut: 'mod+z', disabled: !state.canUndo, run: () => session.undo() },
@@ -275,6 +277,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   useShortcut('mod+b', () => startBuild(false), { description: 'Build ROM' })
 
   useEffect(() => connectAgent(`map ${session.name}`), [session])
+  useEffect(() => void visitor().then((who) => setSignedIn(who.signedIn ? who : null)), [])
   useEffect(() => void call('list_projects', {}).then((listed) => setProjects(listed.projects.filter((project) => !project.current))), [])
   useEffect(
     () =>

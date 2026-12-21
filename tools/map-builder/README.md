@@ -14,6 +14,18 @@ The server prints its URL. It listens on `127.0.0.1` only, starts at port 3000 a
 
 Building and running the game uses `make` in the repository root. `MAP_BUILDER_EMULATOR` (default `mgba-qt`) and `MAP_BUILDER_ROM` (default `pokeemerald.gba`) set what **Build and run** launches.
 
+## Hosting
+
+```bash
+bun run account set <name>    # asks for the password; `remove <name>` and `list` are the other commands
+bun run build
+bun src/server/main.ts --public-origin https://editor.example --port 3000
+```
+
+With `--public-origin` the server is meant to sit behind a reverse proxy or tunnel that forwards that hostname to its loopback port. Every page and API call then needs a signed-in account: visitors without a session are sent to `/login.html`, and **Sign out** is in the Map menu. Requests are accepted only for that hostname and from that origin; loopback requests still work for the MCP server, which authenticates with the token in the announcement file.
+
+Accounts live in `~/.config/map-builder/accounts.json` (`--accounts` picks another file) as password hashes, and the file is read on every sign-in, so adding an account needs no restart. Five wrong passwords lock an account for fifteen minutes. Sessions last thirty days and are held in memory, so a restart signs everyone out.
+
 ## Pages
 
 - `/?map=<Name>`: the map editor. Tile tools (pencil, rectangle, fill, eyedropper, multi-tile stamps) paint metatiles, collision and elevation. Events are placed, moved, edited and deleted on the map. The inspector holds the metatile palette, event fields, map properties and resize. Menus cover new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.

@@ -3,6 +3,7 @@ import { join, normalize, sep } from 'node:path'
 import { ZodError } from 'zod'
 import type { BuildState } from '../operations/builds'
 import { operationNames, perform, type OperationName, type Services } from '../operations/operations'
+import type { Access } from './access'
 import type { AgentClient, AgentRelay } from './relay'
 import type { AttributedFiles, FileChange, ProjectWatcher } from './watcher'
 
@@ -11,14 +12,14 @@ interface EditorServerOptions {
   readonly files: AttributedFiles
   readonly watcher: ProjectWatcher
   readonly relay: AgentRelay
-  readonly token: string
+  readonly access: Access
   readonly port: number
   readonly projectName: string
   readonly staticDirectory: string
-  readonly trustedOrigins: readonly string[]
 }
 
 const pages: Readonly<Record<string, string>> = { '/': 'index.html', '/index.html': 'index.html', '/script.html': 'script.html' }
+const openPages: Readonly<Record<string, string>> = { '/login.html': 'login.html' }
 const immutable = 'public, max-age=31536000, immutable'
 const keepAliveInterval = 20_000
 const encoder = new TextEncoder()
@@ -58,20 +59,15 @@ class EditorServer {
     return this.server?.stop(true)
   }
 
-  private get sessionCookie() {
-    return `map-builder-session-${this.options.port}`
-  }
-
-  private get origin() {
-    return `http://127.0.0.1:${this.server?.port}`
-  }
-
   private async handle(request: Request, server: Server<AgentClient>): Promise<Response | undefined> {
     const url = new URL(request.url)
-    if (!this.trusted(request)) return json({ error: 'Forbidden' }, 403)
-    if (!url.pathname.startsWith('/api/')) return this.asset(url.pathname)
-    if (!this.authorized(request)) return json({ error: 'Unauthorized' }, 401)
-    const { services, relay } = this.options
+    const { services, relay, access } = this.options
+    if (!access.trusts(request)) return json({ error: 'Forbidden' }, 403)
+    const routed = await access.route(request, url)
+    if (routed) return routed
+    const user = access.user(request)
+    if (!url.pathname.startsWith('/api/')) return this.asset(url.pathname, user)
+    if (user === undefined) return json({ error: 'Unauthorized', signIn: access.signInPage }, 401)
     const call = /^\/api\/call\/([a-z_]+)$/.exec(url.pathname)
     if (call && request.method === 'POST') return this.call(request, call[1])
     if (request.method === 'POST' && url.pathname === '/api/agent/call') {
@@ -79,7 +75,8 @@ class EditorServer {
       return json(await relay.call(tool, input, client))
     }
     if (request.method !== 'GET') return json({ error: 'Not found' }, 404)
-    if (url.pathname === '/api/session') return json({ project: this.options.projectName, build: this.summary(services.builds.state) })
+    if (url.pathname === '/api/session')
+      return json({ project: this.options.projectName, user, signedIn: access.signInPage !== undefined, build: this.summary(services.builds.state) })
     if (url.pathname === '/api/events') return this.events(request)
     if (url.pathname === '/api/agent/clients') return json(relay.clients)
     if (url.pathname === '/api/agent') {
@@ -105,31 +102,18 @@ class EditorServer {
     return json(await this.options.files.attributed(source, () => perform(this.options.services, name as OperationName, input)))
   }
 
-  private trusted(request: Request) {
-    const host = request.headers.get('host')
-    const origin = request.headers.get('origin')
-    const port = this.server?.port
-    const hostTrusted = host === `127.0.0.1:${port}` || host === `localhost:${port}`
-    const originTrusted = origin === null || origin === this.origin || origin === `http://localhost:${port}` || this.options.trustedOrigins.includes(origin)
-    return hostTrusted && originTrusted
-  }
-
-  private authorized(request: Request) {
-    const bearer = request.headers.get('authorization')
-    const cookie = request.headers.get('cookie') ?? ''
-    return bearer === `Bearer ${this.options.token}` || cookie.split(/;\s*/).includes(`${this.sessionCookie}=${this.options.token}`)
-  }
-
-  private async asset(pathname: string) {
-    const page = pages[pathname]
+  private async asset(pathname: string, user: string | undefined) {
+    const guarded = pages[pathname]
+    const granted = guarded === undefined ? new Headers() : this.options.access.page(user)
+    if (granted instanceof Response) return granted
+    const page = guarded ?? openPages[pathname]
     const relative = normalize(page ?? pathname)
     const path = join(this.options.staticDirectory, relative)
     if (!path.startsWith(this.options.staticDirectory + sep)) return json({ error: 'Not found' }, 404)
     const file = Bun.file(path)
     if (!(await file.exists())) return json({ error: 'Not found' }, 404)
-    const headers = new Headers({ 'cache-control': page ? 'no-store' : pathname.startsWith('/assets/') ? immutable : 'no-cache' })
-    if (page) headers.set('set-cookie', `${this.sessionCookie}=${this.options.token}; HttpOnly; SameSite=Strict; Path=/api`)
-    return new Response(file, { headers })
+    granted.set('cache-control', page ? 'no-store' : pathname.startsWith('/assets/') ? immutable : 'no-cache')
+    return new Response(file, { headers: granted })
   }
 
   private png(bytes: Uint8Array, versioned: boolean) {
