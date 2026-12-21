@@ -111,3 +111,28 @@ test('a move is obstructed by solid or walk-behind tiles where it lands, but not
   expect(obstructed(town, building, { dx: 4, dy: 0 }, facts)).toBe(true)
   expect(obstructed(town, building, { dx: -1, dy: 0 }, facts)).toBe(false)
 })
+
+test('an opening in a wall is closed with the wall that runs past it, not with the ground in front', () => {
+  const cliff = { t: 110 | blocked, w: 111 | blocked, o: 112, g: 1 }
+  const hill = drawn(['ttttttt', 'wwwowww', 'ggggggg'], cliff)
+  const facts = {
+    ...noFacts,
+    movement: Object.assign(
+      Array.from({ length: 113 }, () => 0),
+      { 110: 1, 111: 1 },
+    ),
+  }
+  const changes = moved(hill, { x: 3, y: 1, width: 1, height: 1 }, { dx: 2, dy: 0 }, facts)
+  expect(shown({ width: 7, cells: applied(hill.cells, changes, 'after') }, cliff)).toEqual(['ttttttt', 'wwwwwow', 'ggggggg'])
+  expect(obstructed(hill, { x: 3, y: 1, width: 1, height: 1 }, { dx: 2, dy: 0 }, facts)).toBe(false)
+})
+
+test('ground covered by one building is not uncovered when something else beside it moves', () => {
+  const town = drawn(['ggggggg', 'gAgfgBg', 'ggggggg'], legend)
+  const there = { dx: 2, dy: 0 }
+  const onFlower = moved(town, { x: 1, y: 1, width: 1, height: 1 }, there, noFacts)
+  const covering = { ...town, cells: applied(town.cells, onFlower, 'after') }
+  const beneath = remembered(new Map(), town, onFlower, { x: 1, y: 1, width: 1, height: 1 }, there)
+  const other = moved(covering, { x: 5, y: 1, width: 1, height: 1 }, { dx: 0, dy: 1 }, noFacts, beneath)
+  expect(shown({ width: 7, cells: applied(covering.cells, other, 'after') }, legend)).toEqual(['ggggggg', 'gggAggg', 'gggggBg'])
+})
