@@ -61,6 +61,15 @@ const waits: Readonly<Record<string, Partial<Record<Wait, readonly [string, ...s
   playse: { waited: ['waitse'], over: ['waitse'] },
   message: { waited: ['waitmessage'] },
   applymovement: { waited: ['waitmovement', '0'], over: ['waitmovement', '0'] },
+  setweather: { waited: ['doweather'] },
+  setwildbattle: { waited: ['dowildbattle'] },
+  special: { waited: ['waitstate'] },
+  warp: { waited: ['waitstate'] },
+  warpsilent: { waited: ['waitstate'] },
+  warpdoor: { waited: ['waitstate'] },
+  warphole: { waited: ['waitstate'] },
+  warpteleport: { waited: ['waitstate'] },
+  warpwhitefade: { waited: ['waitstate'] },
 }
 
 function isWait(row: { readonly name: string; readonly operands: readonly string[] }, wait: readonly string[] | undefined) {

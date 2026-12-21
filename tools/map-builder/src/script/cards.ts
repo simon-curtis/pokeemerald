@@ -4,7 +4,7 @@ import type { ScriptFlow } from '../project/scripts/flow'
 import type { MacroCatalog } from '../project/scripts/macros'
 import { spoken } from './dialogue'
 import type { Point } from './layout'
-import { fieldName, friendly, phraseOf, pinName, waitNames, type Tone } from './phrases'
+import { fieldName, friendly, phraseOf, pinName, waitName, type Tone } from './phrases'
 import { stepKey } from './session'
 
 interface Field {
@@ -29,6 +29,7 @@ interface Card {
   readonly about?: string
   readonly tone: Tone
   readonly fields: readonly Field[]
+  readonly command: string
   readonly waits: readonly { readonly wait: Wait; readonly on: boolean }[]
   readonly sockets: readonly Socket[]
   readonly height: number
@@ -56,8 +57,14 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
   const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
   const waiting = blueprint
     .waits(step)
-    .filter((wait) => step[wait])
-    .map((wait, index): Field => ({ kind: 'wait', index: -1 - index, name: 'waits', value: wait, shown: waitNames[wait].short }))
+    .filter((wait) => (step[wait] === true) !== (waitName(step.name, wait).usual === true))
+    .map((wait, index): Field => ({
+      kind: 'wait',
+      index: -1 - index,
+      name: waitName(step.name, wait).word,
+      value: wait,
+      shown: waitName(step.name, wait).short,
+    }))
   const operands = step.operands.flatMap((value, index): Field[] => {
     if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
@@ -89,6 +96,7 @@ function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlo
       about: phrase.about,
       tone: phrase.tone,
       fields,
+      command: step.name,
       waits: blueprint.waits(step).map((wait) => ({ wait, on: step[wait] === true })),
       sockets,
       height: sizes.header + body + (pins.length > 1 ? sizes.slot : sizes.padding),
