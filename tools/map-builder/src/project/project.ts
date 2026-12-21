@@ -24,6 +24,7 @@ import { NewGameSettings, type NewGame } from './new-game'
 import { ScriptDocument } from './scripts/document'
 import { ScriptLibrary } from './scripts/library'
 import { MacroCatalog } from './scripts/macros'
+import { IconTable } from './icons'
 import { SpriteTable } from './sprites'
 import { primaryMetatiles, TilesetPair, TilesetTable, type Atlas, type Drawn } from './tilesets'
 
@@ -134,6 +135,7 @@ class Project {
   private readonly tilesetTable = cached(() => TilesetTable.load(this.files))
   private readonly constantIndex = cached(() => ConstantIndex.load(this.files))
   private readonly spriteTable = cached(() => SpriteTable.load(this.files))
+  private readonly iconTable = cached(() => IconTable.load(this.files))
   private readonly macroCatalog = cached(() => MacroCatalog.load(this.files))
   private readonly scriptLibrary = cached(() => ScriptLibrary.load(this.files))
   private readonly mapIds = cached(() => this.loadMapIds())
@@ -146,6 +148,7 @@ class Project {
   tilesets = () => this.tilesetTable.get()
   constants = () => this.constantIndex.get()
   sprites = () => this.spriteTable.get()
+  icons = () => this.iconTable.get()
   macros = () => this.macroCatalog.get()
   scripts = () => this.scriptLibrary.get()
   groups = () => MapGroups.load(this.files)
@@ -158,6 +161,7 @@ class Project {
     }
     if (path.startsWith('include/constants/') || path.startsWith('src/data/')) this.constantIndex.clear()
     if (path.startsWith('src/data/object_events/') || path.startsWith('graphics/object_events/')) this.spriteTable.clear()
+    if (path.startsWith('src/data/')) this.iconTable.clear()
     if (path.startsWith('asm/macros')) this.macroCatalog.clear()
     if (path.endsWith('map.json') || path.endsWith('map_groups.json')) this.mapIds.clear()
     if (path.endsWith('.inc') && path.startsWith('data/')) await (await this.scripts()).reload(this.files, path)

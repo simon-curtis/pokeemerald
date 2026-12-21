@@ -4,12 +4,12 @@ import { IconArrowUpRight, IconChevronLeft, IconChevronRight, IconPlugConnectedX
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { call } from '../app/api'
 import type { Blueprint } from '../project/scripts/blueprint'
-import { SearchField, TextField } from '../ui/fields'
+import { NamedField, SearchField, TextField } from '../ui/fields'
 import { control, field as fieldStyle } from '../ui/styles'
 import type { Card, Field, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
-import { waitNames, words } from './phrases'
+import { friendly, iconOf, waitNames, words } from './phrases'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -293,7 +293,15 @@ function StepPanel({
               const commit = (value: string) => reshape((next) => next.withOperand(card.id, field.index, value))
               const category = categoryFor(state.catalog, macro, field.index)
               return category ? (
-                <SearchField key={field.index} label={field.name} value={field.value} search={search(category)} onCommit={commit} />
+                <NamedField
+                  key={field.index}
+                  label={field.name}
+                  value={field.value}
+                  search={search(category)}
+                  named={friendly}
+                  icon={iconOf}
+                  onCommit={commit}
+                />
               ) : (
                 <TextField key={field.index} label={field.name} value={field.value} mono={/^[A-Z][A-Z0-9_]*$/.test(field.value)} onCommit={commit} />
               )
