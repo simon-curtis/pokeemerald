@@ -1,8 +1,9 @@
 import type { EventRecord, MapDocument } from './maps'
 
-type EventKind = 'object' | 'warp' | 'coord' | 'bg'
-type EventTemplate = 'object' | 'warp' | 'trigger' | 'weather' | 'sign' | 'hidden_item' | 'secret_base'
-type EventCollection = 'object_events' | 'warp_events' | 'coord_events' | 'bg_events'
+type EventKind = 'object' | 'warp' | 'coord' | 'bg' | 'place'
+type EventTemplate = 'object' | 'warp' | 'trigger' | 'weather' | 'sign' | 'hidden_item' | 'secret_base' | 'place'
+type EventCollection = 'object_events' | 'warp_events' | 'coord_events' | 'bg_events' | 'places'
+type EventLists = Readonly<Record<EventCollection, EventRecord[]>>
 
 interface MapEvent {
   readonly id: string
@@ -28,9 +29,18 @@ const collections: Readonly<Record<EventKind, EventCollection>> = {
   warp: 'warp_events',
   coord: 'coord_events',
   bg: 'bg_events',
+  place: 'places',
 }
 
-const templates: Readonly<Record<EventTemplate, { kind: EventKind; record: (x: number, y: number) => EventRecord }>> = {
+function newPlaceId(map: MapDocument) {
+  return `PLACE_${map.id.replace(/^MAP_/, '')}_${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+}
+
+const templates: Readonly<Record<EventTemplate, { kind: EventKind; record: (x: number, y: number, map: MapDocument) => EventRecord }>> = {
+  place: {
+    kind: 'place',
+    record: (x, y, map) => ({ place_id: newPlaceId(map), name: `Place ${(map.places?.length ?? 0) + 1}`, x, y }),
+  },
   object: {
     kind: 'object',
     record: (x, y) => ({
@@ -67,6 +77,10 @@ const templates: Readonly<Record<EventTemplate, { kind: EventKind; record: (x: n
   },
 }
 
+function eventLists(map: MapDocument): EventLists {
+  return Object.fromEntries(Object.values(collections).map((collection) => [collection, map[collection] ?? []])) as Record<EventCollection, EventRecord[]>
+}
+
 function eventId(kind: EventKind, index: number) {
   return `${kind}:${index}`
 }
@@ -93,26 +107,26 @@ function eventsOf(map: MapDocument): MapEvent[] {
 
 function eventOf(map: MapDocument, id: string): MapEvent {
   const { kind, collection, index } = locate(map, id)
-  return { id, kind, index, record: map[collection][index] }
+  return { id, kind, index, record: map[collection]![index] }
 }
 
 function withEvent(map: MapDocument, template: EventTemplate, x: number, y: number, values: EventRecord = {}): [MapDocument, string] {
   const { kind, record } = templates[template]
   const collection = collections[kind]
-  const events = [...(editable(map)[collection] ?? []), { ...record(x, y), ...values }]
+  const events = [...(editable(map)[collection] ?? []), { ...record(x, y, map), ...values }]
   return [{ ...map, [collection]: events }, eventId(kind, events.length - 1)]
 }
 
 function withEventChanged(map: MapDocument, id: string, values: EventRecord): MapDocument {
   const { collection, index } = locate(editable(map), id)
-  const unknown = Object.keys(values).filter((key) => !(key in map[collection][index]))
+  const unknown = Object.keys(values).filter((key) => !(key in map[collection]![index]))
   if (unknown.length > 0) throw new UnknownEventError(`${id}.${unknown.join(', ')}`)
-  return { ...map, [collection]: map[collection].map((record, position) => (position === index ? { ...record, ...values } : record)) }
+  return { ...map, [collection]: map[collection]!.map((record, position) => (position === index ? { ...record, ...values } : record)) }
 }
 
 function withoutEvent(map: MapDocument, id: string): MapDocument {
   const { collection, index } = locate(editable(map), id)
-  return { ...map, [collection]: map[collection].filter((_, position) => position !== index) }
+  return { ...map, [collection]: map[collection]!.filter((_, position) => position !== index) }
 }
 
 function withEventsShifted(map: MapDocument, columns: number, rows: number): MapDocument {
@@ -153,6 +167,7 @@ const eventTemplates = Object.keys(templates) as EventTemplate[]
 
 export {
   eventId,
+  eventLists,
   eventOf,
   eventsOf,
   eventsOutside,
@@ -166,6 +181,7 @@ export {
   withoutEvent,
   withoutEvents,
   type EventKind,
+  type EventLists,
   type EventTemplate,
   type MapEvent,
 }

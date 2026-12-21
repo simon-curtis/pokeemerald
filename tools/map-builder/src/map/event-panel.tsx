@@ -30,7 +30,7 @@ const ranges: Readonly<Record<string, readonly [number, number]>> = {
   movement_range_y: [0, 15],
 }
 const unscripted = new Set(['NULL', '0', '0x0', ''])
-const hidden = new Set(['type', 'graphics_id'])
+const hidden = new Set(['type', 'graphics_id', 'place_id'])
 const characterFields = ['movement_type', 'script', 'trainer_type', 'trainer_sight_or_berry_tree_id']
 const titles: Readonly<Record<string, string>> = {
   movement_type: 'movement',
@@ -108,6 +108,9 @@ function EventPanel({ session, event, onRemoved }: { session: MapSession; event:
       <header className="flex flex-col gap-0.5">
         <h2 className="text-xs font-semibold">{event.id}</h2>
         <p className="truncate text-xs text-muted">{describe(event)}</p>
+        {event.kind === 'place' && (
+          <p className="text-xs leading-4 text-muted">Move steps can walk here by name. Drag it anywhere and every script that uses it follows.</p>
+        )}
       </header>
       {leading.map(field)}
       {folded.length > 0 && event.kind === 'object' ? (

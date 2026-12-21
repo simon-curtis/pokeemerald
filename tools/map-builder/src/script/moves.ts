@@ -5,7 +5,19 @@ interface Tile {
   readonly y: number
 }
 
-type Travel = Tile & { readonly kind: 'offset' | 'at' }
+interface Landmark {
+  readonly kind: 'place' | 'character'
+  readonly value: string
+  readonly label: string
+  readonly icon?: string
+  readonly at?: Tile
+}
+
+type Goal = { readonly kind: 'tile'; readonly at: Tile } | (Landmark & { readonly missing?: boolean })
+
+type Travel =
+  | (Tile & { readonly kind: 'offset' | 'at'; readonly place?: string })
+  | { readonly kind: 'beside'; readonly label: string; readonly moved: boolean }
 
 interface Move {
   readonly name: string
@@ -17,6 +29,7 @@ interface Run extends Move {
 }
 
 const walkTo = 'walk_to'
+const walkToCharacter = 'walk_to_object'
 const furthest = 255
 const strides: readonly (readonly [RegExp, number])[] = [
   [/^jump_2_/, 2],
@@ -33,13 +46,18 @@ function movesIn(document: ScriptDocument, label: string): Move[] {
     .map(({ name, operands }) => ({ name, operands: [...operands] }))
 }
 
-function walkingTo(tile: Tile): Move {
-  return { name: walkTo, operands: [String(tile.x), String(tile.y)] }
+function walkingTo(target: Tile | Landmark): Move {
+  if (!('kind' in target)) return { name: walkTo, operands: [String(target.x), String(target.y)] }
+  return { name: target.kind === 'place' ? walkTo : walkToCharacter, operands: [target.value] }
 }
 
-function destinationOf(move: Move): Tile | undefined {
-  if (move.name !== walkTo || !move.operands.every((operand) => /^\d+$/.test(operand))) return undefined
-  return { x: Number(move.operands[0]), y: Number(move.operands[1]) }
+function goalOf({ name, operands }: Move, landmarks: readonly Landmark[]): Goal | undefined {
+  if (name === walkTo && operands.length === 2 && operands.every((operand) => /^\d+$/.test(operand)))
+    return { kind: 'tile', at: { x: Number(operands[0]), y: Number(operands[1]) } }
+  if ((name !== walkTo && name !== walkToCharacter) || operands.length !== 1) return undefined
+  const kind = name === walkTo ? 'place' : 'character'
+  const known = landmarks.find((landmark) => landmark.kind === kind && landmark.value === operands[0])
+  return known ?? { kind, value: operands[0], label: kind === 'place' ? 'a missing place' : 'a missing character', missing: true }
 }
 
 function runsOf(moves: readonly Move[]) {
@@ -56,21 +74,27 @@ function movesOf(runs: readonly Run[]): Move[] {
   return runs.flatMap(({ name, operands, count }) => Array.from({ length: count }, () => ({ name, operands })))
 }
 
-function travelled(moves: readonly Move[], from: Travel = { kind: 'offset', x: 0, y: 0 }): Travel {
+function travelled(moves: readonly Move[], landmarks: readonly Landmark[], from: Travel = { kind: 'offset', x: 0, y: 0 }): Travel {
   return moves.reduce((so, move): Travel => {
-    const destination = destinationOf(move)
-    if (destination) return { kind: 'at', ...destination }
+    const goal = goalOf(move, landmarks)
+    if (goal?.kind === 'tile') return { kind: 'at', ...goal.at }
+    if (goal?.kind === 'place' && goal.at) return { kind: 'at', ...goal.at, place: goal.label }
+    if (goal) return { kind: 'beside', label: goal.label, moved: false }
     const stride = strides.find(([pattern]) => pattern.test(move.name))?.[1] ?? 0
+    if (stride === 0) return so
+    if (so.kind === 'beside') return { ...so, moved: true }
     const way = wayOf(move.name)
     const across = way === 'left' ? -stride : way === 'right' ? stride : 0
     const along = way === 'up' ? -stride : way === 'down' ? stride : 0
-    return { ...so, x: so.x + across, y: so.y + along }
+    return { kind: so.kind, x: so.x + across, y: so.y + along }
   }, from)
 }
 
-function travelOf(moves: readonly Move[]) {
-  const { kind, x, y } = travelled(moves)
-  if (kind === 'at') return `Ends on (${x}, ${y})`
+function travelOf(moves: readonly Move[], landmarks: readonly Landmark[]) {
+  const end = travelled(moves, landmarks)
+  if (end.kind === 'beside') return `Ends ${end.moved ? 'near' : 'next to'} ${end.label}`
+  const { kind, x, y, place } = end
+  if (kind === 'at') return place === undefined ? `Ends on (${x}, ${y})` : `Ends at ${place}`
   const parts = [x !== 0 && `${Math.abs(x)} ${x > 0 ? 'right' : 'left'}`, y !== 0 && `${Math.abs(y)} ${y > 0 ? 'down' : 'up'}`].filter(Boolean)
   return parts.length === 0 ? 'Ends where it started' : `Ends ${parts.join(', ')} of where it started`
 }
@@ -80,21 +104,22 @@ function moveName(name: string) {
   return [first[0].toUpperCase() + first.slice(1), ...rest].join(' ')
 }
 
-function runSummary(run: Run) {
-  if (run.name === walkTo) return `(${run.operands.join(', ')})`
+function runSummary(run: Run, landmarks: readonly Landmark[]) {
+  const goal = goalOf(run, landmarks)
+  if (goal) return goal.kind === 'tile' ? `(${goal.at.x}, ${goal.at.y})` : goal.label
   const arrow = arrows[wayOf(run.name) ?? ''] ?? '·'
   return `${run.name.startsWith('face_') ? 'face ' : ''}${arrow}${run.count > 1 ? run.count : ''}`
 }
 
-function moveSummary(moves: readonly Move[]) {
+function moveSummary(moves: readonly Move[], landmarks: readonly Landmark[]) {
   const runs = runsOf(moves)
-  const shown = runs.slice(0, 5).map(runSummary)
+  const shown = runs.slice(0, 5).map((run) => runSummary(run, landmarks))
   return `${shown.join(' › ')}${runs.length > shown.length ? ' …' : ''}` || 'No moves yet'
 }
 
 export {
-  destinationOf,
   furthest,
+  goalOf,
   moveName,
   movesIn,
   movesOf,
@@ -105,6 +130,8 @@ export {
   walkingTo,
   walkTo,
   wayOf,
+  type Goal,
+  type Landmark,
   type Move,
   type Run,
   type Tile,

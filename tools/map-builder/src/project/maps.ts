@@ -18,6 +18,7 @@ type MapDocument = {
   warp_events: EventRecord[]
   coord_events: EventRecord[]
   bg_events: EventRecord[]
+  places?: EventRecord[]
   shared_events_map?: string
   shared_scripts_map?: string
   [property: string]: unknown

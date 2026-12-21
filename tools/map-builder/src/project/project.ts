@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { words } from './binary'
 import { ConstantIndex, type ConstantCategory } from './constants'
-import { eventsOutside, withEventsShifted, withoutEvents } from './events'
+import { eventLists, eventsOutside, withEventsShifted, withoutEvents, type EventLists } from './events'
 import type { ProjectFiles } from './files'
 import { LayoutTable, type Layout } from './layouts'
 import { BlockGrid, unpackBlock, type Block } from './map-bin'
@@ -43,7 +43,7 @@ interface LayoutView {
 
 interface MapView extends LayoutView {
   readonly map: MapDocument
-  readonly events: Pick<MapDocument, 'object_events' | 'warp_events' | 'coord_events' | 'bg_events'>
+  readonly events: EventLists
   readonly eventsOwner: string
   readonly scriptsOwner: string
   readonly sharesLayoutWith: readonly string[]
@@ -191,12 +191,7 @@ class Project {
     return {
       ...view,
       map,
-      events: {
-        object_events: owner.object_events ?? [],
-        warp_events: owner.warp_events ?? [],
-        coord_events: owner.coord_events ?? [],
-        bg_events: owner.bg_events ?? [],
-      },
+      events: eventLists(owner),
       eventsOwner,
       scriptsOwner: map.shared_scripts_map ?? map.name,
       sharesLayoutWith: sharing.map((other) => other.name),
@@ -259,10 +254,11 @@ class Project {
     await this.files.writeBytes(layout.blockdata_filepath, grid.withBlocks(merged).encode())
   }
 
-  async setEvents(name: string, events: MapView['events']) {
+  async setEvents(name: string, { places, ...events }: EventLists) {
     const map = await this.map(name)
     const owner = map.shared_events_map === undefined ? map : await this.map(map.shared_events_map)
-    await writeMap(this.files, { ...owner, ...events })
+    const { places: _places, ...rest } = owner
+    await writeMap(this.files, { ...rest, ...events, ...(places.length > 0 ? { places } : {}) })
   }
 
   async editMap(name: string, edit: (map: MapDocument) => MapDocument) {

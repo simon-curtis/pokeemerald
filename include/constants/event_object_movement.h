@@ -243,6 +243,7 @@
 #define MOVEMENT_ACTION_FLY_UP                          0x9C
 #define MOVEMENT_ACTION_FLY_DOWN                        0x9D
 
+#define MOVEMENT_ACTION_WALK_TO_OBJECT 0xFB
 #define MOVEMENT_ACTION_WALK_TO  0xFC
 #define MOVEMENT_ACTION_WALKED   0xFD
 #define MOVEMENT_ACTION_STEP_END 0xFE

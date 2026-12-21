@@ -164,11 +164,19 @@
 	create_movement_action fly_down, MOVEMENT_ACTION_FLY_DOWN
 
 	@ Walks to the map tile (x, y) from wherever the object stands, going around anything in the way.
+	@ When something solid is on the tile, the object stops next to it and faces it.
 	@ When no route exists the movement ends here.
 	.macro walk_to x:req, y:req
 	.byte MOVEMENT_ACTION_WALK_TO
 	.byte \x
 	.byte \y
+	.endm
+
+	@ Walks up to the object with the given local id, wherever it stands, and faces it.
+	@ When the object is hidden or no route exists the movement ends here.
+	.macro walk_to_object localId:req
+	.byte MOVEMENT_ACTION_WALK_TO_OBJECT
+	.byte \localId
 	.endm
 
 	create_movement_action step_end, MOVEMENT_ACTION_STEP_END

@@ -40,7 +40,17 @@ import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
 import { appearance, persisted, testing, usePersisted } from '../app/preferences'
-import { eventOf, eventsOf, eventTemplates, withEvent, withEventChanged, withEventsMoved, withoutEvent, type EventTemplate } from '../project/events'
+import {
+  eventLists,
+  eventOf,
+  eventsOf,
+  eventTemplates,
+  withEvent,
+  withEventChanged,
+  withEventsMoved,
+  withoutEvent,
+  type EventTemplate,
+} from '../project/events'
 import { CommandPalette, type CommandSection } from '../ui/command'
 import { Log } from '../ui/log'
 import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
@@ -249,8 +259,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     }))
     const { carried, bystanders } = lifted(standing, from, shift, state.bystanders)
     if (carried.length === 0) return session.moveTiles(from, shift, changes, null, bystanders)
-    const { object_events, warp_events, coord_events, bg_events } = withEventsMoved(session.map, carried, shift.dx, shift.dy)
-    session.moveTiles(from, shift, changes, { object_events, warp_events, coord_events, bg_events }, bystanders)
+    session.moveTiles(from, shift, changes, eventLists(withEventsMoved(session.map, carried, shift.dx, shift.dy)), bystanders)
   }
   const paste = () => {
     if (!clipboard) return

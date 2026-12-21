@@ -52,6 +52,7 @@ const badges: Readonly<Record<string, { letter: string; color: string }>> = {
   warp: { letter: 'W', color: 'bg-violet-500' },
   coord: { letter: 'T', color: 'bg-emerald-500' },
   bg: { letter: 'S', color: 'bg-amber-500' },
+  place: { letter: 'P', color: 'bg-rose-500' },
 }
 
 const replyWindow = 250
@@ -72,7 +73,7 @@ function describe(event: MapEvent) {
       ? String(record.graphics_id).replace('OBJ_EVENT_GFX_', '')
       : kind === 'warp'
         ? `to ${String(record.dest_map).replace('MAP_', '')}`
-        : String(record.type ?? '')
+        : String(record.type ?? record.name ?? '')
   return `${kind} ${index} ${subject} at ${record.x}, ${record.y}`.toLowerCase()
 }
 
@@ -92,7 +93,16 @@ const EventPart = ({ value, ...props }: { value: string } & Omit<PartProps<'div'
 function Sprite({ event, size }: { event: MapEvent; size?: SpriteSize }) {
   const badge = badges[event.kind]
   if (badge)
-    return <span className={`grid size-full place-items-center rounded-sm text-[9px] font-bold text-white opacity-85 ${badge.color}`}>{badge.letter}</span>
+    return (
+      <span className={`relative grid size-full place-items-center rounded-sm text-[9px] font-bold text-white opacity-85 ${badge.color}`}>
+        {badge.letter}
+        {event.kind === 'place' && (
+          <span className="pointer-events-none absolute top-full left-1/2 mt-px -translate-x-1/2 rounded-sm bg-black/75 px-0.5 text-[5px] leading-[7px] font-semibold whitespace-nowrap">
+            {String(event.record.name)}
+          </span>
+        )}
+      </span>
+    )
   if (!size) return <span className="grid size-full place-items-center rounded-full bg-sky-500 text-[9px] font-bold text-white">?</span>
   const facing = facingOf(event)
   return (

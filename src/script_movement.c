@@ -1,5 +1,6 @@
 #include "global.h"
 #include "script_movement.h"
+#include "event_data.h"
 #include "event_object_movement.h"
 #include "fieldmap.h"
 #include "malloc.h"
@@ -11,12 +12,14 @@
 #define ROUTE_WINDOW 41
 #define ROUTE_MAX_STEPS 64
 #define ROUTE_START 0xFF
+#define ROUTE_OCCUPIED 0xFE
 #define ROUTE_BLOCKING_COLLISION (~(1 << (COLLISION_OUTSIDE_RANGE - 1)))
+#define ROUTE_OBJECT_COLLISION (1 << (COLLISION_OBJECT_EVENT - 1))
 
 struct WalkToRoute
 {
     const u8 *resumeScript;
-    u8 steps[ROUTE_MAX_STEPS + 1];
+    u8 steps[ROUTE_MAX_STEPS + 2];
 };
 
 static void ScriptMovement_StartMoveObjects(u8 priority);
@@ -227,7 +230,39 @@ static void ScriptMovement_MoveObjects(u8 taskId)
     }
 }
 
-static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *route)
+static bool8 IsWaitingOffScreen(const struct ObjectEventTemplate *template)
+{
+    u8 objEventId;
+
+    return !FlagGet(template->flagId)
+        && TryGetObjectEventIdByLocalIdAndMap(template->localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
+}
+
+static bool8 FindObject(u8 localId, s16 *x, s16 *y)
+{
+    u8 objEventId;
+    u8 i;
+
+    if (!TryGetObjectEventIdByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId))
+    {
+        *x = gObjectEvents[objEventId].currentCoords.x - MAP_OFFSET;
+        *y = gObjectEvents[objEventId].currentCoords.y - MAP_OFFSET;
+        return TRUE;
+    }
+    for (i = 0; i < gMapHeader.events->objectEventCount; i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+
+        if (template->localId != localId || FlagGet(template->flagId))
+            continue;
+        *x = template->x;
+        *y = template->y;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 stopBeside, u8 *route)
 {
     s16 mapWidth = gMapHeader.mapLayout->width;
     s16 mapHeight = gMapHeader.mapLayout->height;
@@ -241,7 +276,8 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
     u8 savedBehavior = obj->currentMetatileBehavior;
     u8 savedElevation = obj->currentElevation;
     u16 area = width * height;
-    u16 start, target, head, tail, tile;
+    u16 start, target, arrival, head, tail, tile;
+    u8 arrivalDir = DIR_NONE;
     u16 *queue;
     u8 *cameFrom, *elevations, *distances;
     s16 i;
@@ -262,9 +298,24 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
     cameFrom[start] = ROUTE_START;
     elevations[start] = savedElevation;
     queue[0] = start;
+    if (MapGridGetCollisionAt(targetX + MAP_OFFSET, targetY + MAP_OFFSET))
+        stopBeside = TRUE;
+    for (i = 0; i < gMapHeader.events->objectEventCount; i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+
+        if (template->x < minX || template->x >= minX + width || template->y < minY || template->y >= minY + height
+         || !IsWaitingOffScreen(template))
+            continue;
+        tile = (template->y - minY) * width + template->x - minX;
+        if (tile == target)
+            stopBeside = TRUE;
+        else if (tile != start)
+            cameFrom[tile] = ROUTE_OCCUPIED;
+    }
     obj->trackedByCamera = FALSE;
 
-    for (head = 0, tail = 1; head < tail && cameFrom[target] == DIR_NONE; head++)
+    for (head = 0, tail = 1; head < tail && cameFrom[target] == DIR_NONE && arrivalDir == DIR_NONE; head++)
     {
         s16 x, y;
         u8 tileElevation;
@@ -281,7 +332,7 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
         for (i = -1; i < (s16)ARRAY_COUNT(sRouteDirs); i++)
         {
             u8 dir = i < 0 ? cameFrom[tile] : sRouteDirs[i];
-            u8 nextElevation;
+            u8 nextElevation, collision;
             s16 nextX, nextY;
             u16 next;
 
@@ -292,8 +343,16 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
             if (nextX < minX || nextX >= minX + width || nextY < minY || nextY >= minY + height)
                 continue;
             next = (nextY - minY) * width + nextX - minX;
-            if (cameFrom[next] != DIR_NONE
-             || GetCollisionFlagsAtCoords(obj, nextX + MAP_OFFSET, nextY + MAP_OFFSET, dir) & ROUTE_BLOCKING_COLLISION)
+            if (cameFrom[next] != DIR_NONE)
+                continue;
+            collision = GetCollisionFlagsAtCoords(obj, nextX + MAP_OFFSET, nextY + MAP_OFFSET, dir) & ROUTE_BLOCKING_COLLISION;
+            if (next == target && (stopBeside || collision & ROUTE_OBJECT_COLLISION))
+            {
+                arrival = tile;
+                arrivalDir = dir;
+                break;
+            }
+            if (collision)
                 continue;
             nextElevation = MapGridGetElevationAt(nextX + MAP_OFFSET, nextY + MAP_OFFSET);
             cameFrom[next] = dir;
@@ -307,13 +366,20 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
     obj->currentMetatileBehavior = savedBehavior;
     obj->currentElevation = savedElevation;
 
-    if (cameFrom[target] == DIR_NONE)
+    if (arrivalDir == DIR_NONE)
     {
-        Free(queue);
-        return FALSE;
+        if (cameFrom[target] == DIR_NONE)
+        {
+            Free(queue);
+            return FALSE;
+        }
+        arrival = target;
     }
-    route[distances[target]] = MOVEMENT_ACTION_WALKED;
-    for (tile = target; tile != start; tile -= sRouteDy[cameFrom[tile]] * width + sRouteDx[cameFrom[tile]])
+    i = distances[arrival];
+    if (arrivalDir != DIR_NONE)
+        route[i++] = GetFaceDirectionMovementAction(arrivalDir);
+    route[i] = MOVEMENT_ACTION_WALKED;
+    for (tile = arrival; tile != start; tile -= sRouteDy[cameFrom[tile]] * width + sRouteDx[cameFrom[tile]])
         route[distances[tile] - 1] = GetWalkNormalMovementAction(cameFrom[tile]);
     Free(queue);
     return TRUE;
@@ -321,7 +387,13 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, u8 *ro
 
 static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
 {
+    bool8 toObject = *movementScript == MOVEMENT_ACTION_WALK_TO_OBJECT;
+    s16 x = movementScript[1];
+    s16 y = movementScript[2];
     u8 i;
+
+    if (toObject && !FindObject(movementScript[1], &x, &y))
+        return sMovementEnd;
 
     for (i = 0; i < ARRAY_COUNT(sWalkToRoutes); i++)
     {
@@ -329,9 +401,9 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
 
         if (route->resumeScript != NULL)
             continue;
-        if (!FindRoute(obj, movementScript[1], movementScript[2], route->steps))
+        if (!FindRoute(obj, x, y, toObject, route->steps))
             return sMovementEnd;
-        route->resumeScript = movementScript + 3;
+        route->resumeScript = movementScript + (toObject ? 2 : 3);
         return route->steps;
     }
     return movementScript;
@@ -359,12 +431,12 @@ static void ScriptMovement_TakeStep(u8 taskId, u8 moveScrId, u8 objEventId, cons
 
     if (*movementScript == MOVEMENT_ACTION_WALKED)
         movementScript = FinishWalkTo(movementScript);
-    if (*movementScript == MOVEMENT_ACTION_WALK_TO)
+    if (*movementScript == MOVEMENT_ACTION_WALK_TO || *movementScript == MOVEMENT_ACTION_WALK_TO_OBJECT)
         movementScript = StartWalkTo(&gObjectEvents[objEventId], movementScript);
     SetMovementScript(moveScrId, movementScript);
 
     nextMoveActionId = *movementScript;
-    if (nextMoveActionId == MOVEMENT_ACTION_WALK_TO || nextMoveActionId == MOVEMENT_ACTION_WALKED)
+    if (nextMoveActionId == MOVEMENT_ACTION_WALK_TO || nextMoveActionId == MOVEMENT_ACTION_WALK_TO_OBJECT || nextMoveActionId == MOVEMENT_ACTION_WALKED)
         return;
     if (nextMoveActionId == MOVEMENT_ACTION_STEP_END)
     {

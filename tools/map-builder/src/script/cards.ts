@@ -5,7 +5,7 @@ import type { MacroCatalog } from '../project/scripts/macros'
 import { spoken } from './dialogue'
 import type { Point } from './layout'
 import { categoryFor } from './model'
-import { movesIn, moveSummary } from './moves'
+import { movesIn, moveSummary, type Landmark } from './moves'
 import { fieldName, friendly, iconOf, phraseOf, pinName, waitName, type Tone } from './phrases'
 import { stepKey } from './session'
 
@@ -16,13 +16,6 @@ interface Field {
   readonly value: string
   readonly shown: string
   readonly icon?: string
-}
-
-interface Member {
-  readonly value: string
-  readonly label: string
-  readonly icon?: string
-  readonly at?: { readonly x: number; readonly y: number }
 }
 
 interface Socket {
@@ -54,7 +47,14 @@ interface Wire {
 }
 
 const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 8, columnGap: 36, rowGap: 44 }
-function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, cast: readonly Member[]): Field[] {
+function fieldsOf(
+  blueprint: Blueprint,
+  step: Step,
+  document: ScriptDocument,
+  flow: ScriptFlow,
+  catalog: MacroCatalog,
+  landmarks: readonly Landmark[],
+): Field[] {
   const macro = catalog.find(step.name)
   const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
   const waiting = blueprint
@@ -72,17 +72,24 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
     if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]
-    if (kind === 'movement') return [{ kind: 'moves', index, name: 'path', value, shown: moveSummary(movesIn(document, value)) }]
-    const member = categoryFor(catalog, macro, index) === 'localIds' ? cast.find((each) => each.value === value) : undefined
+    if (kind === 'movement') return [{ kind: 'moves', index, name: 'path', value, shown: moveSummary(movesIn(document, value), landmarks) }]
+    const member = categoryFor(catalog, macro, index) === 'localIds' ? landmarks.find((each) => each.value === value) : undefined
     return [{ kind: 'value', index, name: member ? 'who' : name, value, shown: member?.label ?? friendly(value), icon: member ? member.icon : iconOf(value) }]
   })
   return [...operands, ...waiting]
 }
 
-function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, entryTitle: string, cast: readonly Member[]): Card[] {
+function cardsOf(
+  blueprint: Blueprint,
+  document: ScriptDocument,
+  flow: ScriptFlow,
+  catalog: MacroCatalog,
+  entryTitle: string,
+  landmarks: readonly Landmark[],
+): Card[] {
   return blueprint.steps.map((step): Card => {
     const entry = step.kind === 'entry'
-    const fields = entry ? [] : fieldsOf(blueprint, step, document, flow, catalog, cast)
+    const fields = entry ? [] : fieldsOf(blueprint, step, document, flow, catalog, landmarks)
     const body = fields.reduce((sum, field) => sum + (field.kind === 'text' ? sizes.text : sizes.value), 0)
     const pins = blueprint.pins(step)
     const sockets = pins.map((pin): Socket => ({
@@ -154,4 +161,4 @@ function arrangedCards(cards: readonly Card[], pinned: Readonly<Record<string, P
   return Object.fromEntries(cards.map((card) => [card.id, pinned[card.key] ?? placed.get(card.id)!]))
 }
 
-export { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field, type Member, type Socket, type Wire }
+export { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field, type Socket, type Wire }
