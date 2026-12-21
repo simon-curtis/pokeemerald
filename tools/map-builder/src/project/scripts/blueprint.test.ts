@@ -163,3 +163,22 @@ test('a wait beside the step it belongs to is a switch on that step, not a step 
   const loud = blueprint.withWait(cry.id, 'quiet', false).withWait(sound.id, 'waited', true).written(document).document.print()
   expect(loud).toBe(source.replace('\twaitse\n', '').replace('SE_PIN\n', 'SE_PIN\n\twaitse\n'))
 })
+
+test('a wait one step later means the step in between runs alongside', () => {
+  const source = [
+    'Town_EventScript_Roar::',
+    '\tplaymoncry SPECIES_GROUDON, CRY_MODE_ENCOUNTER',
+    '\tmsgbox Town_Text_Roar, MSGBOX_DEFAULT',
+    '\twaitmoncry',
+    '\tend',
+    '',
+  ].join('\n')
+  const { document, blueprint } = read(source, 'Town_EventScript_Roar')
+  const [cry, say] = blueprint.steps.filter((step) => step.kind === 'command')
+  expect(blueprint.steps.map((step) => step.name)).toEqual(['', 'playmoncry', 'msgbox'])
+  expect([cry.over, say.stop]).toEqual([true, 'end'])
+  expect(blueprint.written(document).document.print()).toBe(source)
+  const waited = blueprint.withWait(cry.id, 'waited', true).written(document).document.print()
+  expect(waited).toBe(source.replace('\twaitmoncry\n', '').replace('ENCOUNTER\n', 'ENCOUNTER\n\twaitmoncry\n'))
+  expect(blueprint.without(say.id).written(document).document.print()).toBe(source.replace('\tmsgbox Town_Text_Roar, MSGBOX_DEFAULT\n', ''))
+})

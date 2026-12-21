@@ -82,6 +82,11 @@ const phrases: Readonly<Record<string, Phrase>> = {
 
 const waitNames: Readonly<Record<Wait, { readonly label: string; readonly hint: string; readonly short: string }>> = {
   quiet: { label: 'Wait for other sounds first', hint: 'A sound that is still playing finishes before this starts.', short: 'for other sounds first' },
+  over: {
+    label: 'Run alongside the next step',
+    hint: 'The next step starts straight away, and the script waits for this one to finish after it.',
+    short: 'after the next step',
+  },
   waited: { label: 'Wait until it finishes', hint: 'The next step starts only when this one is over.', short: 'until it finishes' },
 }
 const pinNames: Readonly<Record<string, string>> = { next: 'then', yes: 'yes', no: 'no', branch: 'if so', call: 'run' }
