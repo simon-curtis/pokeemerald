@@ -31,7 +31,7 @@ With `--supervised`, an engine update that changes the editor installs its packa
 ## Pages
 
 - `/?map=<Name>`: the map editor, which works in one of four modes (`1` to `4`):
-  - **Tiles** paints metatiles from the palette with the pencil, rectangle, fill and multi-tile stamps. A painted tile takes its usual movement with it: the collision and level it most often has in the original game's maps, or walkable ground for a tile those maps never use.
+  - **Tiles** paints metatiles from the palette with the pencil, rectangle, fill and multi-tile stamps. A painted tile takes its usual movement with it: the collision and level it most often has in the original game's maps, or walkable ground for a tile those maps never use. **Give every tile its usual movement** in the Map menu does the same for the whole map in one undo step.
   - **Movement** paints only where the player can walk, from named swatches (ground, blocked, water, stairs or ramp, raised, bridge, or any collision and level), and tints every cell that is not plain walkable ground.
   - **Characters** places object events from a grid of every sprite: pick one, then click a tile. A selected character shows its movement, script and trainer settings first, with the remaining fields under **More**.
   - **Events** places, moves, edits and deletes warps, triggers, weather, signs, hidden items and secret bases.

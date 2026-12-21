@@ -1,4 +1,4 @@
-import type { CellLayer, Stamp } from './cells'
+import type { CellChange, CellLayer, Stamp } from './cells'
 import { layerValue, withLayer } from './cells'
 import { movementColor } from './render'
 
@@ -81,6 +81,14 @@ function withUsualMovement(stamp: Stamp, movement: readonly number[]): Stamp {
   return { ...stamp, cells: stamp.cells.map((cell) => (cell & 0x3ff) | ((movement[cell & 0x3ff] ?? startingBrush.elevation << 2) << 10)) }
 }
 
+function usualMovementChanges(cells: Uint16Array, movement: readonly number[]): CellChange[] {
+  return Array.from(cells, (before, index) => ({
+    index,
+    before,
+    after: withUsualMovement({ width: 1, height: 1, cells: [before] }, movement).cells[0],
+  })).filter((change) => change.before !== change.after)
+}
+
 export {
   brushFrom,
   brushWith,
@@ -94,6 +102,7 @@ export {
   startingBrush,
   swatchColor,
   swatches,
+  usualMovementChanges,
   withUsualMovement,
   type MovementBrush,
 }
