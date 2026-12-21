@@ -1,0 +1,229 @@
+import { createUndoStack } from '@ui-sdk/core'
+import { call } from '../app/api'
+import { atlasFor, type Atlas } from '../app/graphics'
+import type { OperationOutput } from '../operations/operations'
+import { applied, type CellChange } from './cells'
+import type { Placed } from './render'
+
+type MapView = OperationOutput<'get_map'>
+type EventLists = MapView['events']
+type Properties = Parameters<typeof call<'set_properties'>>[1]['properties']
+
+interface MapDocument {
+  readonly cells: Uint16Array
+  readonly events: EventLists
+  readonly properties: Properties
+}
+
+interface MapState extends MapDocument {
+  readonly view: MapView
+  readonly atlas: Atlas
+  readonly neighbors: readonly (Placed & { readonly name: string })[]
+  readonly canUndo: boolean
+  readonly canRedo: boolean
+  readonly saving: boolean
+  readonly failure?: string
+}
+
+type Size = MapView['layout']
+
+const offsets: Partial<Record<string, (map: Size, neighbor: Size, offset: number) => [column: number, row: number]>> = {
+  up: (_, neighbor, offset) => [offset, -neighbor.height],
+  down: (map, _, offset) => [offset, map.height],
+  left: (_, neighbor, offset) => [-neighbor.width, offset],
+  right: (map, _, offset) => [map.width, offset],
+}
+
+async function loadNeighbors(view: MapView) {
+  const placed = view.neighbors.map(async (neighbor) => {
+    const place = offsets[neighbor.direction]
+    if (!place) return []
+    const { layout, cells } = await call('get_layout', { map: neighbor.name })
+    const atlas = await atlasFor(layout.primary_tileset, layout.secondary_tileset)
+    const [column, row] = place(view.layout, layout, neighbor.offset)
+    return [{ name: neighbor.name, column, row, width: layout.width, height: layout.height, cells, atlas: atlas.image }]
+  })
+  return (await Promise.all(placed)).flat()
+}
+
+const editableProperties = [
+  'music',
+  'weather',
+  'map_type',
+  'region_map_section',
+  'battle_scene',
+  'requires_flash',
+  'allow_cycling',
+  'allow_escaping',
+  'allow_running',
+  'show_map_name',
+] as const
+
+function propertiesOf(view: MapView) {
+  return Object.fromEntries(editableProperties.map((key) => [key, view.map[key]])) as Properties
+}
+
+async function load(name: string) {
+  const view = await call('get_map', { map: name })
+  const [atlas, neighbors] = await Promise.all([atlasFor(view.layout.primary_tileset, view.layout.secondary_tileset), loadNeighbors(view)])
+  return { view, atlas, neighbors, document: { cells: Uint16Array.from(view.cells), events: view.events, properties: propertiesOf(view) } }
+}
+
+type Loaded = Awaited<ReturnType<typeof load>>
+
+class MapSession {
+  private loaded: Loaded
+  private document: MapDocument
+  private current: MapState
+  private readonly history: ReturnType<typeof createUndoStack<MapDocument>>
+  private readonly listeners = new Set<() => void>()
+  private queue: Promise<unknown> = Promise.resolve()
+  private pendingSaves = 0
+  private failure?: string
+
+  private constructor(loaded: Loaded) {
+    this.loaded = loaded
+    this.document = loaded.document
+    this.history = createUndoStack(loaded.document)
+    this.current = this.snapshot()
+  }
+
+  static async open(name: string) {
+    return new MapSession(await load(name))
+  }
+
+  get name() {
+    return this.loaded.view.name
+  }
+
+  state = () => this.current
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+
+  paint(changes: readonly CellChange[]) {
+    if (changes.length > 0) this.commit({ ...this.document, cells: applied(this.document.cells, changes, 'after') })
+  }
+
+  setEvents(events: EventLists) {
+    this.commit({ ...this.document, events })
+  }
+
+  editEvents(edit: (map: MapView['map']) => MapView['map']) {
+    try {
+      const { object_events, warp_events, coord_events, bg_events } = edit(this.map)
+      this.setEvents({ object_events, warp_events, coord_events, bg_events })
+    } catch (error) {
+      this.failure = error instanceof Error ? error.message : String(error)
+      this.publish()
+    }
+  }
+
+  get map(): MapView['map'] {
+    return { ...this.loaded.view.map, ...this.document.events }
+  }
+
+  setProperties(properties: Properties) {
+    this.commit({ ...this.document, properties: { ...this.document.properties, ...properties } })
+  }
+
+  undo() {
+    const previous = this.history.undo()
+    if (previous) this.show(previous)
+  }
+
+  redo() {
+    const next = this.history.redo()
+    if (next) this.show(next)
+  }
+
+  async leave(url: string) {
+    await this.queue
+    location.assign(url)
+  }
+
+  depends(path: string) {
+    const { layout, eventsOwner, name } = this.loaded.view
+    const own = [
+      `data/maps/${name}/map.json`,
+      `data/maps/${eventsOwner}/map.json`,
+      'data/layouts/layouts.json',
+      layout.blockdata_filepath,
+      layout.border_filepath,
+    ]
+    return own.includes(path) || path.startsWith('data/tilesets/')
+  }
+
+  async reload() {
+    await this.queue
+    this.adopt(await load(this.name))
+  }
+
+  private commit(next: MapDocument) {
+    this.history.record(next)
+    this.show(next)
+  }
+
+  private adopt(loaded: Loaded) {
+    this.loaded = loaded
+    this.document = loaded.document
+    this.history.reset(loaded.document)
+    this.publish()
+  }
+
+  private show(next: MapDocument) {
+    const map = this.name
+    const previous = this.document
+    this.document = next
+    if (next.cells !== previous.cells) {
+      const width = this.loaded.view.layout.width
+      const changes = [...next.cells].flatMap((cell, index) =>
+        cell === previous.cells[index]
+          ? []
+          : [{ x: index % width, y: Math.floor(index / width), metatile: cell & 0x3ff, collision: (cell >> 10) & 3, elevation: cell >> 12 }],
+      )
+      if (changes.length > 0) this.save(() => call('paint', { map, changes }))
+    }
+    if (next.events !== previous.events) this.save(() => call('set_events', { map, events: next.events }))
+    if (next.properties !== previous.properties) this.save(() => call('set_properties', { map, properties: next.properties }))
+    this.publish()
+  }
+
+  private save(write: () => Promise<unknown>) {
+    this.pendingSaves++
+    this.queue = this.queue.then(write).then(
+      () => this.settled(),
+      (error: unknown) => this.settled(error instanceof Error ? error.message : String(error)),
+    )
+  }
+
+  private settled(failure?: string) {
+    this.pendingSaves--
+    this.failure = failure
+    if (failure === undefined) return this.publish()
+    void load(this.name).then((loaded) => this.adopt(loaded))
+  }
+
+  private snapshot(): MapState {
+    const { view, atlas, neighbors } = this.loaded
+    return {
+      ...this.document,
+      view,
+      atlas,
+      neighbors,
+      canUndo: this.history.canUndo(),
+      canRedo: this.history.canRedo(),
+      saving: this.pendingSaves > 0,
+      ...(this.failure === undefined ? {} : { failure: this.failure }),
+    }
+  }
+
+  private publish() {
+    this.current = this.snapshot()
+    this.listeners.forEach((listener) => listener())
+  }
+}
+
+export { MapSession, type EventLists, type MapDocument, type MapState, type MapView, type Properties }
