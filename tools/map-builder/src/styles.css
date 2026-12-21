@@ -87,16 +87,26 @@ body {
 @utility grain {
   isolation: isolate;
 
-  &::before {
+  &::before,
+  &::after {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
     border-radius: inherit;
     background-image: url('./assets/noise.png');
+    pointer-events: none;
+  }
+
+  &::before {
+    z-index: -1;
+    mix-blend-mode: soft-light;
+    opacity: 0.35;
+  }
+
+  &::after {
+    z-index: 1;
     mix-blend-mode: var(--grain-blend);
     opacity: var(--grain-opacity);
-    pointer-events: none;
   }
 }
 
