@@ -38,6 +38,7 @@ function usePersisted<Value>(store: Persisted<Value>) {
 type Theme = 'dark' | 'light'
 
 const appearance = persisted('map-builder.appearance', { theme: 'dark' as Theme })
+const testing = persisted('map-builder.testing', { skipIntro: true })
 
 function applyTheme() {
   document.documentElement.dataset.theme = appearance.get().theme
@@ -46,4 +47,4 @@ function applyTheme() {
 appearance.subscribe(applyTheme)
 applyTheme()
 
-export { appearance, persisted, usePersisted, type Persisted, type Theme }
+export { appearance, persisted, testing, usePersisted, type Persisted, type Theme }

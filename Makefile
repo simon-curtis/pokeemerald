@@ -112,7 +112,8 @@ INCLUDE_CPP_ARGS := $(INCLUDE_DIRS:%=-iquote %)
 INCLUDE_SCANINC_ARGS := $(INCLUDE_DIRS:%=-I %)
 
 O_LEVEL ?= 2
-CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN)
+SKIP_INTRO ?= 0
+CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN) -DSKIP_INTRO=$(SKIP_INTRO)
 ifeq ($(MODERN),0)
   CPPFLAGS += -I tools/agbcc/include -I tools/agbcc -nostdinc -undef -std=gnu89
   CC1 := tools/agbcc/bin/agbcc$(EXE)
@@ -293,6 +294,13 @@ $(C_BUILDDIR)/librfu_intr.o: CFLAGS := -O2 -mthumb-interwork -quiet
 else
 $(C_BUILDDIR)/librfu_intr.o: CFLAGS := -mthumb-interwork -O2 -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t -fno-toplevel-reorder -Wno-pointer-to-int-cast -fno-strict-aliasing
 endif
+
+# intro.o is rebuilt whenever SKIP_INTRO differs from the build before
+SKIP_INTRO_STAMP := $(OBJ_DIR)/skip_intro_$(SKIP_INTRO)
+ifeq (,$(wildcard $(SKIP_INTRO_STAMP)))
+  $(shell rm -f $(OBJ_DIR)/skip_intro_* && mkdir -p $(OBJ_DIR) && touch $(SKIP_INTRO_STAMP))
+endif
+$(C_BUILDDIR)/intro.o: $(SKIP_INTRO_STAMP)
 
 # Dependency rules (for the *.c & *.s sources to .o files)
 # Have to be explicit or else missing files won't be reported.

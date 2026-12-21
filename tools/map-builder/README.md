@@ -12,7 +12,7 @@ bun run start    # production build served by the local server
 
 The server prints its URL. It listens on `127.0.0.1` only, starts at port 3000 and takes the next free port (`--port` picks another start). `--root` points it at a different checkout; by default it walks up from this directory to the repository root.
 
-Building the game uses `make` in the repository root. **Download** builds it and saves the ROM as `pokeemerald.gba` for an emulator of your own. **Play** builds it and opens `/play.html`, which runs the ROM in the browser with mGBA compiled to WebAssembly, so no emulator is installed anywhere. `MAP_BUILDER_ROM` (default `pokeemerald.gba`) names the ROM file.
+Building the game uses `make` in the repository root. **Download** builds it and saves the ROM as `pokeemerald.gba` for an emulator of your own. **Play** builds it and opens `/play.html`, which runs the ROM in the browser with mGBA compiled to WebAssembly, so no emulator is installed anywhere. The switch beside **Play** makes **Build** and **Play** skip the intro: the game boots straight into its save, or into a new game as a boy named PLAYER when there is none (`make SKIP_INTRO=1`). **Download** always keeps the intro. `MAP_BUILDER_ROM` (default `pokeemerald.gba`) names the ROM file.
 
 ## Hosting
 

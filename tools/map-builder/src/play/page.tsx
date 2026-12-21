@@ -1,6 +1,7 @@
 import { IconArrowLeft, IconMaximize, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { announce, call, listen, type BuildEvent } from '../app/api'
+import { testing } from '../app/preferences'
 import { Bar, BarButton, BarSeparator } from '../ui/toolbar'
 import { control, keycap } from '../ui/styles'
 import { GameConsole } from './console'
@@ -45,7 +46,7 @@ const address = (build: boolean) => `play.html${build || embedded ? '?' : ''}${[
 async function requestBuild() {
   if (!new URLSearchParams(location.search).has('build')) return
   history.replaceState(null, '', address(false))
-  await call('build', { wait: false }).catch(() => undefined)
+  await call('build', { wait: false, skipIntro: testing.get().skipIntro }).catch(() => undefined)
 }
 
 function PlayPage() {

@@ -27,6 +27,7 @@ import {
   IconMap2,
   IconDownload,
   IconPlayerPlay,
+  IconPlayerSkipForward,
   IconPlayerStop,
   IconTerminal2,
 } from '@tabler/icons-react'
@@ -38,7 +39,7 @@ import { call, listen, signOut, visitor, type Visitor, restarted, announce, type
 import { useEngine } from '../app/engine'
 import { useBuild } from '../app/builds'
 import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
-import { appearance, persisted, usePersisted } from '../app/preferences'
+import { appearance, persisted, testing, usePersisted } from '../app/preferences'
 import { eventOf, eventsOf, eventTemplates, withEvent, withEventChanged, withEventsMoved, withoutEvent, type EventTemplate } from '../project/events'
 import { CommandPalette, type CommandSection } from '../ui/command'
 import { Log } from '../ui/log'
@@ -105,6 +106,10 @@ const shownChoices: readonly Choice<Shown>[] = [
   { value: 'ids', label: 'Metatile ids', icon: <IconHash {...icon} /> },
   { value: 'behaviors', label: 'Behaviors', icon: <IconCategory {...icon} /> },
   { value: 'events', label: 'Characters and event markers', icon: <IconUsers {...icon} /> },
+]
+
+const testChoices: readonly Choice<'skipIntro'>[] = [
+  { value: 'skipIntro', label: 'Build and Play skip the intro and start in the game', icon: <IconPlayerSkipForward {...icon} /> },
 ]
 
 const view = persisted('map-builder.view', {
@@ -283,13 +288,14 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
       },
       (error: Error) => toast.error('Engine not updated', { description: error.message }),
     )
+  const { skipIntro } = usePersisted(testing)
   const startBuild = () => {
     setLogShown(true)
-    void call('build', { wait: false }).catch((error: Error) => toast.error(error.message))
+    void call('build', { wait: false, skipIntro }).catch((error: Error) => toast.error(error.message))
   }
   const play = () => setGame((shown) => shown + 1)
   const download = async () => {
-    const built = await call('build', { wait: true }).catch((error: Error) => void toast.error(error.message))
+    const built = await call('build', { wait: true, skipIntro: false }).catch((error: Error) => void toast.error(error.message))
     if (built?.status !== 'succeeded') return
     const link = Object.assign(document.createElement('a'), { href: '/api/rom.gba', download: 'pokeemerald.gba' })
     link.click()
@@ -355,6 +361,11 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         { value: 'download', label: 'Build and download the ROM', run: () => void download() },
         { value: 'fit', label: 'Fit map to view', run: () => void api.current?.fitMap() },
         { value: 'theme', label: 'Toggle theme', run: toggleTheme },
+        {
+          value: 'intro',
+          label: skipIntro ? 'Play the intro in test builds' : 'Skip the intro in test builds',
+          run: () => testing.set({ skipIntro: !skipIntro }),
+        },
         { value: 'log', label: 'Toggle build log', run: () => setLogShown((shown) => !shown) },
       ],
     },
@@ -448,6 +459,12 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         )}
         <BarButton label="Build ROM" shortcut="ctrl b" icon={<IconHammer {...icon} />} text="Build" tone="raised" disabled={building} onPress={startBuild} />
         <BarButton label="Build and play" icon={<IconPlayerPlay {...icon} />} text="Play" tone="primary" onPress={play} />
+        <BarSwitches
+          label="Test builds"
+          value={skipIntro ? ['skipIntro'] : []}
+          choices={testChoices}
+          onValueChange={(on) => testing.set({ skipIntro: on.includes('skipIntro') })}
+        />
         <BarButton
           label="Build and download the ROM"
           icon={<IconDownload {...icon} />}
