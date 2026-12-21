@@ -37,6 +37,7 @@
 #include "mirage_tower.h"
 #include "money.h"
 #include "new_game.h"
+#include "new_game_config.h"
 #include "palette.h"
 #include "play_time.h"
 #include "random.h"
@@ -537,10 +538,14 @@ const struct MapLayout *GetMapLayout(void)
     return NULL;
 }
 
+static void SetWarpData(struct WarpData *warp, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
+
 void ApplyCurrentWarp(void)
 {
     gLastUsedWarp = gSaveBlock1Ptr->location;
     gSaveBlock1Ptr->location = sWarpDestination;
+    if ((u8)gSaveBlock1Ptr->location.mapGroup >= MAP_GROUPS_COUNT || gSaveBlock1Ptr->location.mapGroup < ENGINE_FIRST_USER_MAP_GROUP)
+        SetWarpData(&gSaveBlock1Ptr->location, ENGINE_FIRST_USER_MAP_GROUP, 0, WARP_ID_NONE, -1, -1);
     sFixedDiveWarp = sDummyWarpData;
     sFixedHoleWarp = sDummyWarpData;
 }
@@ -578,6 +583,8 @@ static bool32 IsDummyWarp(struct WarpData *warp)
 
 struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum)
 {
+    if (mapGroup >= MAP_GROUPS_COUNT || mapGroup < ENGINE_FIRST_USER_MAP_GROUP)
+        return gMapGroups[ENGINE_FIRST_USER_MAP_GROUP][0];
     return gMapGroups[mapGroup][mapNum];
 }
 
@@ -1536,10 +1543,17 @@ void CB2_NewGame(void)
     ResetSafariZoneFlag_();
     NewGameInitData();
     ResetInitialPlayerAvatarState();
+#if NEW_GAME_CUSTOM_START
+    sInitialPlayerAvatarState.direction = NEW_GAME_START_FACING;
+#endif
     PlayTimeCounter_Start();
     ScriptContext_Init();
     UnlockPlayerFieldControls();
+#if NEW_GAME_CUSTOM_START
+    gFieldCallback = FieldCB_WarpExitFadeFromBlack;
+#else
     gFieldCallback = ExecuteTruckSequence;
+#endif
     gFieldCallback2 = NULL;
     DoMapLoadLoop(&gMain.state);
     SetFieldVBlankCallback();

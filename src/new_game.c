@@ -1,5 +1,7 @@
 #include "global.h"
 #include "new_game.h"
+#include "new_game_config.h"
+#include "constants/heal_locations.h"
 #include "random.h"
 #include "pokemon.h"
 #include "roamer.h"
@@ -126,7 +128,11 @@ static void ClearFrontierRecord(void)
 
 static void WarpToTruck(void)
 {
+#if NEW_GAME_CUSTOM_START
+    SetWarpDestination(MAP_GROUP(NEW_GAME_START_MAP), MAP_NUM(NEW_GAME_START_MAP), WARP_ID_NONE, NEW_GAME_START_X, NEW_GAME_START_Y);
+#else
     SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
+#endif
     WarpIntoMap();
 }
 
@@ -204,6 +210,9 @@ void NewGameInitData(void)
     WipeTrainerNameRecords();
     ResetTrainerHillResults();
     ResetContestLinkResults();
+#if NEW_GAME_CUSTOM_START
+    NEW_GAME_APPLY_STATE();
+#endif
 }
 
 static void ResetMiniGamesRecords(void)

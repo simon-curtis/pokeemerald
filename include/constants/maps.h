@@ -2,6 +2,7 @@
 #define GUARD_CONSTANTS_MAPS_H
 
 #include "map_groups.h"
+#include "engine_map_slots.h"
 
 enum
 {
