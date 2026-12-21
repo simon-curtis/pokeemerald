@@ -4,6 +4,7 @@ import { createServer } from 'node:net'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { BuildRunner } from '../operations/builds'
+import { GameProjects } from '../operations/projects'
 import { DiskFiles } from '../project/files'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
@@ -43,7 +44,7 @@ const builds = new BuildRunner({
 const watcher = new ProjectWatcher(root, files)
 const relay = new AgentRelay()
 const server = new EditorServer({
-  services: { project, builds },
+  services: { project, builds, projects: new GameProjects(root) },
   files,
   watcher,
   relay,

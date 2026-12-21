@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { BuildRunner } from '../operations/builds'
+import { GameProjects } from '../operations/projects'
 import { operationNames, operations, perform, type OperationName, type Services } from '../operations/operations'
 import { DiskFiles } from '../project/files'
 import { Project } from '../project/project'
@@ -45,6 +46,7 @@ const { values } = parseArgs({ options: { root: { type: 'string' } } })
 const root = await findProjectRoot(resolve(values.root ?? packageDirectory))
 const services: Services = {
   project: new Project(new DiskFiles(root)),
+  projects: new GameProjects(root),
   builds: new BuildRunner({
     root,
     emulator: (process.env.MAP_BUILDER_EMULATOR ?? 'mgba-qt').split(' '),

@@ -8,10 +8,12 @@ import { ScriptDocument } from '../project/scripts/document'
 import { ScriptFlow } from '../project/scripts/flow'
 import { mapScriptsPath } from '../project/scripts/library'
 import type { BuildRunner } from './builds'
+import { gameProjectSchema, type GameProjects } from './projects'
 
 interface Services {
   readonly project: Project
   readonly builds: BuildRunner
+  readonly projects: GameProjects
 }
 
 interface Operation<Input extends z.ZodType, Output> {
@@ -278,6 +280,19 @@ const operations = {
       await project.removeMap(map)
       return { removed: map }
     },
+  }),
+  list_projects: operation({
+    description: 'List the game projects made from this engine, each on its own branch and worktree.',
+    input: none,
+    tool: true,
+    run: ({ projects }) => projects.list(),
+  }),
+  create_project: operation({
+    description:
+      'Start a blank game as a new branch and worktree: every existing map, map script, trainer, wild encounter and story flag is removed, the engine keeps building, and a new game starts on one empty first map.',
+    input: gameProjectSchema,
+    tool: true,
+    run: ({ projects }, input) => projects.create(input),
   }),
   list_tilesets: operation({
     description: 'List tileset labels, split into primary and secondary.',

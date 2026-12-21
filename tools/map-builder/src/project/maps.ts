@@ -3,6 +3,8 @@ import { readJson, writeJson } from './json'
 import { mapName } from './names'
 
 const GROUPS_PATH = 'data/maps/map_groups.json'
+const mapSlotsPath = 'include/constants/engine_map_slots.h'
+const reservedGroup = 'gMapGroup_EngineReserved'
 
 type Connection = { map: string; offset: number; direction: 'up' | 'down' | 'left' | 'right' | 'dive' | 'emerge' }
 type EventRecord = Record<string, string | number | boolean>
@@ -83,4 +85,4 @@ function writeMap(files: ProjectFiles, map: MapDocument) {
   return writeJson(files, mapPath(map.name), map)
 }
 
-export { type Connection, type EventRecord, type MapDocument, MapGroups, mapPath, readMap, scriptsPath, UnknownMapError, writeMap }
+export { mapSlotsPath, reservedGroup, type Connection, type EventRecord, type MapDocument, MapGroups, mapPath, readMap, scriptsPath, UnknownMapError, writeMap }

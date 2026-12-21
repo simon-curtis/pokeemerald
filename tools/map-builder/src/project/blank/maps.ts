@@ -1,16 +1,14 @@
 import type { ProjectFiles } from '../files'
 import { readJson, writeJson } from '../json'
 import type { Layout } from '../layouts'
-import { readMap, type MapDocument } from '../maps'
+import { mapSlotsPath, readMap, reservedGroup, type MapDocument } from '../maps'
 
 const groupsPath = 'data/maps/map_groups.json'
 const layoutsPath = 'data/layouts/layouts.json'
 const mapsDirectory = 'data/maps'
 const layoutsDirectory = 'data/layouts'
 const slotLayoutDirectory = `${layoutsDirectory}/EngineSlot`
-const mapSlotsPath = 'include/constants/engine_map_slots.h'
 const eventSlotsPath = 'include/constants/engine_event_id_slots.h'
-const reservedGroup = 'gMapGroup_EngineReserved'
 const firstUserGroup = 1
 const slotGroupBase = 0x40
 const slotBlock = Uint8Array.of(0x01, 0x30)

@@ -4,7 +4,19 @@ import { eventsOutside, withEventsShifted, withoutEvents } from './events'
 import type { ProjectFiles } from './files'
 import { LayoutTable, type Layout } from './layouts'
 import { BlockGrid, unpackBlock, type Block } from './map-bin'
-import { MapGroups, mapPath, readMap, scriptsPath, UnknownMapError, writeMap, type Connection, type EventRecord, type MapDocument } from './maps'
+import {
+  MapGroups,
+  mapPath,
+  mapSlotsPath,
+  reservedGroup,
+  readMap,
+  scriptsPath,
+  UnknownMapError,
+  writeMap,
+  type Connection,
+  type EventRecord,
+  type MapDocument,
+} from './maps'
 import { mapName, tilesetLabel, upperSnake } from './names'
 import { NewGameSettings, type NewGame } from './new-game'
 import { ScriptDocument } from './scripts/document'
@@ -264,6 +276,7 @@ class Project {
     const layoutId = `LAYOUT_${upperSnake(name)}`
     if (groups.has(name) || layouts.find(layoutId) || (await this.files.exists(`data/maps/${name}`))) throw new ProjectError(`${name} already exists`)
     if (!/^gMapGroup_[A-Za-z0-9_]+$/.test(request.group)) throw new ProjectError(`${request.group} is not a map group name`)
+    if (request.group === reservedGroup) throw new ProjectError(`${reservedGroup} is kept empty for the engine`)
     this.requireSize(request.width, request.height)
     const [primary, secondary] = [tilesets.require(tilesetLabel(request.primaryTileset)), tilesets.require(tilesetLabel(request.secondaryTileset))]
     if (primary.secondary || !secondary.secondary) throw new ProjectError('Tilesets must be one primary and one secondary')
@@ -319,6 +332,7 @@ class Project {
     const [groups, layouts, ids, map] = await Promise.all([this.groups(), this.layouts(), this.mapIds.get(), this.map(name)])
     const referrers = [...ids.values()].filter((other) => other.name !== name && this.refersTo(other, map)).map((other) => other.name)
     if (referrers.length > 0) throw new ProjectError(`${name} is still used by ${referrers.join(', ')}`)
+    if (await this.isSlotFallback(groups, name)) throw new ProjectError(`${name} is where warps to missing maps land, so it has to stay`)
     const layoutShared = [...ids.values()].some((other) => other.name !== name && other.layout === map.layout)
     const includes = await this.files.readText(includesPath)
     await groups.withoutMap(name).save()
@@ -330,6 +344,11 @@ class Project {
       await this.files.remove(`data/layouts/${name}`)
     }
     this.mapIds.clear()
+  }
+
+  private async isSlotFallback(groups: MapGroups, name: string) {
+    const [reserved, first] = groups.groups
+    return reserved?.group === reservedGroup && first?.maps[0] === name && (await this.files.exists(mapSlotsPath))
   }
 
   async renameLabel(label: string, replacement: string) {
