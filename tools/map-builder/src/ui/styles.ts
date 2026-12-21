@@ -1,7 +1,7 @@
 const control =
   'inline-flex h-7 min-w-7 cursor-pointer disabled:cursor-default data-disabled:cursor-default items-center justify-center gap-1.5 rounded-md px-1.5 text-ink outline-none select-none hover:bg-ink/8 data-highlighted:bg-ink/8 data-pressed:bg-ink/10 data-pressed:text-accent data-disabled:opacity-40 disabled:opacity-40'
 const lifted =
-  'inline-flex h-7 cursor-pointer disabled:cursor-default data-disabled:cursor-default items-center justify-center gap-1.5 rounded-md outline-none select-none hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 data-disabled:opacity-40'
+  'inline-flex h-7 shrink-0 cursor-pointer whitespace-nowrap disabled:cursor-default data-disabled:cursor-default items-center justify-center gap-1.5 rounded-md outline-none select-none hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 data-disabled:opacity-40'
 const button = `${lifted} lifted px-2.5 text-ink`
 const primaryButton = `${lifted} lifted-accent px-3 font-medium text-white`
 const dangerButton = `${lifted} lifted-danger px-3 font-medium text-white`
