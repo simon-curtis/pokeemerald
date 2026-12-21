@@ -1,0 +1,2 @@
+#define WEATHER_NONE 0
+#define WEATHER_SUNNY 1

@@ -16,10 +16,23 @@ Building and running the game uses `make` in the repository root. `MAP_BUILDER_E
 
 ## Pages
 
-- `/?map=<Name>`: the map editor. Tile tools (pencil, rectangle, fill, eyedropper, multi-tile stamps) paint metatiles, collision and elevation. Events are placed, moved, edited and deleted on the map. The inspector holds the metatile palette, event fields, map properties and resize. Menus cover new map, tilesets, remove map and new-game settings. `Ctrl+K` opens the command palette.
+- `/?map=<Name>`: the map editor. Tile tools (pencil, rectangle, fill, eyedropper, multi-tile stamps) paint metatiles, collision and elevation. Events are placed, moved, edited and deleted on the map. The inspector holds the metatile palette, event fields, map properties and resize. Menus cover new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
 - `/script.html?map=<Name>`, `?label=<Label>` or `?path=<file>`: the script editor. Each labelled section is a node and each statement a row. Rows that jump or refer to another section have a port; drag it to a section, or focus the row and press `C`, to retarget it. Saving writes the whole file and refuses if the file changed on disk since it was opened.
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.
+
+## Projects
+
+A project is a blank game on its own branch `game/<name>`, checked out as a worktree next to the main checkout (`<checkout>.<name>`). **New project** in the Map menu creates one from the last commit of the tree the editor is open on, and refuses while that tree has uncommitted changes. Worktrees are made with [worktrunk](https://github.com/max-sixty/worktrunk) (`wt`), which has to be on the `PATH`.
+
+A blank project has:
+
+- One map, in the group `gMapGroup_World`, where a new game starts. No other maps, map scripts, trainers, wild encounters, region map entries or story flags.
+- The whole engine: species, moves, items, tilesets, graphics, audio and battle code. It builds with `make` like the tree it came from.
+- Engine slots for the names the engine code still uses. `include/constants/engine_map_slots.h` keeps each such map constant in a group that holds no maps, `data/scripts/engine_slots.inc` holds an empty script or string for each such label, and the layouts those names need share `data/layouts/EngineSlot/`. A warp to a slot lands on the first map of `gMapGroup_World`. That map cannot be removed, and `gMapGroup_EngineReserved` stays empty.
+- The shared script files the engine code reaches, plus the nurse and mart clerk scripts for maps to call.
+
+**Open project** lists the projects and opens one. The server edits one tree, so opening starts a second server for that project's folder on the next free port, or finds the one already running, and the browser moves to it. Those servers stop when the server that started them stops.
 
 ## Files it writes
 
@@ -27,6 +40,7 @@ Every map edit is saved as it is made and can be undone. Script edits are saved 
 - `data/maps/<Name>/scripts.inc`, `data/scripts/*.inc`, `data/text/*.inc`, and the include list in `data/event_scripts.s`.
 - `<script>.layout.json` next to a script file, holding the positions of nodes that were moved by hand.
 - `include/new_game_config.h`, `src/new_game.c` and `src/overworld.c` for a custom new-game start.
+- `.map-builder/server.json` in this directory of the tree being edited: the address and token of the running server, read by the MCP server.
 
 Script files are parsed into a document that keeps every line, so a section that was not edited is written back byte for byte.
 
@@ -36,7 +50,7 @@ Script files are parsed into a document that keeps every line, so a section that
 bun run mcp
 ```
 
-Register it with an MCP client as the command `bun` with the arguments `run` and the absolute path of `src/mcp/main.ts`. The file tools (maps, cells, events, properties, tilesets, resize, scripts, constants, new game, build) work without the editor running.
+Register it with an MCP client as the command `bun` with the arguments `run` and the absolute path of `src/mcp/main.ts`. The file tools (maps, cells, events, properties, tilesets, resize, scripts, constants, new game, build, projects) work without the editor running. `create_project`, `list_projects` and `open_project` are the project tools; `--root` points the MCP server at a project's folder.
 
 `editor_snapshot`, `editor_query` and `editor_act` drive the editor open in a browser through the running server. They take an optional `client` argument when more than one browser tab is connected.
 
@@ -51,11 +65,15 @@ src/app/          browser code shared by both pages
 src/map/          map editor page
 src/script/       script editor page
 src/ui/           styled wrappers over UI-SDK components
+fixtures/engine/  a miniature engine tree the unit tests read
 ```
 
 ## Checks
 
 ```bash
-bun test          # runs against the repository's own maps and scripts
+bun test          # unit tests on fixtures/engine, then the corpus check on this repository
 bun run check
+MAP_BUILDER_CORPUS=~/git/other-checkout bun run corpus
 ```
+
+Unit tests read `fixtures/engine`, a few maps and scripts in the engine's file formats, so they give the same result in the engine tree and in a blank project. `src/corpus.test.ts` is the corpus check: it reads every map, layout, tileset and script file of a real tree, and in a tree that still has its world it also makes a blank copy and looks for names left undefined. It runs on the repository this directory is in, or on the checkout `MAP_BUILDER_CORPUS` names.

@@ -18,7 +18,6 @@ interface EditorServerOptions {
   readonly trustedOrigins: readonly string[]
 }
 
-const sessionCookie = 'map-builder-session'
 const pages: Readonly<Record<string, string>> = { '/': 'index.html', '/index.html': 'index.html', '/script.html': 'script.html' }
 const immutable = 'public, max-age=31536000, immutable'
 const keepAliveInterval = 20_000
@@ -57,6 +56,10 @@ class EditorServer {
 
   stop() {
     return this.server?.stop(true)
+  }
+
+  private get sessionCookie() {
+    return `map-builder-session-${this.options.port}`
   }
 
   private get origin() {
@@ -114,7 +117,7 @@ class EditorServer {
   private authorized(request: Request) {
     const bearer = request.headers.get('authorization')
     const cookie = request.headers.get('cookie') ?? ''
-    return bearer === `Bearer ${this.options.token}` || cookie.split(/;\s*/).includes(`${sessionCookie}=${this.options.token}`)
+    return bearer === `Bearer ${this.options.token}` || cookie.split(/;\s*/).includes(`${this.sessionCookie}=${this.options.token}`)
   }
 
   private async asset(pathname: string) {
@@ -125,7 +128,7 @@ class EditorServer {
     const file = Bun.file(path)
     if (!(await file.exists())) return json({ error: 'Not found' }, 404)
     const headers = new Headers({ 'cache-control': page ? 'no-store' : pathname.startsWith('/assets/') ? immutable : 'no-cache' })
-    if (page) headers.set('set-cookie', `${sessionCookie}=${this.options.token}; HttpOnly; SameSite=Strict; Path=/api`)
+    if (page) headers.set('set-cookie', `${this.sessionCookie}=${this.options.token}; HttpOnly; SameSite=Strict; Path=/api`)
     return new Response(file, { headers })
   }
 

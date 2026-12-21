@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 interface ProjectFiles {
   readText(path: string): Promise<string>
@@ -8,6 +8,7 @@ interface ProjectFiles {
   writeBytes(path: string, bytes: Uint8Array): Promise<void>
   exists(path: string): Promise<boolean>
   list(directory: string): Promise<string[]>
+  walk(directory: string): Promise<string[]>
   remove(path: string): Promise<void>
 }
 
@@ -49,6 +50,14 @@ class DiskFiles implements ProjectFiles {
 
   async list(directory: string) {
     return (await readdir(this.locate(directory))).sort()
+  }
+
+  async walk(directory: string) {
+    const entries = await readdir(this.locate(directory), { recursive: true, withFileTypes: true })
+    return entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(this.root, join(entry.parentPath, entry.name)).split(sep).join('/'))
+      .sort()
   }
 
   remove(path: string) {

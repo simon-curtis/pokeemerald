@@ -1,0 +1,18 @@
+{
+  "group_order": [
+    "gMapGroup_Towns",
+    "gMapGroup_Indoor"
+  ],
+  "gMapGroup_Towns": [
+    "TownA",
+    "RouteB"
+  ],
+  "gMapGroup_Indoor": [
+    "HouseC",
+    "HouseD"
+  ],
+  "connections_include_order": [
+    "TownA",
+    "RouteB"
+  ]
+}

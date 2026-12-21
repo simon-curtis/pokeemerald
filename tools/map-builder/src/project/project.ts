@@ -4,8 +4,20 @@ import { eventsOutside, withEventsShifted, withoutEvents } from './events'
 import type { ProjectFiles } from './files'
 import { LayoutTable, type Layout } from './layouts'
 import { BlockGrid, unpackBlock, type Block } from './map-bin'
-import { MapGroups, mapPath, readMap, scriptsPath, UnknownMapError, writeMap, type Connection, type EventRecord, type MapDocument } from './maps'
-import { mapName, tilesetLabel } from './names'
+import {
+  MapGroups,
+  mapPath,
+  mapSlotsPath,
+  reservedGroup,
+  readMap,
+  scriptsPath,
+  UnknownMapError,
+  writeMap,
+  type Connection,
+  type EventRecord,
+  type MapDocument,
+} from './maps'
+import { mapName, tilesetLabel, upperSnake } from './names'
 import { NewGameSettings, type NewGame } from './new-game'
 import { ScriptDocument } from './scripts/document'
 import { ScriptLibrary } from './scripts/library'
@@ -63,6 +75,7 @@ interface NewMap {
   readonly height: number
   readonly primaryTileset: string
   readonly secondaryTileset: string
+  readonly regionSection?: string
 }
 
 type MapProperties = Partial<Record<(typeof propertyKeys)[number], string | boolean>>
@@ -91,17 +104,11 @@ const propertyCategories: Partial<Record<(typeof propertyKeys)[number], Constant
 }
 
 const includesPath = 'data/event_scripts.s'
+const standardScriptsEnd = 'gStdScripts_End::'
 const largestSide = 255
 const borderBlocks = 4
 const horizontal: ReadonlySet<string> = new Set(['up', 'down'])
 const vertical: ReadonlySet<string> = new Set(['left', 'right'])
-
-function upperSnake(name: string) {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
-    .toUpperCase()
-}
 
 function includeLine(name: string) {
   return `\t.include "${scriptsPath(name)}"`
@@ -269,6 +276,7 @@ class Project {
     const layoutId = `LAYOUT_${upperSnake(name)}`
     if (groups.has(name) || layouts.find(layoutId) || (await this.files.exists(`data/maps/${name}`))) throw new ProjectError(`${name} already exists`)
     if (!/^gMapGroup_[A-Za-z0-9_]+$/.test(request.group)) throw new ProjectError(`${request.group} is not a map group name`)
+    if (request.group === reservedGroup) throw new ProjectError(`${reservedGroup} is kept empty for the engine`)
     this.requireSize(request.width, request.height)
     const [primary, secondary] = [tilesets.require(tilesetLabel(request.primaryTileset)), tilesets.require(tilesetLabel(request.secondaryTileset))]
     if (primary.secondary || !secondary.secondary) throw new ProjectError('Tilesets must be one primary and one secondary')
@@ -283,12 +291,14 @@ class Project {
       blockdata_filepath: `data/layouts/${name}/map.bin`,
     }
     const fill: Block = { metatile: 1, collision: 0, elevation: 3 }
+    const sibling = groups.groups.find((entry) => entry.group === request.group)?.maps[0]
+    const setting = sibling === undefined ? undefined : await this.map(sibling)
     const map: MapDocument = {
       id: `MAP_${upperSnake(name)}`,
       name,
       layout: layoutId,
-      music: 'MUS_LITTLEROOT',
-      region_map_section: 'MAPSEC_LITTLEROOT_TOWN',
+      music: setting?.music ?? 'MUS_LITTLEROOT',
+      region_map_section: request.regionSection ?? setting?.region_map_section ?? 'MAPSEC_LITTLEROOT_TOWN',
       requires_flash: false,
       weather: 'WEATHER_SUNNY',
       map_type: 'MAP_TYPE_TOWN',
@@ -305,7 +315,9 @@ class Project {
     }
     const includes = await this.files.readText(includesPath)
     const lastInclude = includes.lastIndexOf('\t.include "data/maps/')
-    const lineEnd = includes.indexOf('\n', lastInclude)
+    const anchor = lastInclude >= 0 ? lastInclude : includes.indexOf(standardScriptsEnd)
+    if (anchor < 0) throw new ProjectError(`${includesPath} has no place for map script includes`)
+    const lineEnd = includes.indexOf('\n', anchor)
     await this.files.writeBytes(layout.blockdata_filepath, BlockGrid.filled(request.width, request.height, fill).encode())
     await this.files.writeBytes(layout.border_filepath, BlockGrid.filled(borderBlocks, 1, { ...fill, collision: 1 }).encode())
     await writeMap(this.files, map)
@@ -322,6 +334,7 @@ class Project {
     const [groups, layouts, ids, map] = await Promise.all([this.groups(), this.layouts(), this.mapIds.get(), this.map(name)])
     const referrers = [...ids.values()].filter((other) => other.name !== name && this.refersTo(other, map)).map((other) => other.name)
     if (referrers.length > 0) throw new ProjectError(`${name} is still used by ${referrers.join(', ')}`)
+    if (await this.isSlotFallback(groups, name)) throw new ProjectError(`${name} is where warps to missing maps land, so it has to stay`)
     const layoutShared = [...ids.values()].some((other) => other.name !== name && other.layout === map.layout)
     const includes = await this.files.readText(includesPath)
     await groups.withoutMap(name).save()
@@ -333,6 +346,11 @@ class Project {
       await this.files.remove(`data/layouts/${name}`)
     }
     this.mapIds.clear()
+  }
+
+  private async isSlotFallback(groups: MapGroups, name: string) {
+    const [reserved, first] = groups.groups
+    return reserved?.group === reservedGroup && first?.maps[0] === name && (await this.files.exists(mapSlotsPath))
   }
 
   async renameLabel(label: string, replacement: string) {

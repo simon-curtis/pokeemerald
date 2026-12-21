@@ -3,6 +3,7 @@ import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from '@ui
 import { IconChevronRight, IconSearch } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import type { OperationOutput } from '../operations/operations'
+import { reservedGroup } from '../project/maps'
 import { field } from '../ui/styles'
 
 type Groups = OperationOutput<'list_maps'>
@@ -16,6 +17,10 @@ function groupTitle(group: string) {
 
 function mapUrl(name: string) {
   return `?map=${name}`
+}
+
+function userGroups(groups: Groups) {
+  return groups.filter((entry) => entry.group !== reservedGroup)
 }
 
 function MapsPanel({ groups, current, onOpen }: { groups: Groups; current: string; onOpen: (url: string) => void }) {
@@ -69,4 +74,4 @@ function MapsPanel({ groups, current, onOpen }: { groups: Groups; current: strin
   )
 }
 
-export { MapsPanel, mapUrl, type Groups }
+export { MapsPanel, mapUrl, userGroups, type Groups }

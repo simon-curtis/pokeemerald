@@ -1,0 +1,2 @@
+#define MUS_LITTLEROOT 0
+#define MUS_RUSTBORO 1

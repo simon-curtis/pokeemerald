@@ -3,10 +3,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { agentTools } from '@ui-sdk/core/agent'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { BuildRunner } from '../operations/builds'
+import { GameProjects } from '../operations/projects'
+import { ProjectServers } from '../operations/servers'
 import { operationNames, operations, perform, type OperationName, type Services } from '../operations/operations'
 import { DiskFiles } from '../project/files'
 import { Project } from '../project/project'
@@ -23,7 +25,7 @@ class EditorOfflineError extends Error {
 }
 
 async function callEditor(tool: string, input: Record<string, unknown>) {
-  const announcement = await readFile(announcementPath, 'utf8').then(
+  const announcement = await readFile(announcementPath(root), 'utf8').then(
     (text) => JSON.parse(text) as Announcement,
     () => undefined,
   )
@@ -45,6 +47,8 @@ const { values } = parseArgs({ options: { root: { type: 'string' } } })
 const root = await findProjectRoot(resolve(values.root ?? packageDirectory))
 const services: Services = {
   project: new Project(new DiskFiles(root)),
+  projects: new GameProjects(root),
+  servers: new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: true, firstPort: 3000 }),
   builds: new BuildRunner({
     root,
     emulator: (process.env.MAP_BUILDER_EMULATOR ?? 'mgba-qt').split(' '),
@@ -77,5 +81,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return { isError: true, content: [{ type: 'text', text: message }] }
   }
 })
+
+function shutDown() {
+  services.servers.stop()
+  process.exit(0)
+}
+
+process.on('SIGINT', shutDown)
+process.on('SIGTERM', shutDown)
+process.stdin.once('close', shutDown)
 
 await server.connect(new StdioServerTransport())

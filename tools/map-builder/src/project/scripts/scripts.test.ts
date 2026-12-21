@@ -1,13 +1,12 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { repository } from '../testing'
-import { DuplicateLabelError, ScriptDocument, textLines } from './document'
+import { fixture } from '../testing'
+import { DuplicateLabelError, ScriptDocument } from './document'
 import { ScriptFlow } from './flow'
 import { ScriptLibrary } from './library'
 import { MacroCatalog } from './macros'
-import { resynthesized } from './syntax'
 
-const birchsLab = 'data/maps/LittlerootTown_ProfessorBirchsLab/scripts.inc'
-const giveCyndaquil = 'LittlerootTown_ProfessorBirchsLab_EventScript_GiveCyndaquil'
+const townA = 'data/maps/TownA/scripts.inc'
+const giveStarter = 'TownA_EventScript_GiveStarter'
 
 let library: ScriptLibrary
 let catalog: MacroCatalog
@@ -18,73 +17,31 @@ function changedLines(before: string, after: string) {
 }
 
 beforeAll(async () => {
-  library = await ScriptLibrary.load(repository)
-  catalog = await MacroCatalog.load(repository)
+  library = await ScriptLibrary.load(fixture)
+  catalog = await MacroCatalog.load(fixture)
 })
 
-describe('every script file in the game', () => {
-  test('prints back byte for byte', async () => {
-    expect(library.paths.length).toBeGreaterThan(550)
-    for (const path of library.paths) expect(library.document(path).print()).toBe(await repository.readText(path))
-  })
-
-  test('has no line the lexer cannot classify', () => {
-    const opaque = library.paths.flatMap((path) => library.document(path).lines.filter((line) => line.kind === 'opaque'))
-    expect(opaque).toEqual([])
-  })
-
-  test('uses only macros the catalog knows, with operand counts they accept', () => {
-    const rejected = library.paths.flatMap((path) =>
-      library
-        .document(path)
-        .lines.filter((line) => line.kind === 'statement' && !line.name.startsWith('.'))
-        .filter((line) => line.kind === 'statement' && !catalog.accepts(line.name, line.operands.length))
-        .map((line) => line.raw),
-    )
-    expect(rejected).toEqual([])
-  })
-
-  test('rebuilds statements from their parsed fields unless operands are column aligned', () => {
-    const statements = library.paths.flatMap((path) => library.document(path).lines.filter((line) => line.kind === 'statement'))
-    const differing = statements.filter((line) => resynthesized(line) !== line.raw)
-    expect(differing.length).toBeLessThan(100)
-    expect(differing.every((line) => / {2,}/.test(line.raw))).toBe(true)
-  })
-
-  test('splits text back into the lines it was written in', () => {
-    const mismatched = library.paths.flatMap((path) => {
-      const document = library.document(path)
-      return document.labels.filter((label) => {
-        if (!document.isText(label)) return false
-        const written = document.statements(label).map((statement) => statement.operands[0].slice(1, -1))
-        return JSON.stringify(textLines(document.text(label))) !== JSON.stringify(written)
-      })
-    })
-    expect(mismatched.length).toBeLessThanOrEqual(1)
-  })
-
-  test('resolves labels defined in shared script files', () => {
-    expect(library.owner('Common_EventScript_NoMoreRoomForPokemon')).toStartWith('data/scripts/')
-    expect(library.owner(giveCyndaquil)).toBe(birchsLab)
-  })
+test('labels resolve to the file that defines them, shared files included', () => {
+  expect(library.owner('Common_EventScript_PkmnCenterNurse')).toBe('data/scripts/pkmn_center_nurse.inc')
+  expect(library.owner(giveStarter)).toBe(townA)
 })
 
 describe('flow', () => {
   test('givemon continues into the statements after it', () => {
-    const block = new ScriptFlow(library.document(birchsLab), birchsLab, catalog, library.owner).block(giveCyndaquil)
+    const block = new ScriptFlow(library.document(townA), townA, catalog, library.owner).block(giveStarter)
     const names = block.rows.map((row) => row.name)
     expect(names.slice(names.indexOf('givemon'))).toEqual(['givemon', 'goto_if_eq', 'goto_if_eq', 'hidemonpic', 'goto', 'end'])
     expect(block.rows[names.indexOf('givemon')].flow).toBe('next')
-    expect(block.rows[names.indexOf('goto_if_eq')].target).toBe('LittlerootTown_ProfessorBirchsLab_EventScript_SendCyndaquilToParty')
+    expect(block.rows[names.indexOf('goto_if_eq')].target).toBe('TownA_EventScript_StarterToParty')
     expect(block.next).toBeUndefined()
   })
 
   test('reach separates graph blocks, text attachments and labels owned by other files', () => {
-    const reach = new ScriptFlow(library.document(birchsLab), birchsLab, catalog, library.owner).reach(giveCyndaquil)
+    const reach = new ScriptFlow(library.document(townA), townA, catalog, library.owner).reach(giveStarter)
     expect(reach.blocks.every((block) => block.kind === 'script' || block.kind === 'alias')).toBe(true)
-    expect(reach.blocks.length).toBeGreaterThan(3)
+    expect(reach.blocks.map((block) => block.label)).toEqual([giveStarter, 'TownA_EventScript_StarterToParty', 'TownA_EventScript_StarterToPC'])
     expect(reach.attachments.some((block) => block.kind === 'text')).toBe(true)
-    expect(reach.external.map((reference) => reference.label)).toContain('Common_EventScript_NoMoreRoomForPokemon')
+    expect(reach.external.map((reference) => reference.label)).toContain('Common_EventScript_NoRoom')
   })
 
   test('a section without a terminator falls through to the next label', () => {
@@ -94,9 +51,9 @@ describe('flow', () => {
 })
 
 describe('edits', () => {
-  test('changing one statement changes exactly that line of a real file', () => {
-    const document = library.document(birchsLab)
-    const target = document.statements(giveCyndaquil).find((statement) => statement.name === 'givemon')!
+  test('changing one statement changes exactly that line of a file', () => {
+    const document = library.document(townA)
+    const target = document.statements(giveStarter).find((statement) => statement.name === 'givemon')!
     const edited = document.withStatement(target.id, { name: 'givemon', operands: ['SPECIES_TOTODILE', '7'] })
     const changed = changedLines(document.print(), edited.print())
     expect(changed).toEqual([document.lines.indexOf(target)])

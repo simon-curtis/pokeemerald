@@ -21,7 +21,17 @@ interface ModalProps {
   children: ReactNode
 }
 
-function Modal({ open, title, description, width = 'w-[28rem]', confirm, success, disabled, onOpenChange, onConfirm, children }: ModalProps) {
+interface FrameProps {
+  open: boolean
+  title: string
+  description?: string
+  width?: string
+  onOpenChange: (open: boolean) => void
+  children: ReactNode
+  actions: ReactNode
+}
+
+function Frame({ open, title, description, width = 'w-[28rem]', onOpenChange, children, actions }: FrameProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
       <DialogBackdrop className={backdrop} />
@@ -29,7 +39,18 @@ function Modal({ open, title, description, width = 'w-[28rem]', confirm, success
         <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
         {description && <DialogDescription className="text-xs text-muted">{description}</DialogDescription>}
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto p-0.5">{children}</div>
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="flex justify-end gap-2 pt-1">{actions}</div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Modal({ confirm, success, disabled, onConfirm, ...frame }: ModalProps) {
+  return (
+    <Frame
+      {...frame}
+      actions={
+        <>
           <DialogClose className={button}>Cancel</DialogClose>
           <DialogClose
             value="confirm"
@@ -39,9 +60,9 @@ function Modal({ open, title, description, width = 'w-[28rem]', confirm, success
           >
             {confirm}
           </DialogClose>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    />
   )
 }
 
@@ -77,4 +98,4 @@ function Confirm({
   )
 }
 
-export { Confirm, Modal }
+export { Confirm, Frame, Modal }

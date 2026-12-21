@@ -1,18 +1,16 @@
-import { cp, mkdir, mkdtemp } from 'node:fs/promises'
+import { cp, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { DiskFiles } from './files'
 
-const repositoryRoot = resolve(import.meta.dir, '../../../..')
-const repository = new DiskFiles(repositoryRoot)
+const fixtureRoot = resolve(import.meta.dir, '../../fixtures/engine')
+const fixture = new DiskFiles(fixtureRoot)
+const corpus = new DiskFiles(resolve(process.env.MAP_BUILDER_CORPUS ?? join(import.meta.dir, '../../../..')))
 
-async function projectCopy(...paths: string[]) {
+async function fixtureCopy() {
   const root = await mkdtemp(join(tmpdir(), 'map-builder-'))
-  for (const path of paths) {
-    await mkdir(dirname(join(root, path)), { recursive: true })
-    await cp(join(repositoryRoot, path), join(root, path), { recursive: true })
-  }
+  await cp(fixtureRoot, root, { recursive: true })
   return new DiskFiles(root)
 }
 
-export { projectCopy, repository, repositoryRoot }
+export { corpus, fixture, fixtureCopy }
