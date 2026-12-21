@@ -136,6 +136,13 @@ const paletteFilters: readonly Choice<PaletteFilter>[] = (['all', 'primary', 'se
   label: `Show ${value} metatiles`,
   icon: <span className="px-1 text-xs capitalize">{value}</span>,
 }))
+const paintingChoices: readonly Choice<'ground'>[] = [
+  {
+    value: 'ground',
+    label: 'Keep the ground underneath: a roof or object painted here is redrawn on the ground it covers',
+    icon: <span className="px-1 text-xs">On ground</span>,
+  },
+]
 const paletteZooms: readonly Choice<'1' | '2' | '3'>[] = (['1', '2', '3'] as const).map((value) => ({
   value,
   label: `Palette zoom ${value}×`,
@@ -151,6 +158,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [movement, setMovement] = useState(startingBrush)
   const [settings, setSettings] = useState(false)
   const [metatiles, setMetatiles] = useState<Stamp>({ width: 1, height: 1, cells: [1] })
+  const [onGround, setOnGround] = useState(false)
   const [clipboard, setClipboard] = useState<Stamp | null>(null)
   const [template, setTemplate] = useState<EventTemplate>('warp')
   const [character, setCharacter] = useState('OBJ_EVENT_GFX_BOY_1')
@@ -221,6 +229,10 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   }
   const copyRegion = () => region && setClipboard(copied(grid, region))
   const clearRegion = () => region && session.paint(cleared(grid, region, facts, state.beneath))
+  const paint = (changes: readonly CellChange[]) => {
+    if (!onGround || mode !== 'tiles') return session.paint(changes)
+    void reported(session.onGround(changes)).then((redrawn) => redrawn && session.paint(redrawn))
+  }
   const moveRegion = (from: Region, shift: Shift, changes: readonly CellChange[]) => {
     const standing = (session.map.shared_events_map === undefined ? eventsOf(session.map) : []).map(({ id, record }) => ({
       id,
@@ -374,8 +386,9 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         edit: (edit) => session.receive(edit),
         change: (change) => {
           if (change.live === session.name || !session.depends(change.path)) return
-          if (change.path.startsWith('data/tilesets/')) forgetAtlases()
-          void session.reload()
+          if (!change.path.startsWith('data/tilesets/')) return void session.reload()
+          forgetAtlases()
+          void session.refreshAtlas()
         },
       }),
     [session],
@@ -467,7 +480,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   setRegion(next)
                   if (next) setSelected(null)
                 }}
-                onPaint={(changes) => session.paint(changes)}
+                onPaint={paint}
                 onMoveRegion={moveRegion}
                 onMoveRefused={() => toast.info('Not moved', { description: 'Something solid is in the way there.' })}
                 onPick={(picked) => (mode === 'movement' ? setMovement(brushFrom(picked)) : pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] }))}
@@ -521,6 +534,12 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                   value={String(preferences.paletteZoom) as '1' | '2' | '3'}
                   choices={paletteZooms}
                   onValueChange={(zoom) => view.set({ paletteZoom: Number(zoom) })}
+                />
+                <BarSwitches
+                  label="Painting"
+                  value={onGround ? ['ground'] : []}
+                  choices={paintingChoices}
+                  onValueChange={(next) => setOnGround(next.length > 0)}
                 />
               </div>
               <div className="min-h-0 flex-1 overflow-auto p-2">

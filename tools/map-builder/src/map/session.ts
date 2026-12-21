@@ -1,5 +1,5 @@
 import { call, type Edit } from '../app/api'
-import { atlasFor, type Atlas } from '../app/graphics'
+import { atlasFor, forgetAtlases, type Atlas } from '../app/graphics'
 import type { OperationOutput } from '../operations/operations'
 import { applied, withLayer, type CellChange, type CellLayer, type Region } from './cells'
 import { MapHistory, stillHolding, type Step } from './history'
@@ -190,6 +190,25 @@ class MapSession {
       layout.border_filepath,
     ]
     return own.includes(path) || path.startsWith('data/tilesets/')
+  }
+
+  async refreshAtlas() {
+    const { primary_tileset, secondary_tileset } = this.loaded.view.layout
+    this.loaded = { ...this.loaded, atlas: await atlasFor(primary_tileset, secondary_tileset) }
+    this.publish()
+  }
+
+  async onGround(changes: readonly CellChange[]) {
+    const redrawn = changes.filter((change) => (change.before & 0x3ff) !== (change.after & 0x3ff))
+    if (redrawn.length === 0) return changes
+    const pairs = redrawn.map((change) => ({ top: change.after & 0x3ff, ground: change.before & 0x3ff }))
+    const { tiles, added } = await call('combine_tiles', { map: this.name, pairs })
+    if (added > 0) {
+      forgetAtlases()
+      await this.refreshAtlas()
+    }
+    const tile = new Map(redrawn.map((change, index) => [change.index, tiles[index]]))
+    return changes.map((change) => (tile.has(change.index) ? { ...change, after: (change.after & ~0x3ff) | tile.get(change.index)! } : change))
   }
 
   async reload() {

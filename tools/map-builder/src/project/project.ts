@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { words } from './binary'
 import { ConstantIndex, type ConstantCategory } from './constants'
 import { eventsOutside, withEventsShifted, withoutEvents } from './events'
@@ -17,13 +18,14 @@ import {
   type EventRecord,
   type MapDocument,
 } from './maps'
+import type { UsualMovement } from './movement'
 import { mapName, tilesetLabel, upperSnake } from './names'
 import { NewGameSettings, type NewGame } from './new-game'
 import { ScriptDocument } from './scripts/document'
 import { ScriptLibrary } from './scripts/library'
 import { MacroCatalog } from './scripts/macros'
 import { SpriteTable } from './sprites'
-import { TilesetPair, TilesetTable, type Atlas } from './tilesets'
+import { primaryMetatiles, TilesetPair, TilesetTable, type Atlas, type Drawn } from './tilesets'
 
 interface Neighbor {
   readonly direction: Connection['direction']
@@ -81,6 +83,14 @@ interface NewMap {
 type MapProperties = Partial<Record<(typeof propertyKeys)[number], string | boolean>>
 
 class ProjectError extends Error {}
+
+type CombinedTiles = Readonly<Record<string, { readonly top: number; readonly ground: number }>>
+
+const combinedSchema = z.record(z.string(), z.object({ top: z.number().int(), ground: z.number().int() }))
+
+function combinedPath(metatilesPath: string) {
+  return metatilesPath.replace(/[^/]+$/, 'combined.json')
+}
 
 const propertyKeys = [
   'music',
@@ -188,6 +198,43 @@ class Project {
       sharesLayoutWith: sharing.map((other) => other.name),
       neighbors,
     }
+  }
+
+  async combineTiles(name: string, pairs: readonly { top: number; ground: number }[], movement: UsualMovement) {
+    const { primary_tileset: primary, secondary_tileset: secondary } = (await this.layouts()).require((await this.map(name)).layout)
+    const table = await this.tilesets()
+    const record = table.require(secondary)
+    if (!record.secondary || record.metatilesPath === undefined || record.attributesPath === undefined)
+      throw new ProjectError(`${secondary} has no metatile files to add tiles to`)
+    const pair = await TilesetPair.load(this.files, table, primary, secondary)
+    const made = await this.combinedTiles(secondary)
+    const usual = movement.forPair(primary, secondary, pair.metatileCount - primaryMetatiles)
+    const added: { drawn: Drawn; top: number; ground: number }[] = []
+    const same = (a: Drawn, b: Drawn) => a.attribute === b.attribute && a.parts.every((part, index) => part === b.parts[index])
+    const tiles = pairs.map(({ top, ground }) => {
+      const source = made[top]?.top ?? top
+      const drawn = pair.combined(source, ground, (metatile) => (usual[metatile] & 3) === 0)
+      if (!drawn) return source
+      const known = pair.find(drawn)
+      if (known !== undefined) return known
+      const waiting = added.findIndex((other) => same(other.drawn, drawn))
+      return pair.metatileCount + (waiting >= 0 ? waiting : added.push({ drawn, top: source, ground }) - 1)
+    })
+    if (pair.metatileCount + added.length > primaryMetatiles * 2) throw new ProjectError(`${secondary} has no room for ${added.length} more tiles`)
+    if (added.length === 0) return { tiles, added: 0 }
+    const files = pair.extended(added.map(({ drawn }) => drawn))
+    const origins = Object.fromEntries(added.map(({ top, ground }, index) => [pair.metatileCount + index, { top, ground }]))
+    await this.files.writeBytes(record.metatilesPath, files.metatiles)
+    await this.files.writeBytes(record.attributesPath, files.attributes)
+    await this.files.writeText(combinedPath(record.metatilesPath), `${JSON.stringify({ ...made, ...origins }, null, 2)}\n`)
+    this.atlases.clear()
+    return { tiles, added: added.length }
+  }
+
+  async combinedTiles(secondary: string): Promise<CombinedTiles> {
+    const path = (await this.tilesets()).find(secondary)?.metatilesPath
+    if (path === undefined || !(await this.files.exists(combinedPath(path)))) return {}
+    return combinedSchema.parse(JSON.parse(await this.files.readText(combinedPath(path))))
   }
 
   atlas(primary: string, secondary: string) {

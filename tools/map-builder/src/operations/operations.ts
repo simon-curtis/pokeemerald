@@ -338,17 +338,32 @@ const operations = {
       }
     },
   }),
+  combine_tiles: operation({
+    description:
+      "Redraw tiles on other ground: for each pair, the top tile keeps what it draws over its own backdrop and takes the ground tile's ground in place of that backdrop. Returns one metatile per pair, adding tiles to the map's secondary tileset when no such tile exists; a pair that cannot be combined returns its top tile.",
+    input: z.strictObject({
+      map: identifier,
+      pairs: z
+        .array(z.strictObject({ top: z.number().int().min(0).max(1023), ground: z.number().int().min(0).max(1023) }))
+        .min(1)
+        .max(4096),
+    }),
+    tool: true,
+    run: ({ project, movement }, { map, pairs }) => project.combineTiles(map, pairs, movement),
+  }),
   get_atlas: operation({
     description: 'Describe the metatile atlas of a tileset pair.',
     input: z.strictObject({ primary: identifier, secondary: z.string().regex(/^[A-Za-z0-9_]+$/) }),
     tool: false,
     run: async ({ project, movement, neighbors }, { primary, secondary }) => {
       const atlas = await project.atlas(primary, secondary)
+      const usual = movement.forPair(primary, secondary, atlas.metatileCounts[1])
+      for (const [made, { top }] of Object.entries(await project.combinedTiles(secondary))) usual[Number(made)] = usual[top]
       return {
         metatileCounts: atlas.metatileCounts,
         behaviors: atlas.behaviors,
         overhead: atlas.overhead,
-        movement: movement.forPair(primary, secondary, atlas.metatileCounts[1]),
+        movement: usual,
         neighbors: neighbors.forPair(primary, secondary),
         version: new Bun.CryptoHasher('sha256').update(atlas.png).digest('hex').slice(0, 16),
       }
