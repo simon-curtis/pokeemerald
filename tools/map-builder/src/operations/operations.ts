@@ -11,6 +11,7 @@ import { mapScriptsPath } from '../project/scripts/library'
 import type { BuildRunner } from './builds'
 import type { EngineUpdates } from './engine'
 import { gameProjectSchema, type GameProjects } from './projects'
+import type { EditorRelease } from '../server/release'
 import type { ProjectServers } from './servers'
 
 interface Services {
@@ -20,6 +21,7 @@ interface Services {
   readonly servers: ProjectServers
   readonly engine: EngineUpdates
   readonly movement: UsualMovement
+  readonly release: EditorRelease
 }
 
 interface Operation<Input extends z.ZodType, Output> {
@@ -313,10 +315,14 @@ const operations = {
     run: ({ engine }) => engine.status(),
   }),
   update_engine: operation({
-    description: 'Fast-forward this project to the newest commit of the engine branch it follows. Refuses when the project has commits of its own.',
+    description:
+      'Fast-forward this project to the newest commit of the engine branch it follows. Refuses when the project has commits of its own. A supervised editor rebuilds and restarts itself when the update changes it.',
     input: none,
     tool: true,
-    run: ({ engine }) => engine.update(),
+    run: async ({ engine, release }) => {
+      const updated = await engine.update()
+      return { ...updated, restarting: updated.editorChanged && (await release.apply()) }
+    },
   }),
   list_tilesets: operation({
     description: 'List tileset labels, split into primary and secondary.',
@@ -500,17 +506,17 @@ const operations = {
     run: ({ project }, { settings }) => project.setNewGame(settings),
   }),
   build: operation({
-    description: 'Build the ROM with make; with run, launch it in the emulator afterwards. Returns when the build ends.',
-    input: z.strictObject({ run: z.boolean().default(false), wait: z.boolean().default(true) }),
+    description: 'Build the ROM with make. Returns when the build ends, or at once with wait off.',
+    input: z.strictObject({ wait: z.boolean().default(true) }),
     tool: true,
-    run: async ({ builds }, { run, wait }) => {
-      builds.start(run ? 'run' : 'build')
-      const state = wait && !run ? await builds.finished() : builds.state
-      return { status: state.status, target: state.target, lines: state.lines.slice(-60) }
+    run: async ({ builds }, { wait }) => {
+      builds.start()
+      const state = wait ? await builds.finished() : builds.state
+      return { status: state.status, lines: state.lines.slice(-60) }
     },
   }),
   stop_build: operation({
-    description: 'Stop the running build or emulator.',
+    description: 'Stop the running build.',
     input: none,
     tool: true,
     run: async ({ builds }) => ({ status: builds.stop().status }),
@@ -519,7 +525,7 @@ const operations = {
     description: 'Report the state and recent output of the last build.',
     input: none,
     tool: true,
-    run: async ({ builds }) => ({ status: builds.state.status, target: builds.state.target, lines: builds.state.lines.slice(-200) }),
+    run: async ({ builds }) => ({ status: builds.state.status, lines: builds.state.lines.slice(-200) }),
   }),
 }
 

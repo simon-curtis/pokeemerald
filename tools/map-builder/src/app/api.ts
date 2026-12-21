@@ -7,7 +7,6 @@ interface FileChange {
 
 interface BuildEvent {
   readonly status: 'idle' | 'running' | 'succeeded' | 'failed' | 'stopped'
-  readonly target: 'build' | 'run'
   readonly line?: string
   readonly lines?: readonly string[]
 }
@@ -30,6 +29,7 @@ async function call<Name extends OperationName>(name: Name, input: OperationInpu
 
 interface Visitor {
   readonly project: string
+  readonly boot: string
   readonly user: string
   readonly signedIn: boolean
 }
@@ -40,6 +40,17 @@ function visitor(): Promise<Visitor> {
 
 function signOut() {
   return fetch('/api/logout', { method: 'POST' }).then((response) => location.assign(response.url))
+}
+
+const restartPoll = 1000
+
+async function restarted(previousBoot: string) {
+  const boot = () =>
+    visitor().then(
+      (session) => session.boot,
+      () => previousBoot,
+    )
+  while ((await boot()) === previousBoot) await new Promise((done) => setTimeout(done, restartPoll))
 }
 
 function listen(handlers: { change?: (change: FileChange) => void; build?: (event: BuildEvent) => void }) {
@@ -58,4 +69,4 @@ function loadImage(url: string) {
     .then((blob) => createImageBitmap(blob))
 }
 
-export { ApiError, call, clientId, listen, loadImage, signOut, visitor, type BuildEvent, type FileChange, type Visitor }
+export { ApiError, restarted, call, clientId, listen, loadImage, signOut, visitor, type BuildEvent, type FileChange, type Visitor }

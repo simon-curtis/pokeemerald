@@ -17,6 +17,7 @@ import usualMovement from '../project/usual-movement.json'
 import { Project } from '../project/project'
 import { findProjectRoot } from '../project/root'
 import { announcementPath, packageDirectory, type Announcement } from '../server/announcement'
+import { UnsupervisedRelease } from '../server/release'
 
 const editorPrefix = 'editor_'
 const clientProperty = { client: { type: 'string', description: 'Which editor tab to address when several are open.' } }
@@ -53,10 +54,10 @@ const services: Services = {
   projects: new GameProjects(root),
   engine: new EngineUpdates(root),
   movement: new UsualMovement(usualMovement),
+  release: new UnsupervisedRelease(),
   servers: new ProjectServers({ entry: join(packageDirectory, 'src/server/main.ts'), dev: true, firstPort: 3000 }),
   builds: new BuildRunner({
     root,
-    emulator: (process.env.MAP_BUILDER_EMULATOR ?? 'mgba-qt').split(' '),
     rom: process.env.MAP_BUILDER_ROM ?? 'pokeemerald.gba',
   }),
 }

@@ -81,31 +81,51 @@ class Accounts {
   }
 }
 
-class Sessions {
-  private readonly open = new Map<string, { name: string; expires: number }>()
+const storedSessions = z.record(z.string(), z.object({ name: z.string(), expires: z.number() }))
 
-  constructor(private readonly clock: Clock = Date) {}
+function fingerprint(token: string) {
+  return new Bun.CryptoHasher('sha256').update(token).digest('hex')
+}
+
+class Sessions {
+  private constructor(
+    private readonly path: string,
+    private readonly clock: Clock,
+    private readonly open: Map<string, { name: string; expires: number }>,
+  ) {}
+
+  static async load(path: string, clock: Clock = Date) {
+    const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '{}'
+      throw error
+    })
+    const live = Object.entries(storedSessions.parse(JSON.parse(text))).filter(([, session]) => session.expires > clock.now())
+    return new Sessions(path, clock, new Map(live))
+  }
 
   get lifetimeSeconds() {
     return sessionDuration / 1000
   }
 
-  start(name: string) {
+  async start(name: string) {
     const token = crypto.randomUUID() + crypto.randomUUID()
-    this.open.set(token, { name, expires: this.clock.now() + sessionDuration })
+    this.open.set(fingerprint(token), { name, expires: this.clock.now() + sessionDuration })
+    await this.save()
     return token
   }
 
   user(token: string) {
-    const session = this.open.get(token)
-    if (!session) return undefined
-    if (session.expires > this.clock.now()) return session.name
-    this.open.delete(token)
-    return undefined
+    const session = this.open.get(fingerprint(token))
+    return session && session.expires > this.clock.now() ? session.name : undefined
   }
 
-  end(token: string) {
-    this.open.delete(token)
+  async end(token: string) {
+    if (this.open.delete(fingerprint(token))) await this.save()
+  }
+
+  private async save() {
+    await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
+    await writeFile(this.path, `${JSON.stringify(Object.fromEntries(this.open))}\n`, { mode: 0o600 })
   }
 }
 

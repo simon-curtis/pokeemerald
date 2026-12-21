@@ -1,17 +1,15 @@
 import { availableParallelism } from 'node:os'
+import { join } from 'node:path'
 
-type BuildTarget = 'build' | 'run'
 type BuildStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'stopped'
 
 interface BuildState {
   readonly status: BuildStatus
-  readonly target: BuildTarget
   readonly lines: readonly string[]
 }
 
 interface BuildSettings {
   readonly root: string
-  readonly emulator: readonly string[]
   readonly rom: string
 }
 
@@ -26,7 +24,7 @@ class BuildBusyError extends Error {
 const keptLines = 2000
 
 class BuildRunner {
-  private current: BuildState = { status: 'idle', target: 'build', lines: [] }
+  private current: BuildState = { status: 'idle', lines: [] }
   private abort = new AbortController()
   private readonly listeners = new Set<BuildListener>()
 
@@ -41,11 +39,15 @@ class BuildRunner {
     return () => void this.listeners.delete(listener)
   }
 
-  start(target: BuildTarget) {
+  get romPath() {
+    return join(this.settings.root, this.settings.rom)
+  }
+
+  start() {
     if (this.current.status === 'running') throw new BuildBusyError()
     this.abort = new AbortController()
-    this.publish({ status: 'running', target, lines: [] })
-    void this.run(target, this.abort.signal)
+    this.publish({ status: 'running', lines: [] })
+    void this.run(this.abort.signal)
     return this.current
   }
 
@@ -65,10 +67,9 @@ class BuildRunner {
     })
   }
 
-  private async run(target: BuildTarget, signal: AbortSignal) {
+  private async run(signal: AbortSignal) {
     const built = await this.execute(['make', `-j${availableParallelism()}`], signal)
-    const launched = built && target === 'run' ? await this.execute([...this.settings.emulator, this.settings.rom], signal) : built
-    this.publish({ ...this.current, status: signal.aborted ? 'stopped' : launched ? 'succeeded' : 'failed' })
+    this.publish({ ...this.current, status: signal.aborted ? 'stopped' : built ? 'succeeded' : 'failed' })
   }
 
   private async execute(command: string[], signal: AbortSignal) {
@@ -106,4 +107,4 @@ class BuildRunner {
   }
 }
 
-export { BuildBusyError, BuildRunner, type BuildSettings, type BuildState, type BuildStatus, type BuildTarget }
+export { BuildBusyError, BuildRunner, type BuildSettings, type BuildState, type BuildStatus }

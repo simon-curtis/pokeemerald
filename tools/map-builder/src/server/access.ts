@@ -108,12 +108,12 @@ class PublicAccess implements Access {
     const password = String(form.get('password') ?? '')
     if (!(await this.options.accounts.verify(name, password))) return redirect(`${signInPage}?failed`)
     const { sessions } = this.options
-    return redirect('/', { 'set-cookie': this.cookie(sessions.start(name), sessions.lifetimeSeconds) })
+    return redirect('/', { 'set-cookie': this.cookie(await sessions.start(name), sessions.lifetimeSeconds) })
   }
 
-  private signOut(request: Request) {
+  private async signOut(request: Request) {
     const token = cookie(request, this.sessionCookie)
-    if (token !== undefined) this.options.sessions.end(token)
+    if (token !== undefined) await this.options.sessions.end(token)
     return redirect(signInPage, { 'set-cookie': this.cookie('', 0) })
   }
 
