@@ -40,7 +40,7 @@ With `--supervised`, an engine update that changes the editor installs its packa
 
   Map properties and resize are under **Map settings and size** in the Map menu, which also covers new map, tilesets, remove map, new-game settings and projects. `Ctrl+K` opens the command palette.
 
-- `/play.html`: the game. It waits for a running build, loads the built ROM and keeps save games in the browser. `?build` starts a build first. `W` `A` `S` `D` move, `O` is A, `K` is B, `V` is Start, `B` is Select, `Q` and `P` are L and R, and holding `Shift` runs the game at double speed.
+- `/play.html`: the game. **Play** in the map editor opens it in a window that floats over the editor and can be dragged, resized and opened in a tab; click the game to give it the keyboard. It waits for a running build, loads the built ROM and keeps save games in the browser. `?build` starts a build first. `W` `A` `S` `D` move, `O` is A, `K` is B, `V` is Start, `B` is Select, `Q` and `P` are L and R, and holding `Shift` runs the game at double speed.
 - `/script.html?map=<Name>`, `?label=<Label>` or `?path=<file>`: the script editor. Each labelled section is a node and each statement a row. Rows that jump or refer to another section have a port; drag it to a section, or focus the row and press `C`, to retarget it. Saving writes the whole file and refuses if the file changed on disk since it was opened.
 
 Every map edit is saved as it is made and can be undone. Script edits are saved with `Ctrl+S`.

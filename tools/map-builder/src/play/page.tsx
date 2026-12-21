@@ -39,9 +39,12 @@ function buildFinished(onLine: (line: string) => void) {
   })
 }
 
+const embedded = new URLSearchParams(location.search).has('embedded')
+const address = (build: boolean) => `play.html${build || embedded ? '?' : ''}${[...(build ? ['build'] : []), ...(embedded ? ['embedded'] : [])].join('&')}`
+
 async function requestBuild() {
   if (!new URLSearchParams(location.search).has('build')) return
-  history.replaceState(null, '', location.pathname)
+  history.replaceState(null, '', address(false))
   await call('build', { wait: false }).catch(() => undefined)
 }
 
@@ -107,17 +110,21 @@ function PlayPage() {
   return (
     <div className="flex h-full flex-col">
       <Bar label="Game">
-        <a href="/" className={`${control} px-2`}>
-          <IconArrowLeft {...icon} />
-          Editor
-        </a>
-        <BarSeparator />
+        {!embedded && (
+          <>
+            <a href="/" className={`${control} px-2`}>
+              <IconArrowLeft {...icon} />
+              Editor
+            </a>
+            <BarSeparator />
+          </>
+        )}
         <BarButton
           label="Build again and restart"
           icon={<IconRefresh {...icon} />}
           text="Rebuild"
           tone="raised"
-          onPress={() => location.assign('play.html?build')}
+          onPress={() => location.assign(address(true))}
         />
         <BarButton
           label={paused ? 'Resume' : 'Pause'}
@@ -133,7 +140,7 @@ function PlayPage() {
         />
         <BarButton label="Full screen" icon={<IconMaximize {...icon} />} disabled={!playing} onPress={() => void canvas.current?.requestFullscreen()} />
         <span className="flex-1" />
-        <span className="flex items-center gap-3 text-xs text-muted">
+        <span className={`items-center gap-3 text-xs text-muted ${embedded ? 'hidden' : 'flex'}`}>
           {legend.map(([keys, does]) => (
             <span key={does} className="flex items-center gap-1">
               <kbd className={keycap}>{keys}</kbd>
@@ -142,7 +149,7 @@ function PlayPage() {
           ))}
         </span>
       </Bar>
-      <main className="relative grid min-h-0 flex-1 place-items-center bg-black p-4">
+      <main className={`relative grid min-h-0 flex-1 place-items-center bg-black ${embedded ? 'p-1' : 'p-4'}`}>
         <canvas
           ref={canvas}
           tabIndex={0}
@@ -172,6 +179,16 @@ function PlayPage() {
           </div>
         )}
       </main>
+      {embedded && (
+        <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-edge px-2 py-1 text-[11px] text-muted">
+          {legend.map(([keys, does]) => (
+            <span key={does} className="flex items-center gap-1">
+              <kbd className={keycap}>{keys}</kbd>
+              {does}
+            </span>
+          ))}
+        </footer>
+      )}
     </div>
   )
 }
