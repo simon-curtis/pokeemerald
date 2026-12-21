@@ -2,7 +2,9 @@ import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { Toolbar, ToolbarButton, ToolbarSeparator } from '@ui-sdk/react/toolbar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip'
 import type { ReactElement, ReactNode } from 'react'
-import { control, keycap, popup } from './styles'
+import { button, control, keycap, popup, primaryButton, segment, segments } from './styles'
+
+const tones = { plain: control, raised: button, primary: primaryButton }
 
 interface Choice<Value extends string> {
   readonly value: Value
@@ -40,6 +42,7 @@ function BarButton({
   shortcut,
   icon,
   text,
+  tone = 'plain',
   disabled,
   onPress,
 }: {
@@ -47,12 +50,13 @@ function BarButton({
   shortcut?: string
   icon?: ReactNode
   text?: string
+  tone?: keyof typeof tones
   disabled?: boolean
   onPress: () => void
 }) {
   return (
     <Hint label={label} shortcut={shortcut}>
-      <ToolbarButton aria-label={label} disabled={disabled} onClick={onPress} className={control}>
+      <ToolbarButton aria-label={label} disabled={disabled} onClick={onPress} className={tones[tone]}>
         {icon}
         {text}
       </ToolbarButton>
@@ -72,16 +76,10 @@ function BarChoice<Value extends string>({
   onValueChange: (value: Value) => void
 }) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      value={[value]}
-      deselectable={false}
-      onValueChange={([next]) => next && onValueChange(next as Value)}
-      className="flex items-center gap-0.5"
-    >
+    <ToggleGroup aria-label={label} value={[value]} deselectable={false} onValueChange={([next]) => next && onValueChange(next as Value)} className={segments}>
       {choices.map((choice) => (
         <Hint key={choice.value} label={choice.label} shortcut={choice.shortcut}>
-          <Toggle value={choice.value} aria-label={choice.label} className={control}>
+          <Toggle value={choice.value} aria-label={choice.label} className={segment}>
             {choice.icon}
           </Toggle>
         </Hint>

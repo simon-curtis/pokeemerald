@@ -7,6 +7,7 @@
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
+  --color-well: var(--well);
   --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -23,6 +24,13 @@
   --surface: #eef0f4;
   --panel: #ffffff;
   --raised: #f6f7f9;
+  --well: rgb(0 0 0 / 0.07);
+  --face: linear-gradient(#ffffff, #f7f8fa);
+  --lift: 0 0 0 0.5px rgb(0 0 0 / 0.2), 0 1px 1.5px rgb(0 0 0 / 0.14);
+  --accent-face: linear-gradient(#3b8cff, #0a6cf0);
+  --accent-lift: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 0.5px rgb(0 60 160 / 0.6), 0 1px 2px rgb(0 0 0 / 0.3);
+  --danger-face: linear-gradient(#f2584f, #dc3a30);
+  --danger-lift: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 0.5px rgb(140 20 15 / 0.6), 0 1px 2px rgb(0 0 0 / 0.3);
   --edge: #d3d8e0;
   --ink: #181c23;
   --muted: #5d6675;
@@ -37,6 +45,9 @@
   --surface: #0f1217;
   --panel: #171b22;
   --raised: #1f242d;
+  --well: rgb(0 0 0 / 0.32);
+  --face: linear-gradient(#3a404b, #323842);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.35);
   --edge: #2c333f;
   --ink: #e7eaf0;
   --muted: #98a2b3;
@@ -63,6 +74,21 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+@utility lifted {
+  background-image: var(--face);
+  box-shadow: var(--lift);
+}
+
+@utility lifted-accent {
+  background-image: var(--accent-face);
+  box-shadow: var(--accent-lift);
+}
+
+@utility lifted-danger {
+  background-image: var(--danger-face);
+  box-shadow: var(--danger-lift);
 }
 
 .pixelated {

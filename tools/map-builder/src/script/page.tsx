@@ -367,6 +367,8 @@ function Editor({ session }: { session: ScriptSession }) {
           label="Save"
           shortcut="ctrl s"
           icon={<IconDeviceFloppy {...icon} />}
+          text="Save"
+          tone="raised"
           disabled={!state.dirty || state.saving}
           onPress={() => void session.save()}
         />

@@ -302,8 +302,16 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <BarSeparator />
         <BarSwitches label="Overlays" value={preferences.overlays} choices={overlayChoices} onValueChange={(next) => view.set({ overlays: next })} />
         <span className="flex-1" />
-        <BarButton label="Build ROM" shortcut="ctrl b" icon={<IconHammer {...icon} />} disabled={building} onPress={() => startBuild(false)} />
-        <BarButton label="Build and run" icon={<IconPlayerPlay {...icon} />} disabled={building} onPress={() => startBuild(true)} />
+        <BarButton
+          label="Build ROM"
+          shortcut="ctrl b"
+          icon={<IconHammer {...icon} />}
+          text="Build"
+          tone="raised"
+          disabled={building}
+          onPress={() => startBuild(false)}
+        />
+        <BarButton label="Build and run" icon={<IconPlayerPlay {...icon} />} text="Run" tone="primary" disabled={building} onPress={() => startBuild(true)} />
         <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
         <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
         <BarSeparator />
