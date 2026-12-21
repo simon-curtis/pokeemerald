@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconMaximize, IconPlayerPause, IconPlayerPlay, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { IconArrowLeft, IconMaximize, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { announce, call, listen, type BuildEvent } from '../app/api'
 import { Bar, BarButton, BarSeparator } from '../ui/toolbar'
@@ -54,21 +54,23 @@ function PlayPage() {
   const [stage, setStage] = useState<Stage>({ kind: 'building', line: '' })
   const [paused, setPaused] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [fast, setFast] = useState(false)
+  const [shifted, setShifted] = useState(false)
+  const hurried = fast !== shifted
 
   useEffect(() => announce({ page: 'play' }), [stage.kind])
   useEffect(() => {
-    const hurry = (event: KeyboardEvent) => {
-      if (event.key === 'Shift' && game.current) game.current.hurried = event.type === 'keydown'
-    }
-    const settle = () => {
-      if (game.current) game.current.hurried = false
-    }
-    window.addEventListener('keydown', hurry)
-    window.addEventListener('keyup', hurry)
+    if (game.current) game.current.hurried = hurried
+  }, [hurried, stage.kind])
+  useEffect(() => {
+    const shift = (event: KeyboardEvent) => event.key === 'Shift' && setShifted(event.type === 'keydown')
+    const settle = () => setShifted(false)
+    window.addEventListener('keydown', shift)
+    window.addEventListener('keyup', shift)
     window.addEventListener('blur', settle)
     return () => {
-      window.removeEventListener('keydown', hurry)
-      window.removeEventListener('keyup', hurry)
+      window.removeEventListener('keydown', shift)
+      window.removeEventListener('keyup', shift)
       window.removeEventListener('blur', settle)
     }
   }, [])
@@ -148,6 +150,15 @@ function PlayPage() {
             </span>
           ))}
         </span>
+        <BarButton
+          label={fast ? 'Usual speed' : 'Double speed'}
+          shortcut="Hold Shift"
+          icon={<IconPlayerTrackNext {...icon} />}
+          text={hurried ? '2×' : '1×'}
+          tone={fast ? 'raised' : 'plain'}
+          disabled={!playing}
+          onPress={() => setFast(!fast)}
+        />
       </Bar>
       <main className={`relative grid min-h-0 flex-1 place-items-center bg-black ${embedded ? 'p-1' : 'p-4'}`}>
         <canvas
