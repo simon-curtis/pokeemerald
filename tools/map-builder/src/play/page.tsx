@@ -51,6 +51,7 @@ async function requestBuild() {
 function PlayPage() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const game = useRef<GameConsole | null>(null)
+  const screen = useRef<HTMLElement>(null)
   const [stage, setStage] = useState<Stage>({ kind: 'building', line: '' })
   const [paused, setPaused] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -58,6 +59,14 @@ function PlayPage() {
   const [shifted, setShifted] = useState(false)
   const hurried = fast !== shifted
 
+  useEffect(() => {
+    if (!embedded || !screen.current) return
+    const around = new ResizeObserver(() =>
+      parent.postMessage({ gameChrome: document.documentElement.clientHeight - screen.current!.clientHeight }, location.origin),
+    )
+    around.observe(screen.current)
+    return () => around.disconnect()
+  }, [])
   useEffect(() => announce({ page: 'play' }), [stage.kind])
   useEffect(() => {
     if (game.current) game.current.hurried = hurried
@@ -160,15 +169,15 @@ function PlayPage() {
           onPress={() => setFast(!fast)}
         />
       </Bar>
-      <main className={`relative grid min-h-0 flex-1 place-items-center bg-black ${embedded ? 'p-1' : 'p-4'}`}>
+      <main ref={screen} className={`relative grid min-h-0 flex-1 place-items-center bg-black ${embedded ? '' : 'p-4'}`}>
         <canvas
           ref={canvas}
           tabIndex={0}
           aria-label="Game screen"
           width={240}
           height={160}
-          className="pixelated aspect-[3/2] max-h-full w-auto max-w-full outline-none"
-          style={{ height: '100%', visibility: playing ? 'visible' : 'hidden' }}
+          className={`pixelated outline-none ${embedded ? 'size-full' : 'aspect-[3/2] h-full max-h-full w-auto max-w-full'}`}
+          style={{ visibility: playing ? 'visible' : 'hidden' }}
         />
         {!playing && (
           <div role="status" className="absolute inset-0 grid place-items-center p-6 text-center text-ink">
