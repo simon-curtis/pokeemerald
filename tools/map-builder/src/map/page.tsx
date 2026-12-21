@@ -57,7 +57,7 @@ import { allLayers, copied, layerValue, withLayer, type CellChange, type Region,
 import { lifted, type Shift } from './lift'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
-import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, withUsualMovement } from './movement'
+import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, usualMovementChanges, withUsualMovement } from './movement'
 import { MovementPanel } from './movement-panel'
 import { PeerAvatars } from './peers'
 import { MapSession } from './session'
@@ -289,10 +289,18 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   }
   const toggleTheme = () => appearance.set({ theme: theme === 'dark' ? 'light' : 'dark' })
 
+  const applyUsualMovement = () => {
+    const changes = usualMovementChanges(state.cells, state.atlas.movement)
+    if (changes.length === 0) return void toast.info('Every tile already has its usual movement')
+    session.paint(changes)
+    toast.success(`Movement set on ${changes.length} ${changes.length === 1 ? 'tile' : 'tiles'}`, { description: 'Undo puts it back.' })
+  }
+
   const mapActions: readonly Action[] = [
     { value: 'new-map', label: 'New map…', run: () => setDialog('new-map') },
     { value: 'tilesets', label: 'Change tilesets…', run: () => setDialog('tilesets') },
     { value: 'settings', label: 'Map settings and size…', run: () => setSettings(true) },
+    { value: 'usual-movement', label: 'Give every tile its usual movement', run: applyUsualMovement },
     { value: 'scripts', label: 'Open map scripts', run: () => leave(`script.html?map=${state.view.scriptsOwner}`) },
     { value: 'new-game', label: 'New game settings…', separated: true, run: () => setDialog('new-game') },
     { value: 'new-project', label: 'New project…', separated: true, run: () => setDialog('new-project') },
