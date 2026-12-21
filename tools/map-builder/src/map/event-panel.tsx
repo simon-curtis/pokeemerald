@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { call } from '../app/api'
 import type { ConstantCategory } from '../project/constants'
 import { withEventChanged, withoutEvent, type MapEvent } from '../project/events'
@@ -6,12 +7,12 @@ import { reported, toast } from '../ui/notices'
 import { button, dangerButton } from '../ui/styles'
 import { describe } from './canvas'
 import { elevationChoices } from './movement'
+import { routineChoices } from './routines'
 import type { MapSession } from './session'
 
 type Category = ConstantCategory | 'maps' | 'labels'
 
 const categories: Readonly<Record<string, Category>> = {
-  movement_type: 'movementTypes',
   trainer_type: 'trainerTypes',
   flag: 'flags',
   script: 'labels',
@@ -50,6 +51,17 @@ function searchIn(category: Category) {
   return (query: string) => call('search_constants', { category, query, limit: 60 })
 }
 
+let movementTypes: Promise<string[]> | undefined
+
+function useMovementTypes() {
+  const [types, setTypes] = useState<readonly string[]>([])
+  useEffect(() => {
+    movementTypes ??= call('search_constants', { category: 'movementTypes', query: '', limit: 2000 })
+    void movementTypes.then(setTypes)
+  }, [])
+  return types
+}
+
 async function freeLabel(stem: string) {
   const candidates = Array.from({ length: 50 }, (_, index) => (index === 0 ? stem : `${stem}${index + 1}`))
   const taken = await call('resolve_labels', { labels: candidates })
@@ -67,7 +79,18 @@ function EventPanel({ session, event, onRemoved }: { session: MapSession; event:
     change('script', label)
     await session.leave(scriptUrl(label))
   }
+  const routines = useMovementTypes()
   const field = ([key, value]: [string, string | number | boolean]) => {
+    if (key === 'movement_type')
+      return (
+        <ChoiceField
+          key={key}
+          label={title(key)}
+          value={String(value)}
+          choices={routineChoices(routines, String(value))}
+          onCommit={(next) => change(key, next)}
+        />
+      )
     const category = categories[key]
     if (category) return <SearchField key={key} label={title(key)} value={String(value)} search={searchIn(category)} onCommit={(next) => change(key, next)} />
     if (key === 'elevation')
