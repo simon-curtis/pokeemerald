@@ -1,0 +1,524 @@
+import { useShortcut } from '@ui-sdk/react/shortcuts'
+import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconBorderAll,
+  IconBrush,
+  IconBucketDroplet,
+  IconColorPicker,
+  IconHandStop,
+  IconHash,
+  IconMoon,
+  IconMountain,
+  IconPointer,
+  IconRectangle,
+  IconSquareRoundedPlus,
+  IconStack2,
+  IconSun,
+  IconUsers,
+  IconWall,
+  IconZoomIn,
+  IconZoomOut,
+  IconZoomScan,
+  IconCategory,
+  IconCommand,
+  IconHammer,
+  IconMap2,
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconTerminal2,
+} from '@tabler/icons-react'
+import { Menu, MenuContent, MenuContextTrigger } from '@ui-sdk/react/menu'
+import { NumberInput, NumberInputControl } from '@ui-sdk/react/number-input'
+import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { connectAgent } from '../app/agent'
+import { call, listen } from '../app/api'
+import { useBuild } from '../app/builds'
+import { forgetAtlases, sprites as loadSprites, type SpriteSize } from '../app/graphics'
+import { appearance, persisted, usePersisted } from '../app/preferences'
+import { eventOf, eventTemplates, withEvent, withEventChanged, withoutEvent, type EventTemplate } from '../project/events'
+import { CommandPalette, type CommandSection } from '../ui/command'
+import { Log } from '../ui/log'
+import { ActionItems, ActionMenu, run, type Action } from '../ui/menus'
+import { Notices, toast } from '../ui/notices'
+import { Sheets } from '../ui/tabs'
+import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
+import { Panel, PanelHandle, Panels } from '../ui/panels'
+import { control, field, popup } from '../ui/styles'
+import { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog } from './dialogs'
+import { EventPanel, scriptUrl } from './event-panel'
+import { MapPanel } from './map-panel'
+import { MapsPanel, mapUrl, type Groups } from './maps-panel'
+import { MapCanvas, type TileMapApi } from './canvas'
+import { copied, layerValue, withLayer, type CellLayer, type Region, type Stamp } from './cells'
+import { TilePalette, type PaletteFilter } from './palette'
+import type { Overlay } from './render'
+import { MapSession } from './session'
+import type { Cell, Tool } from './tile-map'
+
+const icon = { size: 16, stroke: 1.75 }
+const tools: readonly Choice<Tool>[] = [
+  { value: 'select', label: 'Select', shortcut: 'v', icon: <IconPointer {...icon} /> },
+  { value: 'pencil', label: 'Pencil', shortcut: 'b', icon: <IconBrush {...icon} /> },
+  { value: 'rectangle', label: 'Rectangle', shortcut: 'r', icon: <IconRectangle {...icon} /> },
+  { value: 'fill', label: 'Fill', shortcut: 'g', icon: <IconBucketDroplet {...icon} /> },
+  { value: 'pick', label: 'Eyedropper', shortcut: 'i', icon: <IconColorPicker {...icon} /> },
+  { value: 'place', label: 'Place event', shortcut: 'o', icon: <IconSquareRoundedPlus {...icon} /> },
+  { value: 'pan', label: 'Pan', shortcut: 'h', icon: <IconHandStop {...icon} /> },
+]
+const layerChoices: readonly Choice<CellLayer>[] = [
+  { value: 'metatile', label: 'Paint metatiles', icon: <IconStack2 {...icon} /> },
+  { value: 'collision', label: 'Paint collision', icon: <IconWall {...icon} /> },
+  { value: 'elevation', label: 'Paint elevation', icon: <IconMountain {...icon} /> },
+]
+const overlayChoices: readonly Choice<Overlay | 'events'>[] = [
+  { value: 'grid', label: 'Grid', shortcut: "'", icon: <IconBorderAll {...icon} /> },
+  { value: 'collision', label: 'Collision overlay', icon: <IconWall {...icon} /> },
+  { value: 'elevation', label: 'Elevation overlay', icon: <IconMountain {...icon} /> },
+  { value: 'ids', label: 'Metatile ids', icon: <IconHash {...icon} /> },
+  { value: 'behaviors', label: 'Behaviors', icon: <IconCategory {...icon} /> },
+  { value: 'events', label: 'Events', icon: <IconUsers {...icon} /> },
+]
+
+const view = persisted('map-builder.view', {
+  overlays: ['grid', 'events'] as (Overlay | 'events')[],
+  paletteFilter: 'all' as PaletteFilter,
+  paletteZoom: 2,
+})
+
+const requestedMap = new URLSearchParams(location.search).get('map')
+
+function useSession(name: string | null) {
+  const [session, setSession] = useState<MapSession | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  useEffect(() => {
+    if (!name) return
+    let current = true
+    MapSession.open(name).then(
+      (opened) => current && setSession(opened),
+      (error: Error) => current && setFailure(error.message),
+    )
+    return () => void (current = false)
+  }, [name])
+  return { session, failure }
+}
+
+type Sheet = 'tiles' | 'event' | 'map'
+type Dialog = 'new-map' | 'tilesets' | 'remove-map' | 'new-game' | null
+
+const templateChoices = eventTemplates.map((template) => ({ value: template, label: template.replace('_', ' ') }))
+const paletteFilters: readonly Choice<PaletteFilter>[] = (['all', 'primary', 'secondary', 'used'] as const).map((value) => ({
+  value,
+  label: `Show ${value} metatiles`,
+  icon: <span className="px-1 text-xs capitalize">{value}</span>,
+}))
+const paletteZooms: readonly Choice<'1' | '2' | '3'>[] = (['1', '2', '3'] as const).map((value) => ({
+  value,
+  label: `Palette zoom ${value}×`,
+  icon: <span className="px-1 text-xs">{value}×</span>,
+}))
+
+function Editor({ session, groups, sprites }: { session: MapSession; groups: Groups; sprites: Readonly<Record<string, SpriteSize>> }) {
+  const state = useSyncExternalStore(session.subscribe, session.state)
+  const preferences = usePersisted(view)
+  const { theme } = usePersisted(appearance)
+  const [tool, setTool] = useState<Tool>('select')
+  const [layers, setLayers] = useState<CellLayer[]>(['metatile'])
+  const [metatiles, setMetatiles] = useState<Stamp>({ width: 1, height: 1, cells: [1] })
+  const [collision, setCollision] = useState(0)
+  const [elevation, setElevation] = useState(3)
+  const [clipboard, setClipboard] = useState<Stamp | null>(null)
+  const [template, setTemplate] = useState<EventTemplate>('object')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [region, setRegion] = useState<Region | null>(null)
+  const [frame, setFrame] = useState<Region | null>(null)
+  const [cursor, setCursor] = useState<Cell | null>(null)
+  const [sheet, setSheet] = useState<Sheet>('tiles')
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [palette, setPalette] = useState(false)
+  const [logShown, setLogShown] = useState(false)
+  const api = useRef<TileMapApi>(null)
+  const build = useBuild((finished) =>
+    finished.status === 'succeeded'
+      ? toast.success(finished.target === 'run' ? 'Emulator closed' : 'Build succeeded')
+      : finished.status === 'failed'
+        ? toast.error('Build failed', { description: finished.lines.at(-1) })
+        : undefined,
+  )
+
+  const stamp = useMemo<Stamp>(
+    () =>
+      clipboard ?? { ...metatiles, cells: metatiles.cells.map((cell) => withLayer(withLayer(cell & 0x3ff, 'collision', collision), 'elevation', elevation)) },
+    [clipboard, metatiles, collision, elevation],
+  )
+  const activeLayers = clipboard ? (['metatile', 'collision', 'elevation'] as const) : layers
+  const overlays = preferences.overlays.filter((overlay): overlay is Overlay => overlay !== 'events')
+  const grid = { width: state.view.layout.width, height: state.view.layout.height, cells: state.cells }
+  const selectedEvent = useMemo(() => {
+    try {
+      return selected ? eventOf(session.map, selected) : null
+    } catch {
+      return null
+    }
+  }, [selected, state.events])
+  const script = selectedEvent && typeof selectedEvent.record.script === 'string' && selectedEvent.record.script !== 'NULL' ? selectedEvent.record.script : null
+  const building = build.status === 'running'
+
+  const pickBrush = (next: Stamp) => {
+    setClipboard(null)
+    setMetatiles(next)
+  }
+  const select = (id: string | null) => {
+    setSelected(id)
+    if (id) setSheet('event')
+  }
+  const copyRegion = () => region && setClipboard(copied(grid, region))
+  const clearRegion = () => {
+    if (!region) return
+    const targets = Array.from(
+      { length: region.width * region.height },
+      (_, index) => (region.y + Math.floor(index / region.width)) * grid.width + region.x + (index % region.width),
+    )
+    session.paint(
+      targets
+        .map((index) => ({ index, before: state.cells[index], after: withLayer(state.cells[index], 'metatile', metatiles.cells[0] & 0x3ff) }))
+        .filter((change) => change.before !== change.after),
+    )
+  }
+  const removeSelected = () => {
+    if (!selected) return clearRegion()
+    session.editEvents((map) => withoutEvent(map, selected))
+    setSelected(null)
+  }
+  const place = (cell: Cell) => {
+    let placed: string | null = null
+    session.editEvents((map) => {
+      const [next, id] = withEvent(map, template, cell.x, cell.y)
+      placed = id
+      return next
+    })
+    setTool('select')
+    select(placed)
+  }
+  const startBuild = (andRun: boolean) => {
+    setLogShown(true)
+    void call('build', { run: andRun, wait: false }).catch((error: Error) => toast.error(error.message))
+  }
+  const leave = (url: string) => void session.leave(url)
+  const toggleTheme = () => appearance.set({ theme: theme === 'dark' ? 'light' : 'dark' })
+
+  const mapActions: readonly Action[] = [
+    { value: 'new-map', label: 'New map…', run: () => setDialog('new-map') },
+    { value: 'tilesets', label: 'Change tilesets…', run: () => setDialog('tilesets') },
+    { value: 'resize', label: 'Resize or crop…', run: () => setSheet('map') },
+    { value: 'scripts', label: 'Open map scripts', run: () => leave(`script.html?map=${state.view.scriptsOwner}`) },
+    { value: 'new-game', label: 'New game settings…', separated: true, run: () => setDialog('new-game') },
+    { value: 'remove-map', label: 'Remove map…', separated: true, destructive: true, run: () => setDialog('remove-map') },
+  ]
+  const editActions: readonly Action[] = [
+    { value: 'undo', label: 'Undo', shortcut: 'mod+z', disabled: !state.canUndo, run: () => session.undo() },
+    { value: 'redo', label: 'Redo', shortcut: 'mod+shift+z', disabled: !state.canRedo, run: () => session.redo() },
+    { value: 'copy', label: 'Copy tiles', shortcut: 'mod+c', disabled: !region, separated: true, run: () => void copyRegion() },
+    { value: 'cut', label: 'Cut tiles', shortcut: 'mod+x', disabled: !region, run: () => (copyRegion(), clearRegion()) },
+    { value: 'paste', label: 'Paste tiles', shortcut: 'mod+v', disabled: !clipboard, run: () => setTool('pencil') },
+    { value: 'clear', label: 'Clear tiles', disabled: !region, run: clearRegion },
+    { value: 'open-script', label: 'Open event script', disabled: !script, separated: true, run: () => script && leave(scriptUrl(script)) },
+    { value: 'delete-event', label: 'Delete event', shortcut: 'delete', destructive: true, disabled: !selected, run: removeSelected },
+  ]
+  const commands: readonly CommandSection[] = [
+    {
+      label: 'Commands',
+      entries: [
+        ...tools.map((choice) => ({
+          value: `tool:${choice.value}`,
+          label: `Tool: ${choice.label}`,
+          shortcut: choice.shortcut?.toUpperCase(),
+          run: () => setTool(choice.value),
+        })),
+        ...[...mapActions, ...editActions]
+          .filter((action) => !action.disabled)
+          .map((action) => ({ value: action.value, label: action.label, run: action.run })),
+        { value: 'build', label: 'Build ROM', run: () => startBuild(false) },
+        { value: 'build-run', label: 'Build and run', run: () => startBuild(true) },
+        { value: 'fit', label: 'Fit map to view', run: () => void api.current?.fitMap() },
+        { value: 'theme', label: 'Toggle theme', run: toggleTheme },
+        { value: 'log', label: 'Toggle build log', run: () => setLogShown((shown) => !shown) },
+      ],
+    },
+    {
+      label: 'Maps',
+      entries: groups.flatMap((entry) => entry.maps.map((map) => ({ value: `map:${map}`, label: map, run: () => leave(mapUrl(map)) }))),
+    },
+  ]
+
+  for (const choice of tools) useShortcut(choice.shortcut!, () => setTool(choice.value), { description: choice.label })
+  useShortcut('mod+z', () => session.undo(), { description: 'Undo', allowInInput: false })
+  useShortcut('mod+shift+z mod+y', () => session.redo(), { description: 'Redo', allowInInput: false })
+  useShortcut('mod+c', copyRegion, { description: 'Copy tiles', allowInInput: false, when: () => region !== null })
+  useShortcut('mod+x', () => (copyRegion(), clearRegion()), { description: 'Cut tiles', allowInInput: false, when: () => region !== null })
+  useShortcut('mod+v', () => clipboard && setTool('pencil'), { description: 'Paste tiles', allowInInput: false, when: () => clipboard !== null })
+  useShortcut('delete backspace', removeSelected, { description: 'Delete event or clear tiles' })
+  useShortcut('mod+k', () => setPalette(true), { description: 'Command palette' })
+  useShortcut('mod+b', () => startBuild(false), { description: 'Build ROM' })
+
+  useEffect(() => connectAgent(`map ${session.name}`), [session])
+  useEffect(
+    () =>
+      listen({
+        change: (change) => {
+          if (!session.depends(change.path)) return
+          if (change.path.startsWith('data/tilesets/')) forgetAtlases()
+          void session.reload()
+        },
+      }),
+    [session],
+  )
+  useEffect(() => {
+    if (!state.saving) return
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault()
+    addEventListener('beforeunload', guard)
+    return () => removeEventListener('beforeunload', guard)
+  }, [state.saving])
+  useEffect(() => void (state.failure && toast.error('Change not saved', { description: state.failure })), [state.failure])
+
+  const cell = cursor && state.cells[cursor.y * grid.width + cursor.x]
+  return (
+    <div className="flex h-full flex-col">
+      <Bar label="Map tools">
+        <ActionMenu label="Map" icon={<IconMap2 {...icon} />} actions={mapActions} />
+        <ActionMenu label="Edit" actions={editActions} />
+        <BarSeparator />
+        <BarChoice label="Tool" value={tool} choices={tools} onValueChange={setTool} />
+        <BarSeparator />
+        <BarSwitches label="Painted layers" value={layers} choices={layerChoices} onValueChange={(next) => next.length > 0 && setLayers(next)} />
+        <BarSeparator />
+        <BarGroup>
+          <BarButton label="Undo" shortcut="ctrl z" icon={<IconArrowBackUp {...icon} />} disabled={!state.canUndo} onPress={() => session.undo()} />
+          <BarButton label="Redo" shortcut="ctrl shift z" icon={<IconArrowForwardUp {...icon} />} disabled={!state.canRedo} onPress={() => session.redo()} />
+        </BarGroup>
+        <BarSeparator />
+        <BarGroup>
+          <BarButton label="Zoom out" shortcut="-" icon={<IconZoomOut {...icon} />} onPress={() => api.current?.zoomBy(1 / 1.5)} />
+          <BarButton label="Zoom in" shortcut="+" icon={<IconZoomIn {...icon} />} onPress={() => api.current?.zoomBy(1.5)} />
+          <BarButton label="Fit map" shortcut="0" icon={<IconZoomScan {...icon} />} onPress={() => api.current?.fitMap()} />
+        </BarGroup>
+        <BarSeparator />
+        <BarSwitches label="Overlays" value={preferences.overlays} choices={overlayChoices} onValueChange={(next) => view.set({ overlays: next })} />
+        <span className="flex-1" />
+        <BarButton
+          label="Build ROM"
+          shortcut="ctrl b"
+          icon={<IconHammer {...icon} />}
+          text="Build"
+          tone="raised"
+          disabled={building}
+          onPress={() => startBuild(false)}
+        />
+        <BarButton label="Build and run" icon={<IconPlayerPlay {...icon} />} text="Run" tone="primary" disabled={building} onPress={() => startBuild(true)} />
+        <BarGroup>
+          <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
+          <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
+        </BarGroup>
+        <BarSeparator />
+        <BarGroup>
+          <BarButton label="Command palette" shortcut="ctrl k" icon={<IconCommand {...icon} />} onPress={() => setPalette(true)} />
+          <BarButton
+            label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            icon={theme === 'dark' ? <IconSun {...icon} /> : <IconMoon {...icon} />}
+            onPress={toggleTheme}
+          />
+        </BarGroup>
+      </Bar>
+      <Panels>
+        <Panel label="Maps" grain defaultSize={16} minSize={10}>
+          <MapsPanel groups={groups} current={state.view.name} onOpen={leave} />
+        </Panel>
+        <PanelHandle label="Resize map list" />
+        <Panel label="Map">
+          <Menu onAction={(value) => run(editActions, value)}>
+            <MenuContextTrigger className="flex min-h-0 flex-1 flex-col">
+              <MapCanvas
+                state={state}
+                sprites={sprites}
+                tool={tool}
+                stamp={stamp}
+                layers={activeLayers}
+                overlays={overlays}
+                showEvents={preferences.overlays.includes('events')}
+                {...(frame ? { frame } : {})}
+                selected={selected}
+                region={region}
+                apiRef={api}
+                onSelectedChange={select}
+                onRegionChange={(next) => {
+                  setRegion(next)
+                  if (next) setSelected(null)
+                }}
+                onPaint={(changes) => session.paint(changes)}
+                onPick={(picked) => {
+                  pickBrush({ width: 1, height: 1, cells: [picked & 0x3ff] })
+                  setCollision(layerValue(picked, 'collision'))
+                  setElevation(layerValue(picked, 'elevation'))
+                }}
+                onPlace={place}
+                onMove={(id, target) => session.editEvents((map) => withEventChanged(map, id, { x: target.x, y: target.y }))}
+                onCursorChange={setCursor}
+                onLeave={leave}
+              />
+            </MenuContextTrigger>
+            <MenuContent className={`${popup} min-w-48`}>
+              <ActionItems actions={editActions} />
+            </MenuContent>
+          </Menu>
+          {logShown && (
+            <section aria-label="Build log" className="flex h-52 shrink-0 flex-col border-t border-edge">
+              <header className="flex h-7 shrink-0 items-center gap-2 border-b border-edge px-2 text-xs text-muted">
+                <span className="text-ink">Build log</span>
+                <span>{build.status}</span>
+                <span className="flex-1" />
+                <button type="button" aria-label="Close build log" className={control} onClick={() => setLogShown(false)}>
+                  ×
+                </button>
+              </header>
+              <Log label="Build output" lines={build.lines} />
+            </section>
+          )}
+        </Panel>
+        <PanelHandle label="Resize inspector" />
+        <Panel label="Inspector" grain defaultSize={24} minSize={16}>
+          <Sheets
+            label="Inspector"
+            value={sheet}
+            onValueChange={setSheet}
+            sheets={[
+              {
+                value: 'tiles',
+                label: 'Tiles',
+                content: (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 border-b border-edge p-2 text-xs text-muted">
+                      <label className="flex items-center gap-1">
+                        Collision
+                        <NumberInput value={collision} min={0} max={3} onValueChange={(next) => next !== null && setCollision(next)}>
+                          <NumberInputControl aria-label="Collision" className={`${field} w-12`} />
+                        </NumberInput>
+                      </label>
+                      <label className="flex items-center gap-1">
+                        Elevation
+                        <NumberInput value={elevation} min={0} max={15} onValueChange={(next) => next !== null && setElevation(next)}>
+                          <NumberInputControl aria-label="Elevation" className={`${field} w-12`} />
+                        </NumberInput>
+                      </label>
+                      <BarChoice
+                        label="Palette filter"
+                        value={preferences.paletteFilter}
+                        choices={paletteFilters}
+                        onValueChange={(paletteFilter) => view.set({ paletteFilter })}
+                      />
+                      <BarChoice
+                        label="Palette zoom"
+                        value={String(preferences.paletteZoom) as '1' | '2' | '3'}
+                        choices={paletteZooms}
+                        onValueChange={(zoom) => view.set({ paletteZoom: Number(zoom) })}
+                      />
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-auto p-2">
+                      <TilePalette
+                        atlas={state.atlas}
+                        used={state.cells}
+                        filter={preferences.paletteFilter}
+                        zoom={preferences.paletteZoom}
+                        picked={metatiles}
+                        onPick={pickBrush}
+                      />
+                    </div>
+                  </>
+                ),
+              },
+              {
+                value: 'event',
+                label: 'Events',
+                content: (
+                  <>
+                    <div className="flex flex-col gap-2 border-b border-edge p-2">
+                      <p className="text-xs text-muted">
+                        Pick a kind, then click a tile to place it. With the map focused, arrow keys move the cursor and Enter places.
+                      </p>
+                      <ToggleGroup
+                        aria-label="Event kind"
+                        value={tool === 'place' ? [template] : []}
+                        onValueChange={([next]) => {
+                          if (!next) return setTool('select')
+                          setTemplate(next as EventTemplate)
+                          setTool('place')
+                        }}
+                        className="flex flex-wrap gap-1"
+                      >
+                        {templateChoices.map((choice) => (
+                          <Toggle key={choice.value} value={choice.value} className={`${control} border border-edge px-2 capitalize`}>
+                            {choice.label}
+                          </Toggle>
+                        ))}
+                      </ToggleGroup>
+                    </div>
+                    {selectedEvent && <EventPanel key={selectedEvent.id} session={session} event={selectedEvent} onRemoved={() => setSelected(null)} />}
+                  </>
+                ),
+              },
+              { value: 'map', label: 'Map', content: <MapPanel session={session} state={state} onFrameChange={setFrame} /> },
+            ]}
+          />
+        </Panel>
+      </Panels>
+      <output aria-label="Status" className="grain relative flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
+        <span className="text-ink">{state.view.name}</span>
+        <span>
+          {grid.width} × {grid.height}
+        </span>
+        {cursor && cell !== null && cell !== undefined && (
+          <span>
+            {cursor.x}, {cursor.y} · metatile 0x{layerValue(cell, 'metatile').toString(16).toUpperCase().padStart(3, '0')} · collision{' '}
+            {layerValue(cell, 'collision')} · elevation {layerValue(cell, 'elevation')}
+          </span>
+        )}
+        {selectedEvent && <span>{selectedEvent.id}</span>}
+        {clipboard && (
+          <span>
+            clipboard {clipboard.width} × {clipboard.height}
+          </span>
+        )}
+        <span className="flex-1" />
+        {building && <span>{build.target === 'run' ? 'Running…' : 'Building…'}</span>}
+        <span>{state.saving ? 'Saving…' : 'Saved'}</span>
+      </output>
+      <CommandPalette open={palette} sections={commands} onOpenChange={setPalette} />
+      <NewMapDialog open={dialog === 'new-map'} onOpenChange={(open) => setDialog(open ? 'new-map' : null)} groups={groups} state={state} />
+      <TilesetsDialog open={dialog === 'tilesets'} onOpenChange={(open) => setDialog(open ? 'tilesets' : null)} session={session} state={state} />
+      <RemoveMapDialog open={dialog === 'remove-map'} onOpenChange={(open) => setDialog(open ? 'remove-map' : null)} session={session} groups={groups} />
+      <NewGameDialog open={dialog === 'new-game'} onOpenChange={(open) => setDialog(open ? 'new-game' : null)} groups={groups} current={state.view.name} />
+      <Notices />
+    </div>
+  )
+}
+
+function MapPage() {
+  const [groups, setGroups] = useState<Groups | null>(null)
+  const [sprites, setSprites] = useState<Readonly<Record<string, SpriteSize>> | null>(null)
+  const name = requestedMap ?? groups?.[0]?.maps[0] ?? null
+  const { session, failure } = useSession(name)
+  useEffect(() => {
+    void call('list_maps', {}).then(setGroups)
+    void loadSprites().then(setSprites)
+  }, [])
+  if (failure)
+    return (
+      <p role="alert" className="p-6 text-danger">
+        {failure}
+      </p>
+    )
+  if (!session || !groups || !sprites) return <p className="p-6 text-muted">Loading…</p>
+  return <Editor key={session.name} session={session} groups={groups} sprites={sprites} />
+}
+
+export { MapPage }
