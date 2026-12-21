@@ -5,15 +5,16 @@ import { Blueprint, entryId, type Pin, type Step } from '../project/scripts/blue
 import type { ScriptDocument } from '../project/scripts/document'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
 import { button } from '../ui/styles'
-import { arrangedCards, cardsOf, sizes, wiresOf } from './cards'
+import { arrangedCards, cardsOf, sizes, wiresOf, type Member } from './cards'
 import { stored } from './dialogue'
-import { friendly, recipesFor, words, type Recipe } from './phrases'
+import { friendly, iconOf, recipesFor, words, type Recipe } from './phrases'
 import type { Reshaped, ScriptSession, ScriptState } from './session'
 import { StepPanel } from './step-panel'
 import { StepsGraph, type From, type StepGraphApi } from './steps'
 
 interface Trigger {
   readonly id: string
+  readonly local_id?: string
   readonly script?: string
   readonly graphics_id?: string
   readonly x?: number
@@ -33,6 +34,16 @@ function triggerTitle(trigger: Trigger) {
   if (trigger.id.startsWith('object')) return `When you talk to ${friendly((trigger.graphics_id ?? 'someone').replace(/_(SIDE|FRONT|BACK)$/, ''))}`
   if (trigger.id.startsWith('bg')) return `When you read the sign at ${where}`
   return `When you step on ${where}`
+}
+
+function castOf(triggers: readonly Trigger[]): Member[] {
+  const people = triggers
+    .filter((trigger) => trigger.id.startsWith('object'))
+    .map((trigger, index): Member => {
+      const graphics = trigger.graphics_id ?? ''
+      return { value: trigger.local_id ?? String(index + 1), label: `${friendly(graphics) || 'Character'} (${index + 1})`, icon: iconOf(graphics) }
+    })
+  return [{ value: 'LOCALID_PLAYER', label: 'The player', icon: iconOf('OBJ_EVENT_GFX_BRENDAN_NORMAL') }, ...people]
 }
 
 function scriptTitle(label: string, triggers: readonly Trigger[]) {
@@ -96,10 +107,12 @@ function StepsEditor({
   useEffect(() => {
     if (entry === null && scripts.length > 0) onEntry(scripts[0].label)
   }, [entry, scripts])
+  const cast = useMemo(() => castOf(triggers), [triggers])
+  const stem = map ?? entry?.split('_')[0] ?? 'Script'
   const title = entry === null ? '' : scriptTitle(entry, triggers)
   const cards = useMemo(
-    () => (blueprint ? cardsOf(blueprint, state.document, state.flow, state.catalog, title) : []),
-    [blueprint, state.document, state.flow, state.catalog, title],
+    () => (blueprint ? cardsOf(blueprint, state.document, state.flow, state.catalog, title, cast) : []),
+    [blueprint, state.document, state.flow, state.catalog, title, cast],
   )
   const wires = useMemo(() => wiresOf(cards), [cards])
   const positions = useMemo(() => arrangedCards(cards, session.pinned), [cards, session.pinned])
@@ -127,15 +140,23 @@ function StepsEditor({
       )
       return { blueprint: doomed.reduce((next, id) => next.without(id), current), document: gone.reduce((next, label) => next.withoutSection(label), document) }
     })
+  const withMoves = (id: string, index: number) =>
+    void reshape((current, document) => {
+      const label = document.freeLabel(`${stem}_Movement`)
+      return {
+        blueprint: current.withOperand(id, index, label),
+        document: document.withSection({ label, global: false, statements: [{ name: 'step_end', operands: [] }] }),
+      }
+    })
   const add = (recipe: Recipe, at: { x: number; y: number }, from?: From) => {
     let made: string[] = []
-    const stem = map ?? entry!.split('_')[0]
     const keys = reshape((current, document) => {
-      const label = recipe.text === undefined ? '' : document.freeLabel(`${stem}_Text`)
-      const base =
-        recipe.text === undefined
-          ? document
-          : document.withSection({ label, global: false, statements: [{ name: '.string', operands: [`"${recipe.text}$"`] }] })
+      const statements =
+        recipe.text !== undefined
+          ? [{ name: '.string', operands: [`"${recipe.text}$"`] }]
+          : recipe.moves && [...recipe.moves, 'step_end'].map((name) => ({ name, operands: [] }))
+      const label = statements ? document.freeLabel(`${stem}_${recipe.text === undefined ? 'Movement' : 'Text'}`) : ''
+      const base = statements ? document.withSection({ label, global: false, statements }) : document
       const first = current.steps.length === 1 && current.locks === ''
       const talking = triggers.some((trigger) => trigger.script === entry && trigger.id.startsWith('object'))
       const [next, ids] = (first ? current.withLocks('lock', talking) : current).added(recipe.steps(label), from)
@@ -213,6 +234,8 @@ function StepsEditor({
             card={card}
             cards={cards}
             entry={entry!}
+            cast={cast}
+            onMoves={withMoves}
             reshape={simply}
             onJump={(id) => {
               setSelected([id])

@@ -5,7 +5,7 @@ import type { Pin } from '../project/scripts/blueprint'
 import { Icon } from '../ui/fields'
 import { field as fieldStyle, popup } from '../ui/styles'
 import { sizes, type Card, type Wire } from './cards'
-import { iconOf, type Recipe, type Tone } from './phrases'
+import type { Recipe, Tone } from './phrases'
 import { stepGraph } from './step-graph'
 
 type StepGraphApi = ReturnType<typeof usePrimitive<typeof stepGraph>>['api']
@@ -140,7 +140,7 @@ function CardBody({ card, onText }: { card: Card; onText: (label: string, text: 
             <div className="flex h-full items-center gap-2 rounded-full border border-black/40 bg-[#1f1f1f] px-3 text-[11px]">
               <span className="shrink-0 text-[#999]">{field.name.toLowerCase()}</span>
               <span className="ml-auto flex min-w-0 items-center gap-1 text-[#ddd]">
-                <Icon src={iconOf(field.value)} size={16} />
+                <Icon src={field.icon} size={16} />
                 <span className="truncate">{field.shown || 'not set'}</span>
               </span>
             </div>

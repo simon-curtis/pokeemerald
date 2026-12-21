@@ -47,6 +47,11 @@ class SpriteTable {
     return this.byGraphics.get(graphics)
   }
 
+  async frame(files: ProjectFiles, graphics: string) {
+    const sprite = this.find(graphics)
+    return sprite && cutout(await files.readBytes(sprite.path), sprite.height, sprite.width)
+  }
+
   async sheet(files: ProjectFiles, graphics: string) {
     const sprite = this.find(graphics)
     if (!sprite) throw new UnknownSpriteError(graphics)

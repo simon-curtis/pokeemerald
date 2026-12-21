@@ -117,7 +117,11 @@ class EditorServer {
       return this.png(await sprites.sheet(services.project.files, url.searchParams.get('graphics') ?? ''), false)
     }
     if (url.pathname === '/api/icon.png') {
-      const icon = await (await services.project.icons()).png(services.project.files, url.searchParams.get('of') ?? '')
+      const of = url.searchParams.get('of') ?? ''
+      const { files } = services.project
+      const icon = of.startsWith('OBJ_EVENT_GFX_')
+        ? await (await services.project.sprites()).frame(files, of)
+        : await (await services.project.icons()).png(files, of)
       return icon ? this.png(icon, false) : json({ error: 'No icon' }, 404)
     }
     return json({ error: 'Not found' }, 404)
