@@ -9,6 +9,7 @@ interface Shift {
 interface Covered {
   readonly original: number
   readonly written: number
+  readonly by: Region
 }
 
 type Beneath = ReadonlyMap<number, Covered>
@@ -50,15 +51,20 @@ function around(grid: Grid, region: Region, reach: number) {
   return spots
 }
 
-function walkable(cell: number, { overhead }: TileFacts) {
-  return layerValue(cell, 'collision') === 0 && !overhead.has(layerValue(cell, 'metatile'))
+function walkable(cell: number, { overhead, movement }: TileFacts) {
+  const metatile = layerValue(cell, 'metatile')
+  return layerValue(cell, 'collision') === 0 && ((movement[metatile] ?? 0) & 3) === 0 && !overhead.has(metatile)
+}
+
+function sameRegion(a: Region, b: Region) {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 }
 
 function groundAround(grid: Grid, region: Region, facts: TileFacts): (x: number, y: number) => number {
   const edge = around(grid, region, 1)
   if (edge.length === 0) return () => mostCommon(tally(grid.cells))
-  const open = edge.filter(({ cell }) => layerValue(cell, 'collision') === 0)
-  const ground = open.length > 0 ? open : edge
+  if (embedded(grid, region, facts)) return (x, y) => continued(grid, region, facts, x, y)
+  const ground = edge.filter(({ cell }) => walkable(cell, facts))
   const counts = tally(ground.map(({ cell }) => cell))
   const usual = mostCommon(counts)
   const common = ground.filter(
@@ -68,6 +74,34 @@ function groundAround(grid: Grid, region: Region, facts: TileFacts): (x: number,
     common.reduce((nearest, spot) => (distance(spot, x, y) < distance(nearest, x, y) ? spot : nearest), { x: Infinity, y: Infinity, cell: usual }).cell
 }
 
+function embedded(grid: Grid, region: Region, facts: TileFacts) {
+  const edge = around(grid, region, 1)
+  return edge.filter(({ cell }) => walkable(cell, facts)).length * 2 < edge.length
+}
+
+const outward = [
+  { side: 'left', dx: -1, dy: 0 },
+  { side: 'right', dx: 1, dy: 0 },
+  { side: 'above', dx: 0, dy: -1 },
+  { side: 'below', dx: 0, dy: 1 },
+] as const
+
+function continued(grid: Grid, region: Region, facts: TileFacts, x: number, y: number) {
+  const inside = (column: number, row: number) => column >= 0 && row >= 0 && column < grid.width && row < grid.height
+  const fixed = outward.flatMap(({ side, dx, dy }) =>
+    inside(x + dx, y + dy) && !within(region, x + dx, y + dy) ? [{ side, tile: layerValue(grid.cells[(y + dy) * grid.width + x + dx], 'metatile') }] : [],
+  )
+  const alongside = tally(Array.from({ length: grid.width }, (_, column) => grid.cells[y * grid.width + column]))
+  const fits = (cell: number) =>
+    fixed.filter(({ side, tile }) => facts.neighbors[side].get(layerValue(cell, 'metatile'))?.has(tile)).length * grid.width + (alongside.get(cell) ?? 0)
+  const reached = outward.flatMap(({ dx, dy }) => {
+    let [column, row] = [x + dx, y + dy]
+    while (within(region, column, row)) [column, row] = [column + dx, row + dy]
+    return inside(column, row) ? [grid.cells[row * grid.width + column]] : []
+  })
+  return reached.reduce((best, cell) => (fits(cell) > fits(best) ? cell : best), reached[0] ?? grid.cells[y * grid.width + x])
+}
+
 function distance(spot: { x: number; y: number }, x: number, y: number) {
   return (spot.x - x) ** 2 + (spot.y - y) ** 2
 }
@@ -75,7 +109,10 @@ function distance(spot: { x: number; y: number }, x: number, y: number) {
 function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, beneath: Beneath = new Map()): CellChange[] {
   const target = shifted(region, shift)
   const ground = groundAround(grid, region, facts)
-  const covered = (index: number) => (beneath.get(index)?.written === grid.cells[index] ? beneath.get(index)!.original : undefined)
+  const covered = (index: number) => {
+    const under = beneath.get(index)
+    return under && under.written === grid.cells[index] && sameRegion(under.by, region) ? under.original : undefined
+  }
   const placed = { ...grid, cells: grid.cells.slice() }
   const left = new Map<number, number>()
   for (let y = region.y; y < region.y + region.height; y++)
@@ -90,7 +127,8 @@ function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, benea
   const stranded = beside
     .filter(({ index, cell }) => covered(index) === undefined && walkable(cell, facts) && joining(facts.neighbors, layerValue(cell, 'metatile')))
     .map(({ index, cell }) => [index, cell] as const)
-  redraw(placed, new Map([...left, ...stranded, ...uncovered]), facts, new Set([...stranded, ...uncovered].map(([index]) => index)))
+  const leaving = embedded(grid, region, facts) ? uncovered : [...left, ...stranded, ...uncovered]
+  redraw(placed, new Map(leaving), facts, new Set([...stranded, ...uncovered].map(([index]) => index)))
   const arriving = around(placed, target, tidyReach).filter(({ cell }) => walkable(cell, facts))
   redraw(placed, new Map(arriving.map(({ index, cell }) => [index, cell])), facts)
   return Array.from(placed.cells, (cell, index) => ({ index, before: grid.cells[index], after: cell })).filter((change) => change.before !== change.after)
@@ -98,7 +136,10 @@ function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, benea
 
 function obstructed(grid: Grid, region: Region, shift: Shift, facts: TileFacts) {
   const target = shifted(region, shift)
-  return around(grid, region, Math.max(Math.abs(shift.dx), Math.abs(shift.dy))).some(({ x, y, cell }) => within(target, x, y) && !walkable(cell, facts))
+  const surrounding = new Set(around(grid, region, 1).map(({ cell }) => layerValue(cell, 'metatile')))
+  return around(grid, region, Math.max(Math.abs(shift.dx), Math.abs(shift.dy))).some(
+    ({ x, y, cell }) => within(target, x, y) && !walkable(cell, facts) && !surrounding.has(layerValue(cell, 'metatile')),
+  )
 }
 
 function redraw(grid: Grid, wanted: ReadonlyMap<number, number>, facts: TileFacts, replaceable?: ReadonlySet<number>) {
@@ -113,7 +154,7 @@ function remembered(beneath: Beneath, grid: Grid, changes: readonly CellChange[]
     const earlier = beneath.get(index)
     next.delete(index)
     const arriving = within(target, x, y) || (!within(from, x, y) && within(grown(target, tidyReach), x, y))
-    if (arriving) next.set(index, { original: earlier?.written === before ? earlier.original : before, written: after })
+    if (arriving) next.set(index, { original: earlier?.written === before ? earlier.original : before, written: after, by: target })
   }
   return next
 }
@@ -137,13 +178,13 @@ function lifted(events: readonly Standing[], from: Region, shift: Shift, bystand
   return { carried: carried.map(({ id }) => id), bystanders: new Set(covered.map(marked)) }
 }
 
-function structureAt(grid: Grid, { overhead }: TileFacts, x: number, y: number): Region | null {
+function structureAt(grid: Grid, facts: TileFacts, x: number, y: number): Region | null {
   const repeats = tally(Array.from(grid.cells, (cell) => layerValue(cell, 'metatile')))
   const solid = (column: number, row: number) => {
     if (column < 0 || row < 0 || column >= grid.width || row >= grid.height) return false
     const cell = grid.cells[row * grid.width + column]
     const metatile = layerValue(cell, 'metatile')
-    return repeats.get(metatile)! <= sceneryRepeats && (layerValue(cell, 'collision') !== 0 || overhead.has(metatile))
+    return repeats.get(metatile)! <= sceneryRepeats && !walkable(cell, facts)
   }
   const built = (column: number, row: number) => solid(column, row) || (solid(column - 1, row) && solid(column + 1, row) && solid(column, row - 1))
   const all = (region: Region) =>
