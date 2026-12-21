@@ -53,8 +53,9 @@ import { MapPanel } from './map-panel'
 import { MapsPanel, mapUrl, type Groups } from './maps-panel'
 import { NewProjectDialog, OpenProjectDialog } from './project-dialogs'
 import { MapCanvas, type TileMapApi } from './canvas'
-import { allLayers, copied, layerValue, withLayer, type CellChange, type Region, type Stamp } from './cells'
-import { lifted, type Shift } from './lift'
+import { allLayers, copied, layerValue, type CellChange, type Region, type Stamp } from './cells'
+import { neighborRules } from './ground'
+import { cleared, lifted, type Shift } from './lift'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
 import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, usualMovementChanges, withUsualMovement } from './movement'
@@ -177,6 +178,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     () => clipboard ?? (mode === 'movement' ? movementStamp(movement) : withUsualMovement(metatiles, state.atlas.movement)),
     [clipboard, mode, movement, metatiles, state.atlas],
   )
+  const facts = useMemo(() => ({ ...state.atlas, neighbors: neighborRules(state.atlas.neighbors) }), [state.atlas])
   const activeLayers = !clipboard && mode === 'movement' ? paintedLayers(movement) : allLayers
   const overlays: Overlay[] = [
     ...preferences.shown.filter((shown): shown is 'grid' | 'ids' | 'behaviors' => shown === 'grid' || shown === 'ids' || shown === 'behaviors'),
@@ -218,18 +220,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     if (id) changeMode(id.startsWith('object:') ? 'characters' : 'events')
   }
   const copyRegion = () => region && setClipboard(copied(grid, region))
-  const clearRegion = () => {
-    if (!region) return
-    const targets = Array.from(
-      { length: region.width * region.height },
-      (_, index) => (region.y + Math.floor(index / region.width)) * grid.width + region.x + (index % region.width),
-    )
-    session.paint(
-      targets
-        .map((index) => ({ index, before: state.cells[index], after: withLayer(state.cells[index], 'metatile', metatiles.cells[0] & 0x3ff) }))
-        .filter((change) => change.before !== change.after),
-    )
-  }
+  const clearRegion = () => region && session.paint(cleared(grid, region, facts, state.beneath))
   const moveRegion = (from: Region, shift: Shift, changes: readonly CellChange[]) => {
     const standing = (session.map.shared_events_map === undefined ? eventsOf(session.map) : []).map(({ id, record }) => ({
       id,
@@ -461,6 +452,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                 sprites={sprites}
                 tool={tool}
                 stamp={stamp}
+                facts={facts}
                 layers={activeLayers}
                 overlays={overlays}
                 peers={peers.filter((peer) => peer.page === 'map' && peer.map === session.name && peer.x !== undefined)}

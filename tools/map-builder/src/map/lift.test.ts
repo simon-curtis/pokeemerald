@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { applied } from './cells'
 import { neighborRules, noFacts } from './ground'
-import { keptInside, lifted, moved, obstructed, remembered, structureAt } from './lift'
+import { cleared, keptInside, lifted, moved, obstructed, remembered, structureAt } from './lift'
 
 const blocked = 1 << 10
 const drawn = (rows: readonly string[], legend: Readonly<Record<string, number>>) => ({
@@ -135,4 +135,10 @@ test('ground covered by one building is not uncovered when something else beside
   const beneath = remembered(new Map(), town, onFlower, { x: 1, y: 1, width: 1, height: 1 }, there)
   const other = moved(covering, { x: 5, y: 1, width: 1, height: 1 }, { dx: 0, dy: 1 }, noFacts, beneath)
   expect(shown({ width: 7, cells: applied(covering.cells, other, 'after') }, legend)).toEqual(['ggggggg', 'gggAggg', 'gggggBg'])
+})
+
+test('clearing a selection fills it with the ground around it', () => {
+  const town = drawn(['ggggg', 'gABgg', 'gCdgg', 'ggggg'], legend)
+  const changes = cleared(town, { x: 1, y: 1, width: 2, height: 2 }, noFacts)
+  expect(shown({ width: 5, cells: applied(town.cells, changes, 'after') }, legend)).toEqual(['ggggg', 'ggggg', 'ggggg', 'ggggg'])
 })

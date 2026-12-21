@@ -106,8 +106,18 @@ function distance(spot: { x: number; y: number }, x: number, y: number) {
   return (spot.x - x) ** 2 + (spot.y - y) ** 2
 }
 
-function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, beneath: Beneath = new Map()): CellChange[] {
-  const target = shifted(region, shift)
+function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, beneath: Beneath = new Map()) {
+  return relocated(grid, region, shifted(region, shift), facts, beneath)
+}
+
+function cleared(grid: Grid, region: Region, facts: TileFacts, beneath: Beneath = new Map()) {
+  return relocated(grid, region, nowhere, facts, beneath)
+}
+
+const nowhere: Region = { x: 0, y: 0, width: 0, height: 0 }
+
+function relocated(grid: Grid, region: Region, target: Region, facts: TileFacts, beneath: Beneath): CellChange[] {
+  const shift = { dx: target.x - region.x, dy: target.y - region.y }
   const ground = groundAround(grid, region, facts)
   const covered = (index: number) => {
     const under = beneath.get(index)
@@ -119,8 +129,8 @@ function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, benea
     for (let x = region.x; x < region.x + region.width; x++)
       if (!within(target, x, y)) left.set(y * grid.width + x, covered(y * grid.width + x) ?? ground(x, y))
   for (const [index, cell] of left) placed.cells[index] = cell
-  for (let y = region.y; y < region.y + region.height; y++)
-    for (let x = region.x; x < region.x + region.width; x++) placed.cells[(y + shift.dy) * grid.width + x + shift.dx] = grid.cells[y * grid.width + x]
+  for (let y = target.y; y < target.y + target.height; y++)
+    for (let x = target.x; x < target.x + target.width; x++) placed.cells[y * grid.width + x] = grid.cells[(y - shift.dy) * grid.width + x - shift.dx]
 
   const beside = around(placed, region, tidyReach).filter(({ x, y }) => !within(target, x, y))
   const uncovered = beside.flatMap(({ index }) => (covered(index) === undefined ? [] : [[index, covered(index)!] as const]))
@@ -224,4 +234,4 @@ const sides: readonly ((region: Region) => [grown: Region, strip: Region])[] = [
   ],
 ]
 
-export { keptInside, lifted, moved, obstructed, remembered, shifted, structureAt, within, type Beneath, type Shift }
+export { cleared, keptInside, lifted, moved, obstructed, remembered, shifted, structureAt, within, type Beneath, type Shift }
