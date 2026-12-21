@@ -30,7 +30,7 @@ import {
   IconTerminal2,
 } from '@tabler/icons-react'
 import { Menu, MenuContent, MenuContextTrigger } from '@ui-sdk/react/menu'
-import { NumberInput, NumberInputControl } from '@ui-sdk/react/number-input'
+import { ChoiceSelect } from '../ui/fields'
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { connectAgent } from '../app/agent'
@@ -47,7 +47,7 @@ import { Notices, reported, toast } from '../ui/notices'
 import { Sheets } from '../ui/tabs'
 import { Bar, BarButton, BarChoice, BarGroup, BarSeparator, BarSwitches, type Choice } from '../ui/toolbar'
 import { Panel, PanelHandle, Panels } from '../ui/panels'
-import { button, control, field, popup, primaryButton } from '../ui/styles'
+import { button, control, popup, primaryButton } from '../ui/styles'
 import { NewGameDialog, NewMapDialog, RemoveMapDialog, TilesetsDialog } from './dialogs'
 import { EventPanel, scriptUrl } from './event-panel'
 import { MapPanel } from './map-panel'
@@ -57,6 +57,7 @@ import { MapCanvas, type TileMapApi } from './canvas'
 import { copied, layerValue, withLayer, type CellLayer, type Region, type Stamp } from './cells'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
+import { collisionChoices, collisionNames, elevationChoices, elevationName } from './levels'
 import { MapSession } from './session'
 import type { Cell, Tool } from './tile-map'
 
@@ -439,15 +440,25 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
                     <div className="flex flex-wrap items-center gap-2 border-b border-edge p-2 text-xs text-muted">
                       <label className="flex items-center gap-1">
                         Collision
-                        <NumberInput value={collision} min={0} max={3} onValueChange={(next) => next !== null && setCollision(next)}>
-                          <NumberInputControl aria-label="Collision" className={`${field} w-12`} />
-                        </NumberInput>
+                        <span className="w-28">
+                          <ChoiceSelect
+                            label="Collision"
+                            value={String(collision)}
+                            choices={collisionChoices}
+                            onCommit={(next) => setCollision(Number(next))}
+                          />
+                        </span>
                       </label>
                       <label className="flex items-center gap-1">
                         Elevation
-                        <NumberInput value={elevation} min={0} max={15} onValueChange={(next) => next !== null && setElevation(next)}>
-                          <NumberInputControl aria-label="Elevation" className={`${field} w-12`} />
-                        </NumberInput>
+                        <span className="w-48">
+                          <ChoiceSelect
+                            label="Elevation"
+                            value={String(elevation)}
+                            choices={elevationChoices}
+                            onCommit={(next) => setElevation(Number(next))}
+                          />
+                        </span>
                       </label>
                       <BarChoice
                         label="Palette filter"
@@ -517,8 +528,8 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         </span>
         {cursor && cell !== null && cell !== undefined && (
           <span>
-            {cursor.x}, {cursor.y} · metatile 0x{layerValue(cell, 'metatile').toString(16).toUpperCase().padStart(3, '0')} · collision{' '}
-            {layerValue(cell, 'collision')} · elevation {layerValue(cell, 'elevation')}
+            {cursor.x}, {cursor.y} · metatile 0x{layerValue(cell, 'metatile').toString(16).toUpperCase().padStart(3, '0')} ·{' '}
+            {collisionNames[layerValue(cell, 'collision')]} · {elevationName(layerValue(cell, 'elevation'))}
           </span>
         )}
         {selectedEvent && <span>{selectedEvent.id}</span>}
