@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test'
-import type { ProjectFiles } from '../files'
 import { readJson } from '../json'
 import { Project } from '../project'
-import { fixtureCopy, projectCopy, repository } from '../testing'
+import { fixtureCopy } from '../testing'
 import { BlankProject, BlankProjectError, type BlankProjectRequest } from './blank'
 import { EnginePatchError } from './engine'
 
@@ -15,18 +14,10 @@ const request: BlankProjectRequest = {
   x: 3,
   y: 2,
 }
-const labelDefinition = /^([A-Za-z_][A-Za-z0-9_]*)::?/gm
-const scriptInclude = /^\t\.include "(data\/(?:maps|scripts|text)\/[^"]+)"$/gm
 
 async function blank() {
   const files = await fixtureCopy()
   return { files, report: await new BlankProject(files).create(request) }
-}
-
-async function scriptTexts(files: ProjectFiles) {
-  const index = await files.readText('data/event_scripts.s')
-  const included = [...index.matchAll(scriptInclude)].map((match) => match[1])
-  return [index, ...(await Promise.all(included.map((path) => files.readText(path))))]
 }
 
 test('every map is replaced by one first map behind a reserved group', async () => {
@@ -41,7 +32,7 @@ test('every map is replaced by one first map behind a reserved group', async () 
   })
   const view = await new Project(files).mapView('FirstTown')
   expect([view.layout.width, view.layout.height, view.map.region_map_section]).toEqual([8, 6, 'MAPSEC_FIRST_TOWN'])
-  expect(report.removed).toMatchObject({ maps: 3, layouts: 2, mapScripts: 3 })
+  expect(report.removed).toMatchObject({ maps: 4, layouts: 2, mapScripts: 4 })
 })
 
 test('names the engine still uses become slots that mirror their old group and number', async () => {
@@ -156,25 +147,3 @@ test('an engine whose warp code differs is reported, not patched blindly', async
   expect(new BlankProject(files).create(request)).rejects.toThrow(EnginePatchError)
   expect(await files.list('data/maps')).toContain('TownA')
 })
-
-test.skipIf(!(await repository.exists('data/maps/PetalburgCity/map.json')))(
-  'a blank copy of the full engine leaves no script reference undefined',
-  async () => {
-    const files = await projectCopy('src', 'include', 'data', 'asm')
-    const before = new Set((await scriptTexts(files)).flatMap((text) => [...text.matchAll(labelDefinition)].map((match) => match[1])))
-    const report = await new BlankProject(files).create({ ...request, width: 20, height: 20 })
-    const texts = await scriptTexts(files)
-    const defined = new Set(texts.flatMap((text) => [...text.matchAll(labelDefinition)].map((match) => match[1])))
-    const referenced = new Set(texts.flatMap((text) => text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).filter((word) => before.has(word)))
-    expect([...referenced].filter((label) => !defined.has(label))).toEqual([])
-    expect(report.removed).toMatchObject({ maps: 518, mapScripts: 468 })
-    expect(report.kept.sharedScripts).toContain('data/scripts/pkmn_center_nurse.inc')
-    expect(report.removed.sharedScripts).toContain('data/scripts/new_game.inc')
-    const slots = await files.readText('include/constants/engine_map_slots.h')
-    const survivors = await Promise.all(['src/field_specials.c', 'src/region_map.c', 'src/secret_base.c'].map((path) => files.readText(path)))
-    const named = new Set(survivors.flatMap((text) => [...text.matchAll(/MAP_(?:GROUP|NUM)\((MAP_[A-Z0-9_]+)\)/g)].map((match) => match[1])))
-    expect(named.size).toBeGreaterThan(50)
-    expect([...named].filter((id) => id !== 'MAP_UNDEFINED' && !slots.includes(`    ${id} = `))).toEqual([])
-  },
-  60_000,
-)

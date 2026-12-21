@@ -1,16 +1,5 @@
 import { expect, test } from 'bun:test'
-import { LayoutTable } from './layouts'
 import { BlockGrid, BlockSizeError, packBlock, unpackBlock } from './map-bin'
-import { repository } from './testing'
-
-test('every layout decodes and encodes to identical bytes', async () => {
-  const layouts = await LayoutTable.load(repository)
-  for (const layout of layouts.all) {
-    const bytes = await repository.readBytes(layout.blockdata_filepath)
-    expect(BlockGrid.decode(bytes, layout.width, layout.height).encode()).toEqual(bytes)
-  }
-  expect(layouts.all.length).toBeGreaterThan(400)
-})
 
 test('a block packs metatile, collision and elevation into one word', () => {
   const block = { metatile: 0x2a1, collision: 1, elevation: 3 }

@@ -4,8 +4,8 @@
     {
       "id": "LAYOUT_TOWN_A",
       "name": "TownA_Layout",
-      "width": 4,
-      "height": 3,
+      "width": 12,
+      "height": 10,
       "primary_tileset": "gTileset_General",
       "secondary_tileset": "gTileset_Petalburg",
       "border_filepath": "data/layouts/TownA/border.bin",

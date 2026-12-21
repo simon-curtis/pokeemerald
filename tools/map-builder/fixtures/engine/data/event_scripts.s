@@ -10,6 +10,7 @@ gStdScripts_End::
 	.include "data/maps/TownA/scripts.inc"
 	.include "data/maps/RouteB/scripts.inc"
 	.include "data/maps/HouseC/scripts.inc"
+	.include "data/maps/HouseD/scripts.inc"
 
 	.include "data/scripts/std_msgbox.inc"
 	.include "data/scripts/new_game.inc"

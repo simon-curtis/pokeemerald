@@ -1,0 +1,1 @@
+#define TRAINER_TYPE_NONE 0

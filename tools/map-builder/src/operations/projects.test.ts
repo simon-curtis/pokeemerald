@@ -50,7 +50,7 @@ test.skipIf(!worktrunk)('a project is a committed blank game on its own branch a
   expect(await git(created.path, 'rev-parse', 'HEAD')).toBe(created.commit)
   expect(await readlink(join(created.path, 'tools/agbcc'))).toBe(join(root, 'tools/agbcc'))
   expect((await new Project(new DiskFiles(created.path)).groups()).names).toEqual(['FirstTown'])
-  expect((await new Project(new DiskFiles(root)).groups()).names).toEqual(['TownA', 'RouteB', 'HouseC'])
+  expect((await new Project(new DiskFiles(root)).groups()).names).toEqual(['TownA', 'RouteB', 'HouseC', 'HouseD'])
   expect(await git(root, 'status', '--porcelain')).toBe('')
   expect(await projects.list()).toEqual({ source: root, projects: [{ name: 'my-game', branch: 'game/my-game', path: created.path, current: false }] })
   expect((await new GameProjects(created.path).list()).projects[0].current).toBe(true)

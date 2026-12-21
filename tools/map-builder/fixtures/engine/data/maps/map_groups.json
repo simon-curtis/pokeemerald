@@ -8,7 +8,8 @@
     "RouteB"
   ],
   "gMapGroup_Indoor": [
-    "HouseC"
+    "HouseC",
+    "HouseD"
   ],
   "connections_include_order": [
     "TownA",

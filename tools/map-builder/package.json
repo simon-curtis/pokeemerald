@@ -8,6 +8,7 @@
     "mcp": "bun src/mcp/main.ts",
     "build": "vp build",
     "test": "bun test",
+    "corpus": "bun test corpus",
     "check": "vp check && tsc --noEmit"
   },
   "dependencies": {
