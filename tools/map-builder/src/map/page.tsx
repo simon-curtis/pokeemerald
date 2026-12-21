@@ -208,12 +208,13 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   }
   const engine = useEngine()
   const engineBehind = engine.status?.behind ?? 0
+  const commitCount = (count: number) => `${count} new engine ${count === 1 ? 'commit' : 'commits'}`
   const updateEngine = () =>
     void engine.update().then(
       (updated) =>
         updated.editorChanged
-          ? toast.info(`Engine updated by ${updated.applied} commits`, { description: 'The editor itself changed too: restart its server to load it.' })
-          : toast.success(`Engine updated by ${updated.applied} commits`),
+          ? toast.info(`Engine updated: ${commitCount(updated.applied)}`, { description: 'The editor itself changed too: restart its server to load it.' })
+          : toast.success(`Engine updated: ${commitCount(updated.applied)}`),
       (error: Error) => toast.error('Engine not updated', { description: error.message }),
     )
   const startBuild = (andRun: boolean) => {
@@ -337,7 +338,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         <span className="flex-1" />
         {engineBehind > 0 && (
           <BarButton
-            label={`${engineBehind} new engine ${engineBehind === 1 ? 'commit' : 'commits'}: ${engine.status?.incoming[0]}`}
+            label={`${commitCount(engineBehind)}: ${engine.status?.incoming[0]}`}
             icon={<IconRefresh {...icon} />}
             text="Update engine"
             tone="primary"
