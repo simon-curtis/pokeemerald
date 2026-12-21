@@ -43,11 +43,11 @@ class BuildRunner {
     return join(this.settings.root, this.settings.rom)
   }
 
-  start() {
+  start(skipIntro: boolean) {
     if (this.current.status === 'running') throw new BuildBusyError()
     this.abort = new AbortController()
     this.publish({ status: 'running', lines: [] })
-    void this.run(this.abort.signal)
+    void this.run(skipIntro, this.abort.signal)
     return this.current
   }
 
@@ -67,8 +67,8 @@ class BuildRunner {
     })
   }
 
-  private async run(signal: AbortSignal) {
-    const built = await this.execute(['make', `-j${availableParallelism()}`], signal)
+  private async run(skipIntro: boolean, signal: AbortSignal) {
+    const built = await this.execute(['make', `-j${availableParallelism()}`, `SKIP_INTRO=${skipIntro ? 1 : 0}`], signal)
     this.publish({ ...this.current, status: signal.aborted ? 'stopped' : built ? 'succeeded' : 'failed' })
   }
 

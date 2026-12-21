@@ -528,11 +528,12 @@ const operations = {
     run: ({ project }, { settings }) => project.setNewGame(settings),
   }),
   build: operation({
-    description: 'Build the ROM with make. Returns when the build ends, or at once with wait off.',
-    input: z.strictObject({ wait: z.boolean().default(true) }),
+    description:
+      'Build the ROM with make. Returns when the build ends, or at once with wait off. With skipIntro the game boots straight into the saved game, or into a new game when there is none.',
+    input: z.strictObject({ wait: z.boolean().default(true), skipIntro: z.boolean().default(false) }),
     tool: true,
-    run: async ({ builds }, { wait }) => {
-      builds.start()
+    run: async ({ builds }, { wait, skipIntro }) => {
+      builds.start(skipIntro)
       const state = wait ? await builds.finished() : builds.state
       return { status: state.status, lines: state.lines.slice(-60) }
     },
