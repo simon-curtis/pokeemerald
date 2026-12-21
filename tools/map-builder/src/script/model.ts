@@ -4,7 +4,7 @@ import type { Macro, MacroCatalog } from '../project/scripts/macros'
 import { arrange, type Point } from './layout'
 import { metrics, nodeHeight, portKey } from './script-graph'
 
-type Category = ConstantCategory | 'maps' | 'labels'
+type Category = ConstantCategory | 'maps' | 'labels' | 'specials' | 'truths' | 'stringVariables'
 
 interface Edge {
   readonly key: string
@@ -14,7 +14,50 @@ interface Edge {
 }
 
 const spacing = { columnWidth: metrics.width + 90, rowGap: 36 }
+const comparing = /^(goto|call)_if_(lt|eq|gt|le|ge|ne)$/
+const fields: Readonly<Record<string, Category>> = {
+  'playmoncry.mode': 'cryModes',
+  'setweather.type': 'weathers',
+  'fadescreen.mode': 'fades',
+  'fadescreenspeed.mode': 'fades',
+  'fadescreenswapbuffers.mode': 'fades',
+  'turnobject.direction': 'directions',
+  'turnvobject.direction': 'directions',
+  'createvobject.direction': 'directions',
+  'createvobject.graphicsId': 'objectGraphics',
+  'setobjectmovementtype.movementType': 'movementTypes',
+  'trainerbattle.type': 'trainerBattles',
+  'special.function': 'specials',
+  'specialvar.function': 'specials',
+  'specialvar.output': 'variables',
+  'gotostd.function': 'standardScripts',
+  'callstd.function': 'standardScripts',
+  'gotostd_if.function': 'standardScripts',
+  'callstd_if.function': 'standardScripts',
+  'dofieldeffect.animation': 'fieldEffects',
+  'waitfieldeffect.animation': 'fieldEffects',
+  'setrespawn.heallocation': 'healLocations',
+  'setmetatile.metatileId': 'metatileLabels',
+  'setmetatile.impassable': 'truths',
+  'incrementgamestat.stat': 'gameStats',
+  'multichoice.multichoiceId': 'multichoices',
+  'multichoicedefault.multichoiceId': 'multichoices',
+  'multichoicegrid.multichoiceId': 'multichoices',
+  'drawboxtext.multichoiceId': 'multichoices',
+  'setberrytree.berry': 'items',
+  'setberrytree.growthStage': 'berryStages',
+  'bufferstdstring.index': 'standardStrings',
+  'getpokenewsactive.newsKind': 'pokenews',
+  'setstepcallback.stepCbId': 'stepCallbacks',
+  'buffercontestname.category': 'contestCategories',
+  'copyvar.source': 'variables',
+  'setorcopyvar.source': 'variables',
+  'checkcoins.out': 'variables',
+  'setmonmetlocation.location': 'regionSections',
+}
 const hints: readonly (readonly [RegExp, Category])[] = [
+  [/^stringVarId$/, 'stringVariables'],
+  [/^ignoreBPress$/, 'truths'],
   [/flag/i, 'flags'],
   [/species/i, 'species'],
   [/item/i, 'items'],
@@ -92,7 +135,8 @@ function categoryFor(catalog: MacroCatalog, macro: Macro | undefined, index: num
   if (macro.name === 'msgbox' && parameter.name === 'type') return 'messageBoxes'
   if (catalog.flow(macro.name) !== 'next' && catalog.flow(macro.name) !== 'end' && index === macro.parameters.length - 1) return 'labels'
   if (macro.name === 'setvar' || macro.name === 'addvar' || macro.name === 'subvar') return index === 0 ? 'variables' : null
-  return hints.find(([pattern]) => pattern.test(parameter.name))?.[1] ?? null
+  if (comparing.test(macro.name) && index === 0) return 'variables'
+  return fields[`${macro.name}.${parameter.name}`] ?? hints.find(([pattern]) => pattern.test(parameter.name))?.[1] ?? null
 }
 
 function draftOf(macro: Macro) {

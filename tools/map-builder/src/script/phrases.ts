@@ -90,7 +90,9 @@ const waitNames: Readonly<Record<Wait, { readonly label: string; readonly hint: 
   waited: { label: 'Wait until it finishes', hint: 'The next step starts only when this one is over.', short: 'until it finishes' },
 }
 const pinNames: Readonly<Record<string, string>> = { next: 'then', yes: 'yes', no: 'no', branch: 'if so', call: 'run' }
-const prefixes = /^(SPECIES|ITEM|FLAG|VAR|SE|MUS|WEATHER|MSGBOX|OBJ_EVENT_GFX|MAP|TRAINER|LOCALID|MOVE|FADE|DIR|STD|MAPSEC|CRY_MODE)_/
+const prefixes =
+  /^(SPECIES|ITEM|FLAG|VAR|SE|MUS|WEATHER|MSGBOX|OBJ_EVENT_GFX|MAPSEC|MAP|TRAINER_BATTLE|TRAINER|LOCALID|MOVEMENT_TYPE|MOVE|FADE|DIR|STDSTRING|STD|CRY_MODE|FLDEFF|GAME_STAT|MULTI|BERRY_STAGE|POKENEWS|STEP_CB|CONTEST_CATEGORY|HEAL_LOCATION|METATILE)_/
+const pascal = /^[A-Z][a-z]+(?:[A-Z0-9][A-Za-z0-9]*)+$/
 const constant = /^[A-Z][A-Z0-9_]*$/
 
 function words(name: string) {
@@ -103,6 +105,7 @@ function words(name: string) {
 }
 
 function friendly(value: string) {
+  if (pascal.test(value)) return value.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
   return constant.test(value) ? words(value.replace(prefixes, '')) : value
 }
 
