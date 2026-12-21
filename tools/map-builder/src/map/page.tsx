@@ -54,7 +54,7 @@ import { MapsPanel, mapUrl, type Groups } from './maps-panel'
 import { NewProjectDialog, OpenProjectDialog } from './project-dialogs'
 import { MapCanvas, type TileMapApi } from './canvas'
 import { allLayers, copied, layerValue, withLayer, type CellChange, type Region, type Stamp } from './cells'
-import { within, type Shift } from './lift'
+import { lifted, type Shift } from './lift'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
 import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, withUsualMovement } from './movement'
@@ -231,12 +231,15 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     )
   }
   const moveRegion = (from: Region, shift: Shift, changes: readonly CellChange[]) => {
-    const carried = (session.map.shared_events_map === undefined ? eventsOf(session.map) : [])
-      .filter(({ record }) => within(from, Number(record.x), Number(record.y)))
-      .map((event) => event.id)
-    if (carried.length === 0) return session.moveTiles(changes, null)
+    const standing = (session.map.shared_events_map === undefined ? eventsOf(session.map) : []).map(({ id, record }) => ({
+      id,
+      x: Number(record.x),
+      y: Number(record.y),
+    }))
+    const { carried, bystanders } = lifted(standing, from, shift, state.bystanders)
+    if (carried.length === 0) return session.moveTiles(from, shift, changes, null, bystanders)
     const { object_events, warp_events, coord_events, bg_events } = withEventsMoved(session.map, carried, shift.dx, shift.dy)
-    session.moveTiles(changes, { object_events, warp_events, coord_events, bg_events })
+    session.moveTiles(from, shift, changes, { object_events, warp_events, coord_events, bg_events }, bystanders)
   }
   const paste = () => {
     if (!clipboard) return

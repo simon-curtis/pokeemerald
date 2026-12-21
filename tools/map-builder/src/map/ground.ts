@@ -24,7 +24,7 @@ interface Link {
 const opposite: Readonly<Record<Side, Side>> = { right: 'left', left: 'right', below: 'above', above: 'below' }
 const spareSearches = 400
 const improvingForMs = 30
-const [preferredCost, familiarCost, foreignCost] = [0, 1, 3]
+const [preferredCost, replacedCost, familiarCost, foreignCost] = [0, 1, 2, 4]
 
 function neighborRules(pairs: { readonly right: readonly number[]; readonly below: readonly number[] }): NeighborRules {
   const rules = {
@@ -48,6 +48,16 @@ function neighborRules(pairs: { readonly right: readonly number[]; readonly belo
 const noRules = neighborRules({ right: [], below: [] })
 const noFacts: TileFacts = { overhead: new Set(), movement: [], behaviors: [], neighbors: noRules }
 
+function plain({ right, below }: NeighborRules, tile: number) {
+  return !right.has(tile) || (right.get(tile)!.has(tile) && below.get(tile)?.has(tile) === true)
+}
+
+function joining(rules: NeighborRules, tile: number) {
+  if (plain(rules, tile)) return false
+  const beside = new Set((Object.keys(opposite) as Side[]).flatMap((side) => [...(rules[side].get(tile) ?? [])]))
+  return [...beside].filter((other) => plain(rules, other)).length > 1
+}
+
 class GroundPuzzle {
   private readonly tiles: readonly number[]
   private readonly familiar: number
@@ -55,6 +65,7 @@ class GroundPuzzle {
   private readonly beside: Readonly<Record<Side, Uint32Array>>
   private readonly links: readonly (readonly Link[])[]
   private readonly wanted: readonly number[]
+  private readonly loose: readonly boolean[]
   private readonly open: ReadonlySet<number>
   private best: { cost: number; domains: Uint32Array } | null = null
   private budget: number
@@ -65,7 +76,9 @@ class GroundPuzzle {
     private readonly gaps: readonly number[],
     private readonly preferred: ReadonlyMap<number, number>,
     private readonly facts: TileFacts,
+    replaceable: ReadonlySet<number> = new Set(),
   ) {
+    this.loose = gaps.map((index) => replaceable.has(index))
     this.open = new Set(gaps)
     this.budget = gaps.length + spareSearches
     const onMap = new Set(Array.from(grid.cells, (cell) => layerValue(cell, 'metatile')))
@@ -168,7 +181,9 @@ class GroundPuzzle {
   }
 
   private costOf(slot: number, tile: number) {
-    return tile === this.wanted[slot] ? preferredCost : tile < this.familiar ? familiarCost : foreignCost
+    if (tile === this.wanted[slot]) return preferredCost
+    if (this.loose[slot]) return replacedCost
+    return tile < this.familiar ? familiarCost : foreignCost
   }
 
   private settle(domains: Uint32Array, changed: number[]) {
@@ -219,4 +234,4 @@ class GroundPuzzle {
   }
 }
 
-export { GroundPuzzle, neighborRules, noFacts, type NeighborRules, type TileFacts }
+export { GroundPuzzle, joining, plain, neighborRules, noFacts, type NeighborRules, type TileFacts }

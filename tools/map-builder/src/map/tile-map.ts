@@ -12,7 +12,7 @@ import {
 } from '@ui-sdk/core'
 import { combined, flooded, regionBetween, stampAt, tiled, type CellChange, type CellLayer, type Grid, type Region, type Stamp } from './cells'
 import type { TileFacts } from './ground'
-import { keptInside, moved, shifted, structureAt, within, type Shift } from './lift'
+import { keptInside, moved, shifted, structureAt, within, type Beneath, type Shift } from './lift'
 import { tile } from './render'
 
 type Tool = 'select' | 'pencil' | 'rectangle' | 'fill' | 'pick' | 'place' | 'pan'
@@ -32,6 +32,7 @@ interface TileMapOptions {
   height: number
   cells: Uint16Array
   facts: TileFacts
+  beneath: Beneath
   tool: Tool
   stamp: Stamp
   layers: readonly CellLayer[]
@@ -91,6 +92,7 @@ const tileMap = definePrimitive({
     height: 'value',
     cells: 'value',
     facts: 'value',
+    beneath: 'value',
     tool: 'value',
     stamp: 'value',
     layers: 'value',
@@ -169,7 +171,7 @@ const tileMap = definePrimitive({
     const select = (key: string | null, event?: Event) => change('selected', key, { reason: 'item-press', event })
     const carry = (from: Region, shift: Shift, event?: Event) => {
       const kept = keptInside(grid(), from, shift)
-      context.store.set({ preview: moved(grid(), from, kept, options().facts) })
+      context.store.set({ preview: moved(grid(), from, kept, options().facts, options().beneath) })
       setRegion(shifted(from, kept), event)
       return kept
     }

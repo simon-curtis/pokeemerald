@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { applied } from './cells'
 import { neighborRules, noFacts } from './ground'
-import { keptInside, moved, structureAt } from './lift'
+import { keptInside, lifted, moved, remembered, structureAt } from './lift'
 
 const blocked = 1 << 10
 const drawn = (rows: readonly string[], legend: Readonly<Record<string, number>>) => ({
@@ -62,4 +62,42 @@ test('where two kinds of ground meet in the gap, the edge tile the game puts bet
   }
   const changes = moved(town, { x: 1, y: 2, width: 4, height: 2 }, { dx: 0, dy: 3 }, facts)
   expect(shown({ width: 7, cells: applied(town.cells, changes, 'after') }, meeting)?.slice(0, 4)).toEqual(['gggeppp', 'gggeppp', 'gggeppp', 'gggeppp'])
+})
+
+test('what a moved building covers comes back when the building moves on', () => {
+  const town = drawn(['ggggg', 'gAgfg', 'ggggg'], legend)
+  const [there, back] = [
+    { dx: 2, dy: 0 },
+    { dx: -2, dy: 0 },
+  ]
+  const onFlower = moved(town, { x: 1, y: 1, width: 1, height: 1 }, there, noFacts)
+  const covering = { ...town, cells: applied(town.cells, onFlower, 'after') }
+  const beneath = remembered(new Map(), town, onFlower, { x: 1, y: 1, width: 1, height: 1 }, there)
+  const returned = moved(covering, { x: 3, y: 1, width: 1, height: 1 }, back, noFacts, beneath)
+  expect(shown({ width: 5, cells: applied(covering.cells, returned, 'after') }, legend)).toEqual(['ggggg', 'gAgfg', 'ggggg'])
+  const forgotten = moved(covering, { x: 3, y: 1, width: 1, height: 1 }, back, noFacts)
+  expect(shown({ width: 5, cells: applied(covering.cells, forgotten, 'after') }, legend)).toEqual(['ggggg', 'gAggg', 'ggggg'])
+})
+
+test('ground painted over since the building arrived is not put back', () => {
+  const town = drawn(['ggggg', 'gAgfg', 'ggggg'], legend)
+  const there = { dx: 2, dy: 0 }
+  const onFlower = moved(town, { x: 1, y: 1, width: 1, height: 1 }, there, noFacts)
+  const beneath = remembered(new Map(), town, onFlower, { x: 1, y: 1, width: 1, height: 1 }, there)
+  const repainted = drawn(['ggggg', 'gggBg', 'ggggg'], legend)
+  const left = moved(repainted, { x: 3, y: 1, width: 1, height: 1 }, { dx: 0, dy: 1 }, noFacts, beneath)
+  expect(shown({ width: 5, cells: applied(repainted.cells, left, 'after') }, legend)).toEqual(['ggggg', 'ggggg', 'gggBg'])
+})
+
+test('events already standing where a building lands stay there when it moves on', () => {
+  const building = { x: 0, y: 0, width: 2, height: 2 }
+  const [door, sign] = [
+    { id: 'warp:0', x: 1, y: 1 },
+    { id: 'bg:0', x: 5, y: 1 },
+  ]
+  const landed = lifted([door, sign], building, { dx: 4, dy: 0 }, new Set())
+  expect(landed.carried).toEqual(['warp:0'])
+  const leaving = lifted([{ ...door, x: 5 }, sign], { ...building, x: 4 }, { dx: 0, dy: 3 }, landed.bystanders)
+  expect(leaving.carried).toEqual(['warp:0'])
+  expect(leaving.bystanders.size).toBe(0)
 })

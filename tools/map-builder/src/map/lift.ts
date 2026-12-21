@@ -1,13 +1,21 @@
 import { layerValue, type CellChange, type Grid, type Region } from './cells'
-import { GroundPuzzle, type TileFacts } from './ground'
+import { GroundPuzzle, joining, plain, type TileFacts } from './ground'
 
 interface Shift {
   readonly dx: number
   readonly dy: number
 }
 
+interface Covered {
+  readonly original: number
+  readonly written: number
+}
+
+type Beneath = ReadonlyMap<number, Covered>
+
 const commonShare = 0.15
 const sceneryRepeats = 12
+const tidyReach = 2
 
 function within(region: Region, x: number, y: number) {
   return x >= region.x && y >= region.y && x < region.x + region.width && y < region.y + region.height
@@ -34,22 +42,28 @@ function mostCommon(counts: ReadonlyMap<number, number>) {
   return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0]
 }
 
-function edgeAround(grid: Grid, region: Region) {
-  const edge: { x: number; y: number; cell: number }[] = []
-  for (let y = Math.max(0, region.y - 1); y <= Math.min(grid.height - 1, region.y + region.height); y++)
-    for (let x = Math.max(0, region.x - 1); x <= Math.min(grid.width - 1, region.x + region.width); x++)
-      if (!within(region, x, y)) edge.push({ x, y, cell: grid.cells[y * grid.width + x] })
-  return edge
+function around(grid: Grid, region: Region, reach: number) {
+  const spots: { x: number; y: number; index: number; cell: number }[] = []
+  for (let y = Math.max(0, region.y - reach); y < Math.min(grid.height, region.y + region.height + reach); y++)
+    for (let x = Math.max(0, region.x - reach); x < Math.min(grid.width, region.x + region.width + reach); x++)
+      if (!within(region, x, y)) spots.push({ x, y, index: y * grid.width + x, cell: grid.cells[y * grid.width + x] })
+  return spots
 }
 
-function groundAround(grid: Grid, region: Region): (x: number, y: number) => number {
-  const edge = edgeAround(grid, region)
+function walkable(cell: number, { overhead }: TileFacts) {
+  return layerValue(cell, 'collision') === 0 && !overhead.has(layerValue(cell, 'metatile'))
+}
+
+function groundAround(grid: Grid, region: Region, facts: TileFacts): (x: number, y: number) => number {
+  const edge = around(grid, region, 1)
   if (edge.length === 0) return () => mostCommon(tally(grid.cells))
-  const walkable = edge.filter(({ cell }) => layerValue(cell, 'collision') === 0)
-  const ground = walkable.length > 0 ? walkable : edge
+  const open = edge.filter(({ cell }) => layerValue(cell, 'collision') === 0)
+  const ground = open.length > 0 ? open : edge
   const counts = tally(ground.map(({ cell }) => cell))
   const usual = mostCommon(counts)
-  const common = ground.filter(({ cell }) => counts.get(cell)! >= Math.max(2, ground.length * commonShare))
+  const common = ground.filter(
+    ({ cell }) => counts.get(cell)! >= Math.max(2, ground.length * commonShare) && plain(facts.neighbors, layerValue(cell, 'metatile')),
+  )
   return (x, y) =>
     common.reduce((nearest, spot) => (distance(spot, x, y) < distance(nearest, x, y) ? spot : nearest), { x: Infinity, y: Infinity, cell: usual }).cell
 }
@@ -58,20 +72,64 @@ function distance(spot: { x: number; y: number }, x: number, y: number) {
   return (spot.x - x) ** 2 + (spot.y - y) ** 2
 }
 
-function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts): CellChange[] {
+function moved(grid: Grid, region: Region, shift: Shift, facts: TileFacts, beneath: Beneath = new Map()): CellChange[] {
   const target = shifted(region, shift)
-  const ground = groundAround(grid, region)
-  const after = new Map<number, number>()
-  const nearest = new Map<number, number>()
-  for (let y = region.y; y < region.y + region.height; y++)
-    for (let x = region.x; x < region.x + region.width; x++) {
-      if (!within(target, x, y)) nearest.set(y * grid.width + x, ground(x, y))
-      after.set((y + shift.dy) * grid.width + x + shift.dx, grid.cells[y * grid.width + x])
-    }
+  const ground = groundAround(grid, region, facts)
+  const covered = (index: number) => (beneath.get(index)?.written === grid.cells[index] ? beneath.get(index)!.original : undefined)
   const placed = { ...grid, cells: grid.cells.slice() }
-  for (const [index, cell] of after) placed.cells[index] = cell
-  for (const [index, cell] of new GroundPuzzle(placed, [...nearest.keys()], nearest, facts).solve() ?? nearest) after.set(index, cell)
-  return [...after].map(([index, cell]) => ({ index, before: grid.cells[index], after: cell })).filter((change) => change.before !== change.after)
+  const left = new Map<number, number>()
+  for (let y = region.y; y < region.y + region.height; y++)
+    for (let x = region.x; x < region.x + region.width; x++)
+      if (!within(target, x, y)) left.set(y * grid.width + x, covered(y * grid.width + x) ?? ground(x, y))
+  for (const [index, cell] of left) placed.cells[index] = cell
+  for (let y = region.y; y < region.y + region.height; y++)
+    for (let x = region.x; x < region.x + region.width; x++) placed.cells[(y + shift.dy) * grid.width + x + shift.dx] = grid.cells[y * grid.width + x]
+
+  const beside = around(placed, region, tidyReach).filter(({ x, y }) => !within(target, x, y))
+  const uncovered = beside.flatMap(({ index }) => (covered(index) === undefined ? [] : [[index, covered(index)!] as const]))
+  const stranded = beside
+    .filter(({ index, cell }) => covered(index) === undefined && walkable(cell, facts) && joining(facts.neighbors, layerValue(cell, 'metatile')))
+    .map(({ index, cell }) => [index, cell] as const)
+  redraw(placed, new Map([...left, ...stranded, ...uncovered]), facts, new Set([...stranded, ...uncovered].map(([index]) => index)))
+  const arriving = around(placed, target, tidyReach).filter(({ cell }) => walkable(cell, facts))
+  redraw(placed, new Map(arriving.map(({ index, cell }) => [index, cell])), facts)
+  return Array.from(placed.cells, (cell, index) => ({ index, before: grid.cells[index], after: cell })).filter((change) => change.before !== change.after)
+}
+
+function redraw(grid: Grid, wanted: ReadonlyMap<number, number>, facts: TileFacts, replaceable?: ReadonlySet<number>) {
+  for (const [index, cell] of new GroundPuzzle(grid, [...wanted.keys()], wanted, facts, replaceable).solve() ?? wanted) grid.cells[index] = cell
+}
+
+function remembered(beneath: Beneath, grid: Grid, changes: readonly CellChange[], from: Region, shift: Shift): Beneath {
+  const target = shifted(from, shift)
+  const next = new Map(beneath)
+  for (const { index, before, after } of changes) {
+    const [x, y] = [index % grid.width, Math.floor(index / grid.width)]
+    const earlier = beneath.get(index)
+    next.delete(index)
+    const arriving = within(target, x, y) || (!within(from, x, y) && within(grown(target, tidyReach), x, y))
+    if (arriving) next.set(index, { original: earlier?.written === before ? earlier.original : before, written: after })
+  }
+  return next
+}
+
+function grown(region: Region, by: number): Region {
+  return { x: region.x - by, y: region.y - by, width: region.width + by * 2, height: region.height + by * 2 }
+}
+
+interface Standing {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+}
+
+function lifted(events: readonly Standing[], from: Region, shift: Shift, bystanders: ReadonlySet<string>) {
+  const target = shifted(from, shift)
+  const marked = ({ id, x, y }: Standing) => `${id}@${x},${y}`
+  const carried = events.filter((event) => within(from, event.x, event.y) && !bystanders.has(marked(event)))
+  const riding = new Set(carried.map(({ id }) => id))
+  const covered = events.filter((event) => !riding.has(event.id) && within(target, event.x, event.y))
+  return { carried: carried.map(({ id }) => id), bystanders: new Set(covered.map(marked)) }
 }
 
 function structureAt(grid: Grid, { overhead }: TileFacts, x: number, y: number): Region | null {
@@ -120,4 +178,4 @@ const sides: readonly ((region: Region) => [grown: Region, strip: Region])[] = [
   ],
 ]
 
-export { keptInside, moved, shifted, structureAt, within, type Shift }
+export { keptInside, lifted, moved, remembered, shifted, structureAt, within, type Beneath, type Shift }

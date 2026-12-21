@@ -11,6 +11,7 @@ test('renders the same on a server: events sit on their cells and the selected o
       height: 3,
       cells: new Uint16Array(12),
       facts: noFacts,
+      beneath: new Map(),
       tool: 'select',
       stamp: { width: 1, height: 1, cells: [1] },
       layers: ['metatile'],

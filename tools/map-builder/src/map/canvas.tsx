@@ -123,6 +123,7 @@ function MapCanvas(props: MapCanvasProps) {
     height: layout.height,
     cells: state.cells,
     facts,
+    beneath: state.beneath,
     tool: props.tool,
     stamp: props.stamp,
     layers: props.layers,
