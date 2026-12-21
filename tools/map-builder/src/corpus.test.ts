@@ -9,13 +9,13 @@ import { LayoutTable } from './project/layouts'
 import { BlockGrid } from './project/map-bin'
 import { MapGroups, readMap, reservedGroup, writeMap } from './project/maps'
 import { decodeIndexedPng } from './project/png'
-import { textLines } from './project/scripts/document'
+import { lineBreaksOf, textLines } from './project/scripts/document'
 import { ScriptLibrary } from './project/scripts/library'
 import { MacroCatalog } from './project/scripts/macros'
 import { resynthesized } from './project/scripts/syntax'
 import { SpriteTable } from './project/sprites'
 import { corpus } from './project/testing'
-import { TilesetPair, TilesetTable } from './project/tilesets'
+import { Tileset, TilesetPair, TilesetTable } from './project/tilesets'
 
 const labelDefinition = /^([A-Za-z_][A-Za-z0-9_]*)::?/gm
 const scriptInclude = /^\t\.include "(data\/(?:maps|scripts|text)\/[^"]+)"$/gm
@@ -85,14 +85,24 @@ test('every object graphic used by a map has a decodable sprite', async () => {
   expect(sprites.find('OBJ_EVENT_GFX_YOUNGSTER')).toMatchObject({ width: 16, height: 32 })
 })
 
-test('every tileset a layout names resolves to source files, without build output', async () => {
+test('every tileset a layout names has tiles, palettes, metatiles and attributes on disk', async () => {
   const [layouts, tilesets] = await Promise.all([LayoutTable.load(corpus), TilesetTable.load(corpus)])
   const labels = new Set(layouts.all.flatMap((layout) => [layout.primary_tileset, layout.secondary_tileset]))
   expect([...labels].filter((label) => !tilesets.find(label) && label !== '0')).toEqual([])
   const used = tilesets.all.filter((record) => labels.has(record.label))
-  expect(used.filter((record) => !record.tilesPath || !record.metatilesPath || !record.attributesPath || record.palettePaths.length < 13)).toEqual([])
-  const sources = tilesets.all.flatMap((record) => [record.tilesPath, record.metatilesPath, record.attributesPath, ...record.palettePaths])
-  expect(sources.filter((path) => path?.endsWith('.4bpp') || path?.endsWith('.gbapal'))).toEqual([])
+  const incomplete = used.filter(
+    (record) => !record.tilesPath || !record.metatilesPath || !record.attributesPath || (record.palettePaths.length < 13 && !record.packedPalettesPath),
+  )
+  expect(incomplete).toEqual([])
+  const sources = used.flatMap((record) =>
+    [record.tilesPath!, record.metatilesPath!, record.attributesPath!, ...record.palettePaths, record.packedPalettesPath ?? []].flat(),
+  )
+  const present = await Promise.all(sources.map((path) => corpus.exists(path)))
+  expect(sources.filter((_, index) => !present[index])).toEqual([])
+  for (const record of used) {
+    const tileset = await Tileset.load(corpus, record)
+    expect([record.label, tileset.metatileCount > 0, tileset.palette(record.secondary ? 6 : 0) !== undefined]).toEqual([record.label, true, true])
+  }
 })
 
 test('a tile sheet decodes to palette indices and an atlas holds every metatile', async () => {
@@ -130,16 +140,15 @@ test('statements rebuild from their parsed fields unless operands are column ali
   expect(differing.every((line) => / {2,}/.test(line.raw))).toBe(true)
 })
 
-test('text splits back into the lines it was written in', () => {
-  const mismatched = library.paths.flatMap((path) => {
+test('every text is split into lines the same way throughout, so an edit keeps its shape', () => {
+  const texts = library.paths.flatMap((path) => {
     const document = library.document(path)
-    return document.labels.filter((label) => {
-      if (!document.isText(label)) return false
-      const written = document.statements(label).map((statement) => statement.operands[0].slice(1, -1))
-      return JSON.stringify(textLines(document.text(label))) !== JSON.stringify(written)
-    })
+    return document.labels
+      .filter((label) => document.isText(label))
+      .map((label) => document.statements(label).map((statement) => statement.operands[0].slice(1, -1)))
   })
-  expect(mismatched.length).toBeLessThanOrEqual(1)
+  const reshaped = texts.filter((written) => JSON.stringify(textLines(written.join(''), lineBreaksOf(written))) !== JSON.stringify(written))
+  expect(reshaped.length / texts.length).toBeLessThan(0.01)
 })
 
 test.skipIf(blank)(

@@ -37,35 +37,46 @@ const engineTraces = /NEW_GAME_|new_game_config\.h/
 const persistentVariable = /^#define\s+(VAR_\w+)\s+(0x[\da-f]+)\b/gim
 const persistentRange = [0x4010, 0x4100] as const
 
-const patches: Readonly<Record<string, readonly (readonly [vanilla: string, patched: string])[]>> = {
+type Patch = readonly [original: string, patched: string]
+
+const customWarp = 'SetWarpDestination(MAP_GROUP(NEW_GAME_START_MAP), MAP_NUM(NEW_GAME_START_MAP), WARP_ID_NONE, NEW_GAME_START_X, NEW_GAME_START_Y);'
+
+function unlessCustom(original: string, custom: string): Patch {
+  return [original, `#if NEW_GAME_CUSTOM_START\n${custom}\n#else\n${original}\n#endif`]
+}
+
+const patches: Readonly<Record<string, readonly (readonly Patch[])[]>> = {
   'src/new_game.c': [
-    ['#include "new_game.h"', '#include "new_game.h"\n#include "new_game_config.h"\n#include "constants/heal_locations.h"'],
+    [['#include "new_game.h"', '#include "new_game.h"\n#include "new_game_config.h"\n#include "constants/heal_locations.h"']],
     [
-      '    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);',
-      '#if NEW_GAME_CUSTOM_START\n    SetWarpDestination(MAP_GROUP(NEW_GAME_START_MAP), MAP_NUM(NEW_GAME_START_MAP), WARP_ID_NONE, NEW_GAME_START_X, NEW_GAME_START_Y);\n#else\n    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);\n#endif',
+      unlessCustom('    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);', `    ${customWarp}`),
+      unlessCustom('    StoryInitializeLocation();', `    ${customWarp}\n    WarpIntoMap();`),
     ],
-    ['    ResetContestLinkResults();', '    ResetContestLinkResults();\n#if NEW_GAME_CUSTOM_START\n    NEW_GAME_APPLY_STATE();\n#endif'],
+    [['    ResetContestLinkResults();', '    ResetContestLinkResults();\n#if NEW_GAME_CUSTOM_START\n    NEW_GAME_APPLY_STATE();\n#endif']],
   ],
   'src/overworld.c': [
-    ['#include "new_game.h"', '#include "new_game.h"\n#include "new_game_config.h"'],
+    [['#include "new_game.h"', '#include "new_game.h"\n#include "new_game_config.h"']],
     [
-      '    NewGameInitData();\n    ResetInitialPlayerAvatarState();',
-      '    NewGameInitData();\n    ResetInitialPlayerAvatarState();\n#if NEW_GAME_CUSTOM_START\n    sInitialPlayerAvatarState.direction = NEW_GAME_START_FACING;\n#endif',
+      [
+        '    NewGameInitData();\n    ResetInitialPlayerAvatarState();',
+        '    NewGameInitData();\n    ResetInitialPlayerAvatarState();\n#if NEW_GAME_CUSTOM_START\n    sInitialPlayerAvatarState.direction = NEW_GAME_START_FACING;\n#endif',
+      ],
     ],
     [
-      '    gFieldCallback = ExecuteTruckSequence;',
-      '#if NEW_GAME_CUSTOM_START\n    gFieldCallback = FieldCB_WarpExitFadeFromBlack;\n#else\n    gFieldCallback = ExecuteTruckSequence;\n#endif',
+      unlessCustom('    gFieldCallback = ExecuteTruckSequence;', '    gFieldCallback = FieldCB_WarpExitFadeFromBlack;'),
+      unlessCustom('    gFieldCallback = StoryNewGameFieldCallback;', '    gFieldCallback = FieldCB_WarpExitFadeFromBlack;'),
     ],
   ],
 }
 
 function patchedSource(file: string, original: string, custom: boolean) {
   let source = original
-  for (const [vanilla, patched] of patches[file]) {
-    if (source.includes(patched)) source = custom ? source : source.replace(patched, vanilla)
-    else if (custom && source.split(vanilla).length !== 2)
-      throw new NewGameError(`Cannot install startup controls in ${file}: the engine code differs from the supported version`)
-    else if (custom) source = source.replace(vanilla, patched)
+  for (const variants of patches[file]) {
+    const installed = variants.find(([, patched]) => source.includes(patched))
+    const available = variants.find(([engine]) => source.split(engine).length === 2)
+    if (installed) source = custom ? source : source.replace(installed[1], installed[0])
+    else if (custom && !available) throw new NewGameError(`Cannot install startup controls in ${file}: the engine code differs from the supported version`)
+    else if (custom && available) source = source.replace(available[0], available[1])
   }
   if (!custom && engineTraces.test(source)) throw new NewGameError(`Cannot remove edited startup controls from ${file}`)
   return source

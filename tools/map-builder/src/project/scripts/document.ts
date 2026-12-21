@@ -53,14 +53,26 @@ function carriesMeaning(line: Line) {
   return line.kind !== 'blank' && line.kind !== 'comment'
 }
 
-function textLines(text: string) {
+const everyBreak: readonly string[] = ['\\n', '\\l', '\\p']
+
+function textLines(text: string, lineBreaks: readonly string[] = everyBreak) {
   const pieces = text.split(textBreak)
   const lines: string[] = []
+  let line = ''
   for (let index = 0; index < pieces.length; index += 2) {
-    const line = pieces[index] + (pieces[index + 1] ?? '')
+    const ending = pieces[index + 1] ?? ''
+    line += pieces[index] + ending
+    if (ending !== '' && !lineBreaks.includes(ending)) continue
     if (line !== '') lines.push(line)
+    line = ''
   }
   return lines
+}
+
+function lineBreaksOf(written: readonly string[]) {
+  const text = written.join('')
+  if (!textBreak.test(text)) return everyBreak
+  return everyBreak.filter((ending) => written.slice(0, -1).some((line) => line.endsWith(ending)))
 }
 
 function stringContent(operand: string) {
@@ -194,7 +206,8 @@ class ScriptDocument {
     if (!this.isText(label)) throw new NotTextError(label)
     const { start, bodyEnd } = this.section(label)
     let id = this.nextId
-    const lines = textLines(text).map((line) => ({ ...formatStatement('.string', [`"${line}"`]), id: id++ }))
+    const written = this.statements(label).map((statement) => stringContent(statement.operands[0]))
+    const lines = textLines(text, lineBreaksOf(written)).map((line) => ({ ...formatStatement('.string', [`"${line}"`]), id: id++ }))
     return this.spliced(start + 1, bodyEnd - start - 1, lines, id)
   }
 
@@ -247,6 +260,7 @@ export {
   DuplicateLabelError,
   NotTextError,
   ScriptDocument,
+  lineBreaksOf,
   textLines,
   UnknownLabelError,
   UnknownLineError,

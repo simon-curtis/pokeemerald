@@ -7,6 +7,7 @@ interface TilesetRecord {
   readonly secondary: boolean
   readonly tilesPath?: string
   readonly palettePaths: readonly string[]
+  readonly packedPalettesPath?: string
   readonly metatilesPath?: string
   readonly attributesPath?: string
 }
@@ -43,9 +44,41 @@ const graphicPattern = /const u32 (\w+)\[\]\s*=\s*INC\w+\("([^"]+)"/g
 const paletteTablePattern = /const u16 (\w+)\[\]\[16\]\s*=\s*\{([^}]*)\}/g
 const binaryPattern = /const u16 (\w+)\[\]\s*=\s*INCBIN_U16\("([^"]+)"\)/g
 const quotedPath = /"([^"]+\.pal)"/g
+const packedPalettesPattern = /const u16 (\w+)\[\]\[16\]\s*=\s*INCBIN_U16\("([^"]+\.gbapal)"\)/g
+const packedTilesExtension = '.4bpp'
+const packedTileBytes = 32
+const colorsPerPalette = 16
 
 function pathsByName(text: string, pattern: RegExp) {
   return new Map([...text.matchAll(pattern)].map((match) => [match[1], match[2]]))
+}
+
+function unpackedPalettes(bytes: Uint8Array) {
+  const colors = words(bytes)
+  const channel = (color: number, shift: number) => ((color >> shift) & 0x1f) << 3
+  return Array.from({ length: Math.floor(colors.length / colorsPerPalette) }, (_, slot) =>
+    Uint8Array.from(
+      [...colors.subarray(slot * colorsPerPalette, (slot + 1) * colorsPerPalette)].flatMap((color) => [
+        channel(color, 0),
+        channel(color, 5),
+        channel(color, 10),
+      ]),
+    ),
+  )
+}
+
+function unpackedTiles(bytes: Uint8Array) {
+  const count = Math.floor(bytes.length / packedTileBytes)
+  const width = tilesPerSheetRow * tileSize
+  const height = Math.ceil(count / tilesPerSheetRow) * tileSize
+  const pixels = new Uint8Array(width * height)
+  for (let index = 0; index < count * packedTileBytes * 2; index++) {
+    const [tile, within] = [Math.floor(index / (packedTileBytes * 2)), index % (packedTileBytes * 2)]
+    const x = (tile % tilesPerSheetRow) * tileSize + (within % tileSize)
+    const y = Math.floor(tile / tilesPerSheetRow) * tileSize + Math.floor(within / tileSize)
+    pixels[y * width + x] = (bytes[index >> 1] >> ((index & 1) * 4)) & 0xf
+  }
+  return { width, height, pixels }
 }
 
 function parsePalette(text: string) {
@@ -66,6 +99,7 @@ class TilesetTable {
     const tiles = pathsByName(graphics, graphicPattern)
     const palettes = pathsByName(graphics, paletteTablePattern)
     const binaries = pathsByName(metatiles, binaryPattern)
+    const packedPalettes = pathsByName(graphics, packedPalettesPattern)
     const records = [...headers.matchAll(headerPattern)].map(([, label, body]): TilesetRecord => {
       const fields = pathsByName(body, fieldPattern)
       return {
@@ -73,6 +107,7 @@ class TilesetTable {
         secondary: fields.get('isSecondary') === 'TRUE',
         tilesPath: tiles.get(fields.get('tiles') ?? ''),
         palettePaths: [...(palettes.get(fields.get('palettes') ?? '') ?? '').matchAll(quotedPath)].map((match) => match[1]),
+        packedPalettesPath: packedPalettes.get(fields.get('palettes') ?? ''),
         metatilesPath: binaries.get(fields.get('metatiles') ?? ''),
         attributesPath: binaries.get(fields.get('metatileAttributes') ?? ''),
       }
@@ -106,14 +141,20 @@ class Tileset {
 
   static async load(files: ProjectFiles, record: TilesetRecord) {
     const bytes = async (path: string | undefined) => (path !== undefined && (await files.exists(path)) ? files.readBytes(path) : new Uint8Array())
-    const [sheet, metatiles, attributes, palettes] = await Promise.all([
+    const [sheet, metatiles, attributes, packedPalettes, palettes] = await Promise.all([
       bytes(record.tilesPath),
       bytes(record.metatilesPath),
       bytes(record.attributesPath),
+      bytes(record.packedPalettesPath),
       Promise.all(record.palettePaths.map(async (path) => parsePalette(await files.readText(path)))),
     ])
-    const image = sheet.length > 0 ? decodeIndexedPng(sheet) : { width: 0, height: 0, pixels: new Uint8Array() }
-    return new Tileset(record, image, palettes, words(metatiles), words(attributes))
+    const image =
+      sheet.length === 0
+        ? { width: 0, height: 0, pixels: new Uint8Array() }
+        : record.tilesPath?.endsWith(packedTilesExtension)
+          ? unpackedTiles(sheet)
+          : decodeIndexedPng(sheet)
+    return new Tileset(record, image, palettes.length > 0 ? palettes : unpackedPalettes(packedPalettes), words(metatiles), words(attributes))
   }
 
   static empty(label: string) {

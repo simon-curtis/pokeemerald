@@ -93,6 +93,15 @@ describe('edits', () => {
     expect(() => document.withSection({ ...draft, label: 'A' })).toThrow(DuplicateLabelError)
   })
 
+  test('an edited text keeps the way it was split into lines', () => {
+    const document = ScriptDocument.parse(
+      'One_Text:\n\t.string "Hi\\nthere.\\pBye$"\n\nShort_Text:\n\t.string "Short$"\n\nPages_Text:\n\t.string "A\\nb.\\p"\n\t.string "C$"\n',
+    )
+    expect(document.withText('One_Text', 'Hello\\nthere.\\pGoodbye$').statements('One_Text')).toHaveLength(1)
+    expect(document.withText('Short_Text', 'Longer\\nnow$').print()).toContain('Short_Text:\n\t.string "Longer\\n"\n\t.string "now$"\n')
+    expect(document.withText('Pages_Text', 'A\\nb.\\pC\\nd.\\pE$').print()).toContain('\t.string "A\\nb.\\p"\n\t.string "C\\nd.\\p"\n\t.string "E$"\n')
+  })
+
   test('text is rewritten in place and renames follow references', () => {
     const document = ScriptDocument.parse('A::\n\tmsgbox A_Text, MSGBOX_NPC\n\tend\n\nA_Text:\n\t.string "Hi$"\n')
     expect(document.withText('A_Text', 'Hello\\nthere!$').print()).toBe(

@@ -158,3 +158,28 @@ test('events edited in memory are saved to the map that owns them', async () => 
   })
   expect((await project.mapView('TownA')).events.warp_events).toHaveLength(view.events.warp_events.length + 1)
 })
+
+test('a story-driven engine takes the custom start at its own entry points', async () => {
+  const project = await copy()
+  const edits: Record<string, [string, string][]> = {
+    'src/new_game.c': [
+      ['    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);', '    StoryInitializeLocation();'],
+    ],
+    'src/overworld.c': [['gFieldCallback = ExecuteTruckSequence;', 'gFieldCallback = StoryNewGameFieldCallback;']],
+  }
+  for (const [path, replacements] of Object.entries(edits)) {
+    const text = await project.files.readText(path)
+    await project.files.writeText(
+      path,
+      replacements.reduce((source, [from, to]) => source.replace(from, to), text),
+    )
+  }
+  const sources = () => Promise.all(Object.keys(edits).map((path) => project.files.readText(path)))
+  const story = await sources()
+  await project.setNewGame({ mode: 'custom', mapName: 'TownA', x: 4, y: 3, facing: 'south', respawn: 'HEAL_LOCATION_TOWN_A', flags: [], variables: [] })
+  const [newGame, overworld] = await sources()
+  expect(newGame).toContain('NEW_GAME_START_X, NEW_GAME_START_Y);\n    WarpIntoMap();\n#else\n    StoryInitializeLocation();\n#endif')
+  expect(overworld).toContain('#else\n    gFieldCallback = StoryNewGameFieldCallback;\n#endif')
+  await project.setNewGame({ mode: 'default' })
+  expect(await sources()).toEqual(story)
+})
