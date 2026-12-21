@@ -5,9 +5,26 @@ function Panels({ children }: { children: ReactNode }) {
   return <Resizable className="min-h-0 flex-1">{children}</Resizable>
 }
 
-function Panel({ defaultSize, minSize, label, children }: { defaultSize?: number; minSize?: number; label: string; children: ReactNode }) {
+function Panel({
+  defaultSize,
+  minSize,
+  label,
+  grain = false,
+  children,
+}: {
+  defaultSize?: number
+  minSize?: number
+  label: string
+  grain?: boolean
+  children: ReactNode
+}) {
   return (
-    <ResizablePanel defaultSize={defaultSize} minSize={minSize} aria-label={label} className="flex min-h-0 min-w-0 flex-col bg-panel">
+    <ResizablePanel
+      defaultSize={defaultSize}
+      minSize={minSize}
+      aria-label={label}
+      className={`flex min-h-0 min-w-0 flex-col bg-panel ${grain ? 'grain relative' : ''}`}
+    >
       {children}
     </ResizablePanel>
   )

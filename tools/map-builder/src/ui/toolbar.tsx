@@ -27,7 +27,7 @@ function Hint({ label, shortcut, children }: { label: string; shortcut?: string;
 
 function Bar({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Toolbar aria-label={label} className="flex h-10 shrink-0 items-center gap-0.5 bar-face border-b border-edge bg-panel px-2">
+    <Toolbar aria-label={label} className="flex h-10 shrink-0 items-center gap-1 bar-face grain relative border-b border-edge bg-panel px-2">
       {children}
     </Toolbar>
   )

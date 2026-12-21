@@ -405,7 +405,7 @@ function Editor({ session }: { session: ScriptSession }) {
         </BarGroup>
       </Bar>
       <Panels>
-        <Panel label="Library" defaultSize={18} minSize={12}>
+        <Panel label="Library" grain defaultSize={18} minSize={12}>
           <Sheets
             label="Library"
             value={side}
@@ -462,7 +462,7 @@ function Editor({ session }: { session: ScriptSession }) {
           />
         </Panel>
         <PanelHandle label="Resize inspector" />
-        <Panel label="Inspector" defaultSize={24} minSize={16}>
+        <Panel label="Inspector" grain defaultSize={24} minSize={16}>
           {row && rowOwner && row.name !== '' ? (
             <RowPanel key={row.id} session={session} state={state} block={rowOwner} row={row} />
           ) : block ? (
@@ -476,7 +476,7 @@ function Editor({ session }: { session: ScriptSession }) {
           {block && state.document.has(block.label) && <Source state={state} label={block.label} />}
         </Panel>
       </Panels>
-      <output aria-label="Status" className="flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
+      <output aria-label="Status" className="grain relative flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
         <span className="text-ink">{state.path}</span>
         <span>
           {blocks.length} of {state.document.sections.length} sections

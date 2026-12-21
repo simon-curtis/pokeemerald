@@ -6,7 +6,7 @@ import { button, dangerButton, primaryButton } from './styles'
 
 const backdrop = 'fixed inset-0 bg-black/45'
 const surface =
-  'fixed inset-0 m-auto flex h-fit max-h-[85vh] flex-col gap-3 rounded-xl border border-edge bg-panel p-4 text-ink shadow-2xl shadow-black/40 outline-none'
+  'grain fixed inset-0 m-auto flex h-fit max-h-[85vh] flex-col gap-3 rounded-xl border border-edge bg-panel p-4 text-ink shadow-2xl shadow-black/40 outline-none'
 
 interface ModalProps {
   open: boolean

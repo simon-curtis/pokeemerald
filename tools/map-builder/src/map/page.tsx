@@ -331,7 +331,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         </BarGroup>
       </Bar>
       <Panels>
-        <Panel label="Maps" defaultSize={16} minSize={10}>
+        <Panel label="Maps" grain defaultSize={16} minSize={10}>
           <MapsPanel groups={groups} current={state.view.name} onOpen={leave} />
         </Panel>
         <PanelHandle label="Resize map list" />
@@ -386,7 +386,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           )}
         </Panel>
         <PanelHandle label="Resize inspector" />
-        <Panel label="Inspector" defaultSize={24} minSize={16}>
+        <Panel label="Inspector" grain defaultSize={24} minSize={16}>
           <Sheets
             label="Inspector"
             value={sheet}
@@ -471,7 +471,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           />
         </Panel>
       </Panels>
-      <output aria-label="Status" className="flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
+      <output aria-label="Status" className="grain relative flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-xs text-muted">
         <span className="text-ink">{state.view.name}</span>
         <span>
           {grid.width} × {grid.height}

@@ -27,6 +27,8 @@
   --well: rgb(0 0 0 / 0.07);
   --sink: inset 0 1px 2px rgb(0 0 0 / 0.1);
   --bar: linear-gradient(#fdfdfe, #f0f2f5);
+  --grain-blend: multiply;
+  --grain-opacity: 0.08;
   --face: linear-gradient(#ffffff, #f7f8fa);
   --lift: 0 0 0 0.5px rgb(0 0 0 / 0.2), 0 1px 1.5px rgb(0 0 0 / 0.14);
   --accent-face: linear-gradient(#3b8cff, #0a6cf0);
@@ -50,6 +52,8 @@
   --well: rgb(0 0 0 / 0.32);
   --sink: inset 0 1px 2px rgb(0 0 0 / 0.45);
   --bar: linear-gradient(#222731, #181c23);
+  --grain-blend: soft-light;
+  --grain-opacity: 0.4;
   --face: linear-gradient(#3a404b, #323842);
   --lift: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.35);
   --edge: #2c333f;
@@ -78,6 +82,22 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+@utility grain {
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: url('./assets/noise.png');
+    mix-blend-mode: var(--grain-blend);
+    opacity: var(--grain-opacity);
+    pointer-events: none;
+  }
 }
 
 @utility sunken {
