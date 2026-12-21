@@ -633,6 +633,14 @@
 		.endif
 	.endm
 
+	@ Walks the specified (localId) object along a walkable route to the map tile (x, y).
+	.macro walkto localId:req, x:req, y:req
+		.byte SCR_OP_WALKTO
+		.2byte \localId
+		.2byte \x
+		.2byte \y
+	.endm
+
 	@ Blocks script execution until the movements being applied to the specified (localId) object finish.
 	@ If localId is LOCALID_NONE (0), then the id of the last-moved object will be used instead.
 	@ If the specified object is not currently being manipulated with applymovement, then this command does nothing.

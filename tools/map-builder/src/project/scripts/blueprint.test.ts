@@ -182,3 +182,28 @@ test('a wait one step later means the step in between runs alongside', () => {
   expect(waited).toBe(source.replace('\twaitmoncry\n', '').replace('ENCOUNTER\n', 'ENCOUNTER\n\twaitmoncry\n'))
   expect(blueprint.without(say.id).written(document).document.print()).toBe(source.replace('\tmsgbox Town_Text_Roar, MSGBOX_DEFAULT\n', ''))
 })
+
+test('walkto pairs with waitmovement like applymovement and switches cleanly from applymovement', () => {
+  const source = [
+    'Town_EventScript_Walk::',
+    '\twalkto LOCALID_PLAYER, 12, 7',
+    '\twaitmovement 0',
+    '\twalkto 2, 4, 5',
+    '\tmsgbox Town_Text_Walk, MSGBOX_DEFAULT',
+    '\twaitmovement 0',
+    '\tend',
+    '',
+  ].join('\n')
+  const { document, blueprint } = read(source, 'Town_EventScript_Walk')
+  const [first, second] = blueprint.steps.filter((step) => step.name === 'walkto')
+  expect([first.waited, second.over]).toEqual([true, true])
+  expect(blueprint.written(document).document.print()).toBe(source)
+
+  const switched = read(
+    ['Town_EventScript_Move::', '\tapplymovement LOCALID_PLAYER, Town_Movement_1', '\twaitmovement 0', '\tend', ''].join('\n'),
+    'Town_EventScript_Move',
+  )
+  const move = switched.blueprint.steps[1]
+  const rewritten = switched.blueprint.withCommand(move.id, 'walkto', ['LOCALID_PLAYER', '13', '6']).written(switched.document).document.print()
+  expect(rewritten).toBe(['Town_EventScript_Move::', '\twalkto LOCALID_PLAYER, 13, 6', '\twaitmovement 0', '\tend', ''].join('\n'))
+})

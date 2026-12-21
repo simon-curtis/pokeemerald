@@ -44,6 +44,7 @@ const phrases: Readonly<Record<string, Phrase>> = {
   warp: { title: 'Go to map', tone: 'world', about: 'Takes the player to another map.' },
   waitstate: { title: 'Wait until it is done', tone: 'world', about: 'Waits until the step before it is done.' },
   applymovement: { title: 'Move', tone: 'world', about: 'Makes a character walk, turn or jump.' },
+  walkto: { title: 'Walk to', tone: 'world', about: 'Walks a character to a tile on the map, going round anything in the way.' },
   waitmovement: { title: 'Wait for the move', tone: 'world', about: 'Waits until the character has finished moving.' },
   removeobject: { title: 'Hide character', tone: 'world', about: 'Takes a character off the map.' },
   addobject: { title: 'Show character', tone: 'world', about: 'Puts a character back on the map.' },
@@ -284,6 +285,13 @@ const recipes: readonly Recipe[] = [
     needs: ['applymovement'],
     moves: [],
     steps: (label) => [{ name: 'applymovement', operands: ['LOCALID_PLAYER', label], waited: true }],
+  },
+  {
+    title: 'Walk to',
+    group: 'World',
+    words: 'walk to move destination tile player character go pathfind',
+    needs: ['walkto'],
+    steps: () => [{ name: 'walkto', operands: ['LOCALID_PLAYER', '0', '0'], waited: true }],
   },
   { title: 'Wait', group: 'World', words: 'wait pause delay frames', needs: ['delay'], steps: () => [{ name: 'delay', operands: ['30'] }] },
   {

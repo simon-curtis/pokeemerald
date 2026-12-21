@@ -8,49 +8,9 @@ interface Tile {
   readonly y: number
 }
 
-interface Ground {
-  readonly width: number
-  readonly height: number
-  readonly blocked: (x: number, y: number) => boolean
-}
+type Travel = { readonly kind: 'offset'; readonly x: number; readonly y: number } | { readonly kind: 'at'; readonly x: number; readonly y: number }
 
-const turns = [
-  { way: 'right', x: 1, y: 0 },
-  { way: 'left', x: -1, y: 0 },
-  { way: 'down', x: 0, y: 1 },
-  { way: 'up', x: 0, y: -1 },
-] as const
-
-function routeBetween(ground: Ground, from: Tile, to: Tile): Tile[] | undefined {
-  const index = (tile: Tile) => tile.y * ground.width + tile.x
-  const inside = (tile: Tile) => tile.x >= 0 && tile.y >= 0 && tile.x < ground.width && tile.y < ground.height
-  if (!inside(from) || !inside(to) || ground.blocked(to.x, to.y)) return undefined
-  const cameFrom = new Map<number, Tile | null>([[index(from), null]])
-  const queue = [from]
-  for (let tile = queue.shift(); tile !== undefined; tile = queue.shift()) {
-    if (tile.x === to.x && tile.y === to.y) {
-      const route: Tile[] = []
-      for (let step: Tile | null = tile; step; step = cameFrom.get(index(step)) ?? null) route.unshift(step)
-      return route
-    }
-    const previous = cameFrom.get(index(tile))
-    const straight = previous ? turns.find((turn) => turn.x === tile.x - previous.x && turn.y === tile.y - previous.y) : undefined
-    for (const turn of [...(straight ? [straight] : []), ...turns.filter((each) => each !== straight)]) {
-      const next = { x: tile.x + turn.x, y: tile.y + turn.y }
-      if (!inside(next) || cameFrom.has(index(next)) || ground.blocked(next.x, next.y)) continue
-      cameFrom.set(index(next), tile)
-      queue.push(next)
-    }
-  }
-  return undefined
-}
-
-function movesAlong(route: readonly Tile[], stem: string) {
-  return route.slice(1).map((tile, at) => {
-    const turn = turns.find((each) => each.x === tile.x - route[at].x && each.y === tile.y - route[at].y)!
-    return `${stem}${turn.way}`
-  })
-}
+const nonNegative = /^\d+$/
 
 function stepsBefore(blueprint: Blueprint, id: string): Step[] {
   const cameFrom = new Map<string, string | null>([[entryId, null]])
@@ -66,16 +26,28 @@ function stepsBefore(blueprint: Blueprint, id: string): Step[] {
   return before
 }
 
-function travelledBefore(blueprint: Blueprint, document: ScriptDocument, id: string): Readonly<Record<string, Tile>> {
-  const moved: Record<string, Tile> = {}
+function travelledBefore(blueprint: Blueprint, document: ScriptDocument, id: string): Readonly<Record<string, Travel>> {
+  const moved: Record<string, Travel> = {}
   for (const step of stepsBefore(blueprint, id)) {
+    if (step.name === 'walkto') {
+      const [who, x, y] = step.operands
+      if (who !== undefined && nonNegative.test(x ?? '') && nonNegative.test(y ?? '')) moved[who] = { kind: 'at', x: Number(x), y: Number(y) }
+      continue
+    }
     const [who, path] = step.operands
     if (step.name !== 'applymovement' || path === undefined || !document.has(path)) continue
     const offset = offsetOf(document.statements(path).map((statement) => statement.name))
-    const so = moved[who] ?? { x: 0, y: 0 }
-    moved[who] = { x: so.x + offset.x, y: so.y + offset.y }
+    const so = moved[who]
+    moved[who] =
+      so?.kind === 'at' ? { kind: 'at', x: so.x + offset.x, y: so.y + offset.y } : { kind: 'offset', x: (so?.x ?? 0) + offset.x, y: (so?.y ?? 0) + offset.y }
   }
   return moved
 }
 
-export { movesAlong, routeBetween, travelledBefore, type Ground, type Tile }
+function placedAt(at: Tile | undefined, travelled: Travel | undefined): Tile | undefined {
+  if (!travelled) return at
+  if (travelled.kind === 'at') return { x: travelled.x, y: travelled.y }
+  return at ? { x: at.x + travelled.x, y: at.y + travelled.y } : undefined
+}
+
+export { placedAt, travelledBefore, type Tile, type Travel }
