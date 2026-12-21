@@ -4,7 +4,8 @@ import type { ScriptFlow } from '../project/scripts/flow'
 import type { MacroCatalog } from '../project/scripts/macros'
 import { spoken } from './dialogue'
 import type { Point } from './layout'
-import { fieldName, friendly, phraseOf, pinName, waitName, type Tone } from './phrases'
+import { categoryFor } from './model'
+import { fieldName, friendly, iconOf, phraseOf, pinName, runsOf, waitName, type Tone } from './phrases'
 import { stepKey } from './session'
 
 interface Field {
@@ -13,6 +14,13 @@ interface Field {
   readonly name: string
   readonly value: string
   readonly shown: string
+  readonly icon?: string
+}
+
+interface Member {
+  readonly value: string
+  readonly label: string
+  readonly icon?: string
 }
 
 interface Socket {
@@ -47,12 +55,17 @@ const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 
 const arrows: Readonly<Record<string, string>> = { up: '↑', down: '↓', left: '←', right: '→' }
 
 function moveSummary(document: ScriptDocument, label: string) {
-  const steps = document.statements(label).filter((statement) => statement.name !== 'step_end')
-  const shown = steps.slice(0, 14).map((statement) => arrows[/_(up|down|left|right)$/.exec(statement.name)?.[1] ?? ''] ?? '·')
-  return `${shown.join(' ')}${steps.length > shown.length ? ' …' : ''}` || 'No moves yet'
+  const runs = runsOf(
+    document
+      .statements(label)
+      .map((statement) => statement.name)
+      .filter((name) => name !== 'step_end'),
+  )
+  const shown = runs.slice(0, 6).map((run) => `${arrows[/_(up|down|left|right)$/.exec(run.name)?.[1] ?? ''] ?? '·'}${run.count > 1 ? run.count : ''}`)
+  return `${shown.join(' ')}${runs.length > shown.length ? ' …' : ''}` || 'No moves yet'
 }
 
-function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog): Field[] {
+function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, cast: readonly Member[]): Field[] {
   const macro = catalog.find(step.name)
   const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
   const waiting = blueprint
@@ -70,16 +83,17 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
     if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]
-    if (kind === 'movement') return [{ kind: 'moves', index, name, value, shown: moveSummary(document, value) }]
-    return [{ kind: 'value', index, name, value, shown: friendly(value) }]
+    if (kind === 'movement') return [{ kind: 'moves', index, name: 'path', value, shown: moveSummary(document, value) }]
+    const member = categoryFor(catalog, macro, index) === 'localIds' ? cast.find((each) => each.value === value) : undefined
+    return [{ kind: 'value', index, name: member ? 'who' : name, value, shown: member?.label ?? friendly(value), icon: member ? member.icon : iconOf(value) }]
   })
   return [...operands, ...waiting]
 }
 
-function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, entryTitle: string): Card[] {
+function cardsOf(blueprint: Blueprint, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, entryTitle: string, cast: readonly Member[]): Card[] {
   return blueprint.steps.map((step): Card => {
     const entry = step.kind === 'entry'
-    const fields = entry ? [] : fieldsOf(blueprint, step, document, flow, catalog)
+    const fields = entry ? [] : fieldsOf(blueprint, step, document, flow, catalog, cast)
     const body = fields.reduce((sum, field) => sum + (field.kind === 'text' ? sizes.text : sizes.value), 0)
     const pins = blueprint.pins(step)
     const sockets = pins.map((pin): Socket => ({
@@ -151,4 +165,4 @@ function arrangedCards(cards: readonly Card[], pinned: Readonly<Record<string, P
   return Object.fromEntries(cards.map((card) => [card.id, pinned[card.key] ?? placed.get(card.id)!]))
 }
 
-export { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field, type Socket, type Wire }
+export { arrangedCards, cardsOf, sizes, wiresOf, type Card, type Field, type Member, type Socket, type Wire }

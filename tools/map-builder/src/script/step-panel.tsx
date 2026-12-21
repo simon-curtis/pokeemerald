@@ -1,15 +1,29 @@
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { Textarea } from '@ui-sdk/react/textarea'
-import { IconArrowUpRight, IconChevronLeft, IconChevronRight, IconPlugConnectedX, IconTrash, IconX } from '@tabler/icons-react'
+import {
+  IconArrowDown,
+  IconArrowLeft,
+  IconArrowRight,
+  IconArrowUp,
+  IconArrowUpRight,
+  IconChevronLeft,
+  IconChevronRight,
+  IconMinus,
+  IconPlugConnectedX,
+  IconPlus,
+  IconPointFilled,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { call } from '../app/api'
 import type { Blueprint } from '../project/scripts/blueprint'
-import { NamedField, SearchField, TextField } from '../ui/fields'
-import { control, field as fieldStyle } from '../ui/styles'
-import type { Card, Field, Socket } from './cards'
+import { NamedField, TextField } from '../ui/fields'
+import { button, control, field as fieldStyle, segment, segments } from '../ui/styles'
+import type { Card, Field, Member, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
-import { friendly, iconOf, waitName, words } from './phrases'
+import { friendly, iconOf, moveName, runsOf, travelOf, waitName } from './phrases'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -117,39 +131,115 @@ function Dialogue({ field, onCommit }: { field: Field; onCommit: (text: string) 
   )
 }
 
+const paces = [
+  { key: 'walk', label: 'Walk', stem: 'walk_' },
+  { key: 'fast', label: 'Fast', stem: 'walk_fast_' },
+  { key: 'jump', label: 'Jump', stem: 'jump_' },
+  { key: 'face', label: 'Face', stem: 'face_' },
+] as const
+const ways = [
+  { way: 'up', icon: IconArrowUp, place: 'col-start-2 row-start-1' },
+  { way: 'left', icon: IconArrowLeft, place: 'col-start-1 row-start-2' },
+  { way: 'down', icon: IconArrowDown, place: 'col-start-2 row-start-2' },
+  { way: 'right', icon: IconArrowRight, place: 'col-start-3 row-start-2' },
+] as const
+const longest = 99
+
+function wayOf(name: string) {
+  return ways.find(({ way }) => name.endsWith(`_${way}`))
+}
+
 function Moves({ state, field, onCommit }: { state: ScriptState; field: Field; onCommit: (names: string[]) => void }) {
+  const [pace, setPace] = useState<(typeof paces)[number]['key']>('walk')
   const moves = state.document
     .statements(field.value)
     .map((statement) => statement.name)
     .filter((name) => name !== 'step_end')
+  const runs = runsOf(moves)
   const known = useMemo(
     () => state.catalog.all.filter((macro) => macro.family === 'movement' && macro.name !== 'step_end').map((macro) => macro.name),
     [state.catalog],
   )
+  const written = (next: readonly { name: string; count: number }[]) => onCommit(next.flatMap((run) => Array.from({ length: run.count }, () => run.name)))
+  const counted = (index: number, count: number) =>
+    written(runs.flatMap((run, at) => (at !== index ? [run] : count < 1 ? [] : [{ ...run, count: Math.min(count, longest) }])))
+  const stem = paces.find((each) => each.key === pace)!.stem
   return (
-    <Section title="Moves" aside={<span className="text-[11px] text-muted tabular-nums">{moves.length} in order</span>}>
-      {moves.length > 0 && (
+    <Section title="Path" aside={<span className="text-[11px] text-muted tabular-nums">{moves.length === 1 ? '1 move' : `${moves.length} moves`}</span>}>
+      {runs.length === 0 ? (
+        <p className="sunken rounded-md border border-dashed border-edge px-2.5 py-2 text-[11px] leading-4 text-muted">
+          No moves yet. Pick a kind of move and press an arrow once for every tile.
+        </p>
+      ) : (
         <ol className="sunken flex flex-col divide-y divide-edge rounded-md border border-edge bg-surface">
-          {moves.map((name, index) => (
-            <li key={index} className="flex h-7 items-center gap-2 pr-0.5 pl-2 text-xs">
-              <span className="w-4 text-right text-[11px] text-muted tabular-nums">{index + 1}</span>
-              <span className="flex-1 truncate">{words(name)}</span>
-              <button
-                type="button"
-                aria-label={`Remove move ${index + 1}`}
-                className={quiet}
-                onClick={() => onCommit(moves.filter((_, other) => other !== index))}
-              >
-                <IconX size={12} />
-              </button>
-            </li>
-          ))}
+          {runs.map((run, index) => {
+            const Arrow = wayOf(run.name)?.icon ?? IconPointFilled
+            return (
+              <li key={index} className="flex h-8 items-center gap-2 pr-0.5 pl-2 text-xs">
+                <Arrow size={14} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate">{moveName(run.name)}</span>
+                <span className="flex items-center text-muted">
+                  <button type="button" aria-label={`One fewer ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, run.count - 1)}>
+                    <IconMinus size={12} />
+                  </button>
+                  <input
+                    aria-label={`How many times: ${moveName(run.name)}`}
+                    inputMode="numeric"
+                    value={run.count}
+                    onChange={(event) => /^\d{1,2}$/.test(event.target.value) && Number(event.target.value) > 0 && counted(index, Number(event.target.value))}
+                    onFocus={(event) => event.target.select()}
+                    className="w-7 rounded bg-transparent text-center text-xs text-ink tabular-nums outline-none focus:bg-ink/8"
+                  />
+                  <button type="button" aria-label={`One more ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, run.count + 1)}>
+                    <IconPlus size={12} />
+                  </button>
+                </span>
+                <button type="button" aria-label={`Remove ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, 0)}>
+                  <IconX size={12} />
+                </button>
+              </li>
+            )
+          })}
         </ol>
       )}
-      <SearchField
+      {runs.length > 0 && <p className="text-[11px] leading-4 text-muted">{travelOf(moves)}.</p>}
+      <div className="flex items-center gap-3 pt-1">
+        <div className="grid shrink-0 grid-cols-3 grid-rows-2 gap-1">
+          {ways.map(({ way, icon: Arrow, place }) => (
+            <button
+              key={way}
+              type="button"
+              aria-label={`${paces.find((each) => each.key === pace)!.label} ${way}`}
+              className={`${button} size-7 px-0 ${place}`}
+              onClick={() => onCommit([...moves, `${stem}${way}`])}
+            >
+              <Arrow size={14} />
+            </button>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div role="group" aria-label="Kind of move" className={`${segments} self-start`}>
+            {paces.map((each) => (
+              <button
+                key={each.key}
+                type="button"
+                aria-pressed={each.key === pace}
+                data-pressed={each.key === pace ? '' : undefined}
+                className={`${segment} px-2 text-xs`}
+                onClick={() => setPace(each.key)}
+              >
+                {each.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] leading-4 text-muted">Each arrow press adds one move.</p>
+        </div>
+      </div>
+      <NamedField
         key={moves.length}
-        label="Add a move"
+        label="Another move"
         value=""
+        named={moveName}
         search={async (needle) => known.filter((name) => name.includes(needle.toLowerCase().replace(/ /g, '_'))).slice(0, 60)}
         onCommit={(name) => known.includes(name) && onCommit([...moves, name])}
       />
@@ -203,8 +293,10 @@ function StepPanel({
   card,
   cards,
   entry,
+  cast,
   reshape,
   onJump,
+  onMoves,
 }: {
   session: ScriptSession
   state: ScriptState
@@ -212,8 +304,10 @@ function StepPanel({
   card: Card
   cards: readonly Card[]
   entry: string
+  cast: readonly Member[]
   reshape: (change: (blueprint: Blueprint) => Blueprint) => void
   onJump: (id: string) => void
+  onMoves: (id: string, index: number) => void
 }) {
   const step = blueprint.step(card.id)
   const macro = state.catalog.find(step.name)
@@ -266,6 +360,50 @@ function StepPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Heading card={card}>{card.about ?? (macro?.summary.split(/(?<=\.)\s/)[0] || step.name)}</Heading>
+        {settings.length > 0 && (
+          <Section title="Settings">
+            {settings.map((field) => {
+              const commit = (value: string) => reshape((next) => next.withOperand(card.id, field.index, value))
+              const category = categoryFor(state.catalog, macro, field.index)
+              if (category === 'localIds')
+                return (
+                  <NamedField
+                    key={field.index}
+                    label="Who"
+                    value={field.value}
+                    named={(value) => cast.find((each) => each.value === value)?.label ?? friendly(value)}
+                    icon={(value) => cast.find((each) => each.value === value)?.icon}
+                    search={async (needle) => {
+                      const found = await search(category)(needle)
+                      const members = cast.filter((each) => each.label.toLowerCase().includes(needle.toLowerCase())).map((each) => each.value)
+                      return [...new Set([...members, ...found])]
+                    }}
+                    onCommit={commit}
+                  />
+                )
+              if (/movements/i.test(macro?.parameters[field.index]?.name ?? ''))
+                return (
+                  <button key={field.index} type="button" className={`${button} self-start`} onClick={() => onMoves(card.id, field.index)}>
+                    <IconPlus size={13} />
+                    Give it a path
+                  </button>
+                )
+              return category ? (
+                <NamedField
+                  key={field.index}
+                  label={field.name}
+                  value={field.value}
+                  search={search(category)}
+                  named={friendly}
+                  icon={iconOf}
+                  onCommit={commit}
+                />
+              ) : (
+                <TextField key={field.index} label={field.name} value={field.value} mono={/^[A-Z][A-Z0-9_]*$/.test(field.value)} onCommit={commit} />
+              )
+            })}
+          </Section>
+        )}
         {card.fields.map((field) => {
           if (field.kind === 'text')
             return <Dialogue key={field.index} field={field} onCommit={(text) => session.edit((document) => document.withText(field.value, stored(text)))} />
@@ -287,27 +425,6 @@ function StepPanel({
             )
           return null
         })}
-        {settings.length > 0 && (
-          <Section title="Settings">
-            {settings.map((field) => {
-              const commit = (value: string) => reshape((next) => next.withOperand(card.id, field.index, value))
-              const category = categoryFor(state.catalog, macro, field.index)
-              return category ? (
-                <NamedField
-                  key={field.index}
-                  label={field.name}
-                  value={field.value}
-                  search={search(category)}
-                  named={friendly}
-                  icon={iconOf}
-                  onCommit={commit}
-                />
-              ) : (
-                <TextField key={field.index} label={field.name} value={field.value} mono={/^[A-Z][A-Z0-9_]*$/.test(field.value)} onCommit={commit} />
-              )
-            })}
-          </Section>
-        )}
         {card.waits.length > 0 && (
           <Section title="Timing">
             {card.waits.map(({ wait, on }) => (

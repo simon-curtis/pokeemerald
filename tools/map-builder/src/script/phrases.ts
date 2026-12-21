@@ -15,7 +15,8 @@ interface Recipe {
   readonly words: string
   readonly needs: readonly string[]
   readonly text?: string
-  readonly steps: (text: string) => readonly StepDraft[]
+  readonly moves?: readonly string[]
+  readonly steps: (label: string) => readonly StepDraft[]
 }
 
 const phrases: Readonly<Record<string, Phrase>> = {
@@ -144,7 +145,41 @@ function friendly(value: string) {
 }
 
 function iconOf(value: string) {
-  return /^(SPECIES|ITEM)_[A-Z0-9_]+$/.test(value) && !/^(SPECIES|ITEM)_NONE$/.test(value) ? `/api/icon.png?of=${value}` : undefined
+  return /^(SPECIES|ITEM|OBJ_EVENT_GFX)_[A-Z0-9_]+$/.test(value) && !/^(SPECIES|ITEM)_NONE$/.test(value) ? `/api/icon.png?of=${value}` : undefined
+}
+
+const strides: readonly (readonly [RegExp, number])[] = [
+  [/^jump_2_/, 2],
+  [/^(walk(_slow|_fast|_faster)?|slide|player_run|jump|jump_special|ride_water_current)_(up|down|left|right)$/, 1],
+]
+
+function moveName(name: string) {
+  const [first, ...rest] = name.split('_')
+  return [first[0].toUpperCase() + first.slice(1), ...rest].join(' ')
+}
+
+function runsOf(names: readonly string[]) {
+  const runs: { name: string; count: number }[] = []
+  for (const name of names) {
+    const last = runs.at(-1)
+    if (last?.name === name) last.count++
+    else runs.push({ name, count: 1 })
+  }
+  return runs
+}
+
+function travelOf(names: readonly string[]) {
+  let [x, y] = [0, 0]
+  for (const name of names) {
+    const stride = strides.find(([pattern]) => pattern.test(name))?.[1] ?? 0
+    const way = /_(up|down|left|right)$/.exec(name)?.[1]
+    if (way === 'left') x -= stride
+    if (way === 'right') x += stride
+    if (way === 'up') y -= stride
+    if (way === 'down') y += stride
+  }
+  const parts = [x !== 0 && `${Math.abs(x)} ${x > 0 ? 'right' : 'left'}`, y !== 0 && `${Math.abs(y)} ${y > 0 ? 'down' : 'up'}`].filter(Boolean)
+  return parts.length === 0 ? 'Ends where it started' : `Ends ${parts.join(', ')} of where it started`
 }
 
 function phraseOf(step: Pick<Step, 'kind' | 'name' | 'operands'>): Phrase {
@@ -237,6 +272,14 @@ const recipes: readonly Recipe[] = [
     needs: ['setweather', 'doweather'],
     steps: () => [{ name: 'setweather', operands: ['WEATHER_RAIN'], waited: true }],
   },
+  {
+    title: 'Move',
+    group: 'World',
+    words: 'move walk player character step path run jump face turn',
+    needs: ['applymovement'],
+    moves: [],
+    steps: (label) => [{ name: 'applymovement', operands: ['LOCALID_PLAYER', label], waited: true }],
+  },
   { title: 'Wait', group: 'World', words: 'wait pause delay frames', needs: ['delay'], steps: () => [{ name: 'delay', operands: ['30'] }] },
   {
     title: 'Hide character',
@@ -297,4 +340,4 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export { iconOf, waitName, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
+export { moveName, runsOf, travelOf, iconOf, waitName, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }
