@@ -52,6 +52,12 @@
 	.macro applymovement localId:req, movements:req
 	.endm
 
+	.macro walkto localId:req, x:req, y:req
+	.endm
+
+	.macro waitmovement localId=LOCALID_NONE
+	.endm
+
 	.macro warp map:req, a, b, c
 	.endm
 

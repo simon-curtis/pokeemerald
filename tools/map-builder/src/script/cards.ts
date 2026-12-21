@@ -9,7 +9,7 @@ import { fieldName, friendly, iconOf, phraseOf, pinName, runsOf, waitName, type 
 import { stepKey } from './session'
 
 interface Field {
-  readonly kind: 'value' | 'text' | 'moves' | 'wait'
+  readonly kind: 'value' | 'text' | 'moves' | 'destination' | 'wait'
   readonly index: number
   readonly name: string
   readonly value: string
@@ -81,6 +81,11 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     }))
   const operands = step.operands.flatMap((value, index): Field[] => {
     if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
+    if (step.name === 'walkto' && index === 1) {
+      const y = step.operands[2] ?? '0'
+      return [{ kind: 'destination', index, name: 'to', value: `${value},${y}`, shown: `(${value}, ${y})` }]
+    }
+    if (step.name === 'walkto' && index === 2) return []
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
     if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]

@@ -152,15 +152,77 @@ function wayOf(name: string) {
   return ways.find(({ way }) => name.endsWith(`_${way}`))
 }
 
+function MoveMode({ mode, onSwitch }: { mode: 'walkto' | 'steps'; onSwitch: (next: 'walkto' | 'steps') => void }) {
+  return (
+    <div role="group" aria-label="Movement mode" className={`${segments} self-start`}>
+      {(
+        [
+          ['walkto', 'Walk to a tile'],
+          ['steps', 'Exact steps'],
+        ] as const
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={mode === value}
+          data-pressed={mode === value ? '' : undefined}
+          className={`${segment} px-2 text-xs`}
+          onClick={() => value !== mode && onSwitch(value)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Destination({
+  x,
+  y,
+  picker,
+  onCoordinate,
+  onExactSteps,
+}: {
+  x: string
+  y: string
+  picker?: (onClose: () => void) => ReactNode
+  onCoordinate: (axis: 'x' | 'y', value: string) => void
+  onExactSteps: () => void
+}) {
+  const [picking, setPicking] = useState(false)
+  return (
+    <Section title="Destination">
+      <MoveMode mode="walkto" onSwitch={(next) => next === 'steps' && onExactSteps()} />
+      <p className="text-xs font-medium">
+        Walk to ({x}, {y})
+      </p>
+      <p className="text-[11px] leading-4 text-muted">Finds a walkable route to this tile from wherever the character starts.</p>
+      {picker && (
+        <button type="button" className={`${button} self-start`} onClick={() => setPicking(true)}>
+          <IconMapPin size={13} />
+          Pick the destination on the map
+        </button>
+      )}
+      {picking && picker?.(() => setPicking(false))}
+      <div className="flex flex-col gap-2 pt-1">
+        <TextField label="X" value={x} mono={/^[A-Z][A-Z0-9_]*$/.test(x)} onCommit={(value) => onCoordinate('x', value)} />
+        <TextField label="Y" value={y} mono={/^[A-Z][A-Z0-9_]*$/.test(y)} onCommit={(value) => onCoordinate('y', value)} />
+      </div>
+    </Section>
+  )
+}
+
 function Moves({
   state,
   field,
   picker,
+  onWalkTo,
   onCommit,
 }: {
   state: ScriptState
   field: Field
   picker?: (onClose: () => void) => ReactNode
+  onWalkTo: () => void
   onCommit: (names: string[]) => void
 }) {
   const [picking, setPicking] = useState(false)
@@ -180,6 +242,8 @@ function Moves({
   const stem = paces.find((each) => each.key === pace)!.stem
   return (
     <Section title="Path" aside={<span className="text-[11px] text-muted tabular-nums">{moves.length === 1 ? '1 move' : `${moves.length} moves`}</span>}>
+      <MoveMode mode="steps" onSwitch={(next) => next === 'walkto' && (picker ? setPicking(true) : onWalkTo())} />
+      <p className="text-[11px] leading-4 text-muted">Runs these exact relative steps from where the character is standing.</p>
       {picker && (
         <button type="button" className={`${button} self-start`} onClick={() => setPicking(true)}>
           <IconMapPin size={13} />
@@ -316,10 +380,11 @@ function StepPanel({
   entry,
   cast,
   map,
-  spot,
   reshape,
   onJump,
   onMoves,
+  onWalkTo,
+  onExactSteps,
 }: {
   session: ScriptSession
   state: ScriptState
@@ -329,10 +394,11 @@ function StepPanel({
   entry: string
   cast: readonly Member[]
   map?: string
-  spot?: Tile
   reshape: (change: (blueprint: Blueprint) => Blueprint) => void
   onJump: (id: string) => void
   onMoves: (id: string, index: number) => void
+  onWalkTo: (id: string, tile: Tile) => void
+  onExactSteps: (id: string) => void
 }) {
   const step = blueprint.step(card.id)
   const macro = state.catalog.find(step.name)
@@ -440,6 +506,35 @@ function StepPanel({
         {card.fields.map((field) => {
           if (field.kind === 'text')
             return <Dialogue key={field.index} field={field} onCommit={(text) => session.edit((document) => document.withText(field.value, stored(text)))} />
+          if (field.kind === 'destination') {
+            const x = step.operands[1] ?? '0'
+            const y = step.operands[2] ?? '0'
+            const destination = /^\d+$/.test(x) && /^\d+$/.test(y) ? { x: Number(x), y: Number(y) } : undefined
+            return (
+              <Destination
+                key={field.index}
+                x={x}
+                y={y}
+                picker={
+                  map === undefined || who === undefined
+                    ? undefined
+                    : (onClose) => (
+                        <PathPicker
+                          map={map}
+                          cast={cast}
+                          who={who}
+                          destination={destination}
+                          travelled={travelledBefore(blueprint, state.document, card.id)}
+                          onClose={onClose}
+                          onCommit={(tile) => onWalkTo(card.id, tile)}
+                        />
+                      )
+                }
+                onCoordinate={(axis, value) => reshape((next) => next.withOperand(card.id, axis === 'x' ? 1 : 2, value))}
+                onExactSteps={() => onExactSteps(card.id)}
+              />
+            )
+          }
           if (field.kind === 'moves')
             return (
               <Moves
@@ -454,13 +549,13 @@ function StepPanel({
                           map={map}
                           cast={cast}
                           who={who}
-                          spot={who === 'LOCALID_PLAYER' ? spot : undefined}
                           travelled={travelledBefore(blueprint, state.document, card.id)}
                           onClose={onClose}
-                          onCommit={(names) => walked(field.value, names)}
+                          onCommit={(tile) => onWalkTo(card.id, tile)}
                         />
                       )
                 }
+                onWalkTo={() => onWalkTo(card.id, { x: 0, y: 0 })}
                 onCommit={(names) => walked(field.value, names)}
               />
             )
