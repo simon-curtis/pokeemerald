@@ -12,7 +12,7 @@ import {
 } from '@ui-sdk/core'
 import { combined, flooded, regionBetween, stampAt, tiled, type CellChange, type CellLayer, type Grid, type Region, type Stamp } from './cells'
 import type { TileFacts } from './ground'
-import { keptInside, moved, shifted, structureAt, within, type Beneath, type Shift } from './lift'
+import { keptInside, moved, obstructed, shifted, structureAt, within, type Beneath, type Shift } from './lift'
 import { tile } from './render'
 
 type Tool = 'select' | 'pencil' | 'rectangle' | 'fill' | 'pick' | 'place' | 'pan'
@@ -45,6 +45,7 @@ interface TileMapOptions {
   onRegionChange?: (value: Region | null, details: ChangeDetails<string>) => void
   onPaint?: (changes: readonly CellChange[]) => void
   onMoveRegion?: (from: Region, shift: Shift, changes: readonly CellChange[]) => void
+  onMoveRefused?: () => void
   onPick?: (cell: number) => void
   onPlace?: (cell: Cell) => void
   onOpenMap?: (name: string) => void
@@ -60,6 +61,7 @@ interface TileMapState {
   cursor: Cell | null
   anchor: Cell | null
   lifted: Region | null
+  refused: boolean
   preview: readonly CellChange[]
 }
 
@@ -105,6 +107,7 @@ const tileMap = definePrimitive({
     onRegionChange: 'callback',
     onPaint: 'callback',
     onMoveRegion: 'callback',
+    onMoveRefused: 'callback',
     onPick: 'callback',
     onPlace: 'callback',
     onOpenMap: 'callback',
@@ -119,9 +122,10 @@ const tileMap = definePrimitive({
     cursor: null,
     anchor: null,
     lifted: null,
+    refused: false,
     preview: [],
   }),
-  live: ['viewport', 'moving', 'cursor', 'preview', 'anchor', 'lifted'],
+  live: ['viewport', 'moving', 'cursor', 'preview', 'anchor', 'lifted', 'refused'],
   controlled: ['selected', 'region'],
   sync: (options) => ({ positions: pixelPositions(options.events), selected: options.selected, region: options.region }),
   api: (context) => {
@@ -171,13 +175,18 @@ const tileMap = definePrimitive({
     const select = (key: string | null, event?: Event) => change('selected', key, { reason: 'item-press', event })
     const carry = (from: Region, shift: Shift, event?: Event) => {
       const kept = keptInside(grid(), from, shift)
-      context.store.set({ preview: moved(grid(), from, kept, options().facts, options().beneath) })
+      const refused = obstructed(grid(), from, kept, options().facts)
+      context.store.set({ refused, preview: refused ? [] : moved(grid(), from, kept, options().facts, options().beneath) })
       setRegion(shifted(from, kept), event)
       return kept
     }
     const drop = (from: Region, shift: Shift) => {
-      const changes = state().preview
-      context.store.set({ preview: [], anchor: null, lifted: null })
+      const { preview: changes, refused } = state()
+      context.store.set({ preview: [], anchor: null, lifted: null, refused: false })
+      if (refused) {
+        setRegion(from)
+        return options().onMoveRefused?.()
+      }
       if (shift.dx !== 0 || shift.dy !== 0) options().onMoveRegion?.(from, shift, changes)
     }
     const movable = () => options().tool === 'select' && options().onMoveRegion !== undefined
@@ -242,7 +251,7 @@ const tileMap = definePrimitive({
       if (structure) setRegion(structure, event)
     }
     const cancel = () => {
-      context.store.set({ preview: [], anchor: null, lifted: null })
+      context.store.set({ preview: [], anchor: null, lifted: null, refused: false })
       setRegion(null)
     }
 

@@ -30,12 +30,15 @@ interface Scene {
   readonly overlays: ReadonlySet<Overlay>
   readonly preview: ReadonlyMap<number, number>
   readonly selection?: Region
+  readonly refused?: boolean
   readonly cursor?: Region
   readonly frame?: Region
   readonly sightLines: readonly SightLine[]
 }
 
 const tile = 16
+const selectionOutline = ['#fff', 'rgba(255, 255, 255, 0.18)'] as const
+const refusedOutline = ['#f43f5e', 'rgba(244, 63, 94, 0.35)'] as const
 const atlasColumns = 32
 const overLayerOffset = atlasColumns * tile
 const borderMargin = 7
@@ -208,7 +211,8 @@ function drawOver(canvas: HTMLCanvasElement, scene: Scene, viewport: Viewport) {
   for (const line of scene.sightLines)
     surface.outline({ x: line.x, y: line.y, width: line.columns, height: line.rows }, 'rgba(250, 204, 21, 0.9)', 'rgba(250, 204, 21, 0.2)')
   if (scene.frame) surface.outline(scene.frame, '#38bdf8', 'rgba(56, 189, 248, 0.12)')
-  if (scene.selection) surface.outline(scene.selection, '#fff', 'rgba(255, 255, 255, 0.18)')
+  const [stroke, wash] = scene.refused ? refusedOutline : selectionOutline
+  if (scene.selection) surface.outline(scene.selection, stroke, wash)
   if (scene.cursor) surface.outline(scene.cursor, '#facc15')
 }
 

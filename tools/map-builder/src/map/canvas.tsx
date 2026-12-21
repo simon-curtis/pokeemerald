@@ -32,6 +32,7 @@ interface MapCanvasProps {
   onRegionChange: (region: Region | null) => void
   onPaint: (changes: readonly CellChange[]) => void
   onMoveRegion: (from: Region, shift: Shift, changes: readonly CellChange[]) => void
+  onMoveRefused: () => void
   onPick: (cell: number) => void
   onPlace: (cell: Cell) => void
   onMove: (id: string, cell: Cell) => void
@@ -134,6 +135,7 @@ function MapCanvas(props: MapCanvasProps) {
     onRegionChange: props.onRegionChange,
     onPaint: props.onPaint,
     onMoveRegion: props.onMoveRegion,
+    onMoveRefused: props.onMoveRefused,
     onPick: props.onPick,
     onPlace: props.onPlace,
     onOpenMap: (name: string) => leaveSoon(`?map=${name}`, props.onLeave),
@@ -145,7 +147,7 @@ function MapCanvas(props: MapCanvasProps) {
   })
   const under = useRef<HTMLCanvasElement>(null)
   const over = useRef<HTMLCanvasElement>(null)
-  const scene = useRef<Omit<Scene, 'preview' | 'cursor'>>(null)
+  const scene = useRef<Omit<Scene, 'preview' | 'cursor' | 'refused'>>(null)
   const draw = useRef(() => {})
   const fitted = useRef('')
 
@@ -169,11 +171,12 @@ function MapCanvas(props: MapCanvasProps) {
     let request = 0
     let lastCursor: Cell | null = null
     const paint = () => {
-      const { viewport, preview, cursor } = handle.api.state()
+      const { viewport, preview, cursor, refused } = handle.api.state()
       if (!under.current || !over.current || !scene.current) return
       const full: Scene = {
         ...scene.current,
         preview: new Map(preview.map((change) => [change.index, change.after])),
+        refused,
         ...(cursor ? { cursor: { x: cursor.x, y: cursor.y, width: props.stamp.width, height: props.stamp.height } } : {}),
       }
       drawUnder(under.current, full, viewport)
