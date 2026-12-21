@@ -18,6 +18,7 @@ interface MapCanvasProps {
   layers: readonly CellLayer[]
   overlays: readonly Overlay[]
   showEvents: boolean
+  dimmed?: 'characters' | 'markers'
   frame?: Region
   selected: string | null
   region: Region | null
@@ -103,7 +104,7 @@ function Sprite({ event, size }: { event: MapEvent; size?: SpriteSize }) {
 }
 
 function MapCanvas(props: MapCanvasProps) {
-  const { state, sprites, overlays, showEvents, frame, selected, region, apiRef, children } = props
+  const { state, sprites, overlays, showEvents, dimmed, frame, selected, region, apiRef, children } = props
   const { layout } = state.view
   const events = useMemo(() => eventsOf({ ...state.view.map, ...state.events }), [state.view.map, state.events])
   const placed = useMemo<PlacedEvent[]>(
@@ -228,7 +229,8 @@ function MapCanvas(props: MapCanvasProps) {
                   value={event.id}
                   aria-label={describe(event)}
                   data-kind={event.kind}
-                  className="outline-none data-[kind=object]:z-10 data-selected:ring-2 data-selected:ring-yellow-300 data-dragging:opacity-60 focus-visible:ring-2 focus-visible:ring-accent"
+                  data-dimmed={dimmed === (event.kind === 'object' ? 'characters' : 'markers') ? '' : undefined}
+                  className="outline-none data-dimmed:opacity-35 data-[kind=object]:z-10 data-selected:ring-2 data-selected:ring-yellow-300 data-dragging:opacity-60 focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Sprite event={event} size={event.kind === 'object' ? sprites[String(event.record.graphics_id)] : undefined} />
                 </EventPart>
