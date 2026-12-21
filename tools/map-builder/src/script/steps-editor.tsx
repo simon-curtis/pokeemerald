@@ -8,7 +8,6 @@ import { button } from '../ui/styles'
 import { arrangedCards, cardsOf, sizes, wiresOf, type Member } from './cards'
 import { stored } from './dialogue'
 import { friendly, iconOf, recipesFor, words, type Recipe } from './phrases'
-import type { Tile } from './route'
 import type { Reshaped, ScriptSession, ScriptState } from './session'
 import { StepPanel } from './step-panel'
 import { StepsGraph, type From, type StepGraphApi } from './steps'
@@ -154,26 +153,6 @@ function StepsEditor({
         document: document.withSection({ label, global: false, statements: [{ name: 'step_end', operands: [] }] }),
       }
     })
-  const toWalkTo = (id: string, tile: Tile) =>
-    void reshape((current, document) => {
-      const step = current.step(id)
-      const who = step.operands[0] ?? 'LOCALID_PLAYER'
-      const gone = step.name === 'applymovement' ? orphaned(document, [step]) : []
-      return {
-        blueprint: current.withCommand(id, 'walkto', [who, String(tile.x), String(tile.y)]),
-        document: gone.reduce((next, label) => next.withoutSection(label), document),
-      }
-    })
-  const toExactSteps = (id: string) =>
-    void reshape((current, document) => {
-      const step = current.step(id)
-      const who = step.operands[0] ?? 'LOCALID_PLAYER'
-      const label = document.freeLabel(`${stem}_Movement`)
-      return {
-        blueprint: current.withCommand(id, 'applymovement', [who, label]),
-        document: document.withSection({ label, global: false, statements: [{ name: 'step_end', operands: [] }] }),
-      }
-    })
   const add = (recipe: Recipe, at: { x: number; y: number }, from?: From) => {
     let made: string[] = []
     const keys = reshape((current, document) => {
@@ -263,8 +242,6 @@ function StepsEditor({
             cast={cast}
             map={map}
             onMoves={withMoves}
-            onWalkTo={toWalkTo}
-            onExactSteps={toExactSteps}
             reshape={simply}
             onJump={(id) => {
               setSelected([id])

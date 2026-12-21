@@ -44,7 +44,6 @@ const phrases: Readonly<Record<string, Phrase>> = {
   warp: { title: 'Go to map', tone: 'world', about: 'Takes the player to another map.' },
   waitstate: { title: 'Wait until it is done', tone: 'world', about: 'Waits until the step before it is done.' },
   applymovement: { title: 'Move', tone: 'world', about: 'Makes a character walk, turn or jump.' },
-  walkto: { title: 'Walk to', tone: 'world', about: 'Walks a character to a tile on the map, going round anything in the way.' },
   waitmovement: { title: 'Wait for the move', tone: 'world', about: 'Waits until the character has finished moving.' },
   removeobject: { title: 'Hide character', tone: 'world', about: 'Takes a character off the map.' },
   addobject: { title: 'Show character', tone: 'world', about: 'Puts a character back on the map.' },
@@ -149,45 +148,6 @@ function iconOf(value: string) {
   return /^(SPECIES|ITEM|OBJ_EVENT_GFX)_[A-Z0-9_]+$/.test(value) && !/^(SPECIES|ITEM)_NONE$/.test(value) ? `/api/icon.png?of=${value}` : undefined
 }
 
-const strides: readonly (readonly [RegExp, number])[] = [
-  [/^jump_2_/, 2],
-  [/^(walk(_slow|_fast|_faster)?|slide|player_run|jump|jump_special|ride_water_current)_(up|down|left|right)$/, 1],
-]
-
-function moveName(name: string) {
-  const [first, ...rest] = name.split('_')
-  return [first[0].toUpperCase() + first.slice(1), ...rest].join(' ')
-}
-
-function runsOf(names: readonly string[]) {
-  const runs: { name: string; count: number }[] = []
-  for (const name of names) {
-    const last = runs.at(-1)
-    if (last?.name === name) last.count++
-    else runs.push({ name, count: 1 })
-  }
-  return runs
-}
-
-function offsetOf(names: readonly string[]) {
-  let [x, y] = [0, 0]
-  for (const name of names) {
-    const stride = strides.find(([pattern]) => pattern.test(name))?.[1] ?? 0
-    const way = /_(up|down|left|right)$/.exec(name)?.[1]
-    if (way === 'left') x -= stride
-    if (way === 'right') x += stride
-    if (way === 'up') y -= stride
-    if (way === 'down') y += stride
-  }
-  return { x, y }
-}
-
-function travelOf(names: readonly string[]) {
-  const { x, y } = offsetOf(names)
-  const parts = [x !== 0 && `${Math.abs(x)} ${x > 0 ? 'right' : 'left'}`, y !== 0 && `${Math.abs(y)} ${y > 0 ? 'down' : 'up'}`].filter(Boolean)
-  return parts.length === 0 ? 'Ends where it started' : `Ends ${parts.join(', ')} of where it started`
-}
-
 function phraseOf(step: Pick<Step, 'kind' | 'name' | 'operands'>): Phrase {
   if (step.kind === 'ask') return { title: 'Ask yes or no', tone: 'choice', about: 'Shows a question and follows the path for the answer.' }
   return phrases[step.name] ?? { title: step.name, tone: 'plain' }
@@ -281,17 +241,10 @@ const recipes: readonly Recipe[] = [
   {
     title: 'Move',
     group: 'World',
-    words: 'move walk player character step path run jump face turn',
+    words: 'move walk to tile destination route player character step path run jump face turn',
     needs: ['applymovement'],
     moves: [],
     steps: (label) => [{ name: 'applymovement', operands: ['LOCALID_PLAYER', label], waited: true }],
-  },
-  {
-    title: 'Walk to',
-    group: 'World',
-    words: 'walk to move destination tile player character go pathfind',
-    needs: ['walkto'],
-    steps: () => [{ name: 'walkto', operands: ['LOCALID_PLAYER', '0', '0'], waited: true }],
   },
   { title: 'Wait', group: 'World', words: 'wait pause delay frames', needs: ['delay'], steps: () => [{ name: 'delay', operands: ['30'] }] },
   {
@@ -353,20 +306,4 @@ function recipesFor(catalog: MacroCatalog): readonly Recipe[] {
   return [...recipes.filter((recipe) => recipe.needs.every((name) => catalog.find(name))), ...others]
 }
 
-export {
-  offsetOf,
-  moveName,
-  runsOf,
-  travelOf,
-  iconOf,
-  waitName,
-  fieldName,
-  friendly,
-  phraseOf,
-  pinName,
-  recipesFor,
-  words,
-  type Phrase,
-  type Recipe,
-  type Tone,
-}
+export { iconOf, waitName, fieldName, friendly, phraseOf, pinName, recipesFor, words, type Phrase, type Recipe, type Tone }

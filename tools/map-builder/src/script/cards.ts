@@ -5,12 +5,12 @@ import type { MacroCatalog } from '../project/scripts/macros'
 import { spoken } from './dialogue'
 import type { Point } from './layout'
 import { categoryFor } from './model'
-import { fieldName, friendly, iconOf, phraseOf, pinName, runsOf, waitName, type Tone } from './phrases'
-import { stopSummary, stopsOf } from './route'
+import { movesIn, moveSummary } from './moves'
+import { fieldName, friendly, iconOf, phraseOf, pinName, waitName, type Tone } from './phrases'
 import { stepKey } from './session'
 
 interface Field {
-  readonly kind: 'value' | 'text' | 'moves' | 'destination' | 'wait'
+  readonly kind: 'value' | 'text' | 'moves' | 'wait'
   readonly index: number
   readonly name: string
   readonly value: string
@@ -54,19 +54,6 @@ interface Wire {
 }
 
 const sizes = { width: 260, header: 30, slot: 22, value: 26, text: 84, padding: 8, columnGap: 36, rowGap: 44 }
-const arrows: Readonly<Record<string, string>> = { up: '↑', down: '↓', left: '←', right: '→' }
-
-function moveSummary(document: ScriptDocument, label: string) {
-  const runs = runsOf(
-    document
-      .statements(label)
-      .map((statement) => statement.name)
-      .filter((name) => name !== 'step_end'),
-  )
-  const shown = runs.slice(0, 6).map((run) => `${arrows[/_(up|down|left|right)$/.exec(run.name)?.[1] ?? ''] ?? '·'}${run.count > 1 ? run.count : ''}`)
-  return `${shown.join(' ')}${runs.length > shown.length ? ' …' : ''}` || 'No moves yet'
-}
-
 function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, flow: ScriptFlow, catalog: MacroCatalog, cast: readonly Member[]): Field[] {
   const macro = catalog.find(step.name)
   const wired = blueprint.pins(step).includes('so') && !blueprint.leavesTheFile(step) ? step.operands.length - 1 : -1
@@ -82,13 +69,10 @@ function fieldsOf(blueprint: Blueprint, step: Step, document: ScriptDocument, fl
     }))
   const operands = step.operands.flatMap((value, index): Field[] => {
     if (index === wired || (index === 1 && step.name === 'msgbox' && (step.kind === 'ask' || value === 'MSGBOX_DEFAULT'))) return []
-    if (step.name === 'walkto' && index === 1)
-      return [{ kind: 'destination', index, name: 'to', value: step.operands.slice(1).join(','), shown: stopSummary(stopsOf(step.operands)) }]
-    if (step.name === 'walkto' && index > 1) return []
     const name = fieldName(macro?.parameters[index]?.name ?? `value ${index + 1}`)
     const kind = document.has(value) ? flow.block(value).kind : undefined
     if (kind === 'text') return [{ kind: 'text', index, name, value, shown: spoken(document.text(value)) }]
-    if (kind === 'movement') return [{ kind: 'moves', index, name: 'path', value, shown: moveSummary(document, value) }]
+    if (kind === 'movement') return [{ kind: 'moves', index, name: 'path', value, shown: moveSummary(movesIn(document, value)) }]
     const member = categoryFor(catalog, macro, index) === 'localIds' ? cast.find((each) => each.value === value) : undefined
     return [{ kind: 'value', index, name: member ? 'who' : name, value, shown: member?.label ?? friendly(value), icon: member ? member.icon : iconOf(value) }]
   })

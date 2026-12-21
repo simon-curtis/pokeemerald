@@ -5,7 +5,8 @@ import { atlasFor, type Atlas } from '../app/graphics'
 import { Frame } from '../ui/dialogs'
 import { button, primaryButton } from '../ui/styles'
 import type { Member } from './cards'
-import { placedAt, type Tile, type Travel } from './route'
+import type { Tile, Travel } from './moves'
+import { placedAt } from './route'
 
 interface Terrain {
   readonly width: number
@@ -69,7 +70,7 @@ function PathPicker({
   who,
   number,
   destination,
-  stops = [],
+  stops,
   travelled,
   onClose,
   onCommit,
@@ -77,9 +78,9 @@ function PathPicker({
   map: string
   cast: readonly Member[]
   who: string
-  number?: number
+  number: number
   destination?: Tile
-  stops?: readonly (Tile & { readonly number: number })[]
+  stops: readonly (Tile & { readonly number: number })[]
   travelled: Readonly<Record<string, Travel>>
   onClose: () => void
   onCommit: (tile: Tile) => void
@@ -183,9 +184,9 @@ function PathPicker({
               <div className="pointer-events-none absolute bg-white/25" style={{ left: hover.x * side, top: hover.y * side, width: side, height: side }} />
             )}
             {stops.map((stop) => (
-              <Mark key={stop.number} at={stop} color={otherStopColor} label={`stop ${stop.number}`} />
+              <Mark key={stop.number} at={stop} color={otherStopColor} label={`step ${stop.number}`} />
             ))}
-            {picked && inside(picked) && <Mark at={picked} color={destinationColor} label={number === undefined ? 'destination' : `stop ${number}`} />}
+            {picked && inside(picked) && <Mark at={picked} color={destinationColor} label={`step ${number}`} />}
           </div>
         )}
         {!terrain && <p className="p-6 text-xs text-muted">{failure ?? 'Loading the map…'}</p>}

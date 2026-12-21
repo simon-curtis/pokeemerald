@@ -8,6 +8,7 @@ import {
   IconArrowUpRight,
   IconChevronLeft,
   IconChevronRight,
+  IconGripVertical,
   IconMapPin,
   IconMinus,
   IconPlugConnectedX,
@@ -16,7 +17,7 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { call } from '../app/api'
 import type { Blueprint } from '../project/scripts/blueprint'
 import { NamedField, TextField } from '../ui/fields'
@@ -24,9 +25,25 @@ import { button, control, field as fieldStyle, segment, segments } from '../ui/s
 import type { Card, Field, Member, Socket } from './cards'
 import { pages, screens, shownLines, stored } from './dialogue'
 import { categoryFor, type Category } from './model'
+import {
+  destinationOf,
+  furthest,
+  moveName,
+  movesIn,
+  movesOf,
+  runsOf,
+  travelled,
+  travelOf,
+  walkingTo,
+  walkTo,
+  wayOf,
+  type Move,
+  type Run,
+  type Tile,
+} from './moves'
 import { PathPicker } from './path-picker'
-import { friendly, iconOf, moveName, runsOf, travelOf, waitName } from './phrases'
-import { facings, noFacing, stopsOf, tileOf, travelledBefore, walkOperands, type Stop, type Tile } from './route'
+import { friendly, iconOf, waitName } from './phrases'
+import { travelledBefore } from './route'
 import type { ScriptSession, ScriptState } from './session'
 import { dots } from './steps'
 
@@ -148,238 +165,195 @@ const ways = [
 ] as const
 const longest = 99
 
-function wayOf(name: string) {
-  return ways.find(({ way }) => name.endsWith(`_${way}`))
+interface PickedStep {
+  readonly number: number
+  readonly before: readonly Move[]
+  readonly destination?: Tile
+  readonly stops: readonly (Tile & { readonly number: number })[]
 }
 
-function MoveMode({ mode, onSwitch }: { mode: 'walkto' | 'steps'; onSwitch: (next: 'walkto' | 'steps') => void }) {
+type Picker = (step: PickedStep, onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
+
+function Coordinate({ axis, value, onCommit }: { axis: 'x' | 'y'; value: string; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  const settle = () => (/^\d+$/.test(draft) && Number(draft) <= furthest ? draft !== value && onCommit(String(Number(draft))) : setDraft(value))
   return (
-    <div role="group" aria-label="Movement mode" className={`${segments} self-start`}>
-      {(
-        [
-          ['walkto', 'Walk to a tile'],
-          ['steps', 'Exact steps'],
-        ] as const
-      ).map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={mode === value}
-          data-pressed={mode === value ? '' : undefined}
-          className={`${segment} px-2 text-xs`}
-          onClick={() => value !== mode && onSwitch(value)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <input
+      aria-label={axis === 'x' ? 'Tile across' : 'Tile down'}
+      title={axis.toUpperCase()}
+      inputMode="numeric"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onFocus={(event) => event.target.select()}
+      onBlur={settle}
+      onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      className="w-8 rounded bg-ink/6 text-center text-xs text-ink tabular-nums outline-none focus:bg-ink/12"
+    />
   )
 }
 
-function StopRow({
+function MoveRow({
+  run,
   number,
-  stop,
-  only,
   picker,
   onChange,
-  onRemove,
+  onShift,
+  onDragStart,
+  onDrop,
 }: {
+  run: Run
   number: number
-  stop: Stop
-  only: boolean
   picker?: (onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
-  onChange: (stop: Stop) => void
-  onRemove: () => void
+  onChange: (run: Run) => void
+  onShift: (by: -1 | 1) => void
+  onDragStart: () => void
+  onDrop: () => void
 }) {
   const [picking, setPicking] = useState(false)
-  const coordinate = (axis: 'x' | 'y') => (
-    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-muted">
-      {axis.toUpperCase()}
-      <input
-        key={stop[axis]}
-        aria-label={`Stop ${number} ${axis}`}
-        defaultValue={stop[axis]}
-        className={`${fieldStyle} h-6 px-1.5 text-xs`}
-        onBlur={(event) =>
-          event.currentTarget.value.trim() !== '' && event.currentTarget.value !== stop[axis] && onChange({ ...stop, [axis]: event.currentTarget.value.trim() })
-        }
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-      />
-    </label>
-  )
+  const [over, setOver] = useState(false)
+  const going = run.name === walkTo
+  const Icon = going ? IconMapPin : (ways.find(({ way }) => way === wayOf(run.name))?.icon ?? IconPointFilled)
+  const name = moveName(run.name)
   return (
-    <li className="flex flex-col gap-1.5 rounded-md border border-edge bg-surface/50 p-2">
-      <div className="flex items-center gap-2">
-        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-ink/15 text-[10px] font-semibold">{number}</span>
-        {coordinate('x')}
-        {coordinate('y')}
-        {picker && (
-          <button
-            type="button"
-            aria-label={`Pick stop ${number} on the map`}
-            title="Pick on the map"
-            className={`${control} h-6 min-w-6`}
-            onClick={() => setPicking(true)}
-          >
-            <IconMapPin size={13} />
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label={`Remove stop ${number}`}
-          title="Remove this stop"
-          className={`${control} h-6 min-w-6`}
-          disabled={only}
-          onClick={onRemove}
-        >
-          <IconX size={13} />
-        </button>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-muted">On arriving</span>
-        <div role="group" aria-label={`Stop ${number} facing`} className={segments}>
-          {facings.map((facing) => (
-            <button
-              key={facing.value}
-              type="button"
-              title={facing.label}
-              aria-label={facing.label}
-              aria-pressed={stop.facing === facing.value}
-              data-pressed={stop.facing === facing.value ? '' : undefined}
-              className={`${segment} px-1.5 text-xs`}
-              onClick={() => onChange({ ...stop, facing: facing.value })}
-            >
-              {facing.mark || 'Keep'}
+    <li
+      onDragOver={(event) => {
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={() => {
+        setOver(false)
+        onDrop()
+      }}
+      className={`flex h-8 items-center gap-1.5 pr-0.5 pl-0.5 text-xs ${over ? 'bg-accent/20' : ''}`}
+    >
+      <button
+        type="button"
+        draggable
+        aria-label={`Reorder step ${number}, ${name}`}
+        title="Drag, or press up and down, to reorder"
+        className={`${quiet} cursor-grab`}
+        onDragStart={(event) => {
+          event.dataTransfer.setData('text/plain', name)
+          onDragStart()
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+          event.preventDefault()
+          onShift(event.key === 'ArrowUp' ? -1 : 1)
+        }}
+      >
+        <IconGripVertical size={12} />
+      </button>
+      <span className="w-3 shrink-0 text-right text-[10px] text-muted tabular-nums">{number}</span>
+      <Icon size={14} className="shrink-0 text-muted" />
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {going ? (
+        <span className="flex items-center gap-1 text-muted">
+          <Coordinate axis="x" value={run.operands[0]} onCommit={(x) => onChange({ ...run, operands: [x, run.operands[1]] })} />
+          <Coordinate axis="y" value={run.operands[1]} onCommit={(y) => onChange({ ...run, operands: [run.operands[0], y] })} />
+          {picker && (
+            <button type="button" aria-label={`Pick step ${number} on the map`} title="Pick on the map" className={quiet} onClick={() => setPicking(true)}>
+              <IconMapPin size={12} />
             </button>
-          ))}
-        </div>
-      </div>
+          )}
+        </span>
+      ) : (
+        <span className="flex items-center text-muted">
+          <button type="button" aria-label={`One fewer ${name}`} className={quiet} onClick={() => onChange({ ...run, count: run.count - 1 })}>
+            <IconMinus size={12} />
+          </button>
+          <input
+            aria-label={`How many times: ${name}`}
+            inputMode="numeric"
+            value={run.count}
+            onChange={(event) =>
+              /^\d{1,2}$/.test(event.target.value) && Number(event.target.value) > 0 && onChange({ ...run, count: Number(event.target.value) })
+            }
+            onFocus={(event) => event.target.select()}
+            className="w-7 rounded bg-transparent text-center text-xs text-ink tabular-nums outline-none focus:bg-ink/8"
+          />
+          <button type="button" aria-label={`One more ${name}`} className={quiet} onClick={() => onChange({ ...run, count: Math.min(run.count + 1, longest) })}>
+            <IconPlus size={12} />
+          </button>
+        </span>
+      )}
+      <button type="button" aria-label={`Remove step ${number}, ${name}`} className={quiet} onClick={() => onChange({ ...run, count: 0 })}>
+        <IconX size={12} />
+      </button>
       {picking &&
         picker?.(
           () => setPicking(false),
-          (tile) => onChange({ ...stop, x: String(tile.x), y: String(tile.y) }),
+          (tile) => onChange({ ...run, ...walkingTo(tile) }),
         )}
     </li>
   )
 }
 
-function Stops({
-  stops,
-  picker,
-  onStops,
-  onExactSteps,
-}: {
-  stops: readonly Stop[]
-  picker?: (index: number, onClose: () => void, onPicked: (tile: Tile) => void) => ReactNode
-  onStops: (stops: Stop[]) => void
-  onExactSteps: () => void
-}) {
+function Moves({ state, field, picker, onCommit }: { state: ScriptState; field: Field; picker?: Picker; onCommit: (moves: readonly Move[]) => void }) {
   const [adding, setAdding] = useState(false)
-  const added = (tile: Tile) => onStops([...stops, { x: String(tile.x), y: String(tile.y), facing: noFacing }])
-  return (
-    <Section title="Route">
-      <MoveMode mode="walkto" onSwitch={(next) => next === 'steps' && onExactSteps()} />
-      <p className="text-[11px] leading-4 text-muted">
-        Walks to each stop in turn, finding a way round anything in between, from wherever the character starts.
-      </p>
-      <ol className="flex flex-col gap-1.5">
-        {stops.map((stop, index) => (
-          <StopRow
-            key={index}
-            number={index + 1}
-            stop={stop}
-            only={stops.length === 1}
-            picker={picker && ((onClose, onPicked) => picker(index, onClose, onPicked))}
-            onChange={(next) => onStops(stops.map((each, at) => (at === index ? next : each)))}
-            onRemove={() => onStops(stops.filter((_, at) => at !== index))}
-          />
-        ))}
-      </ol>
-      <button type="button" className={`${button} self-start`} onClick={() => (picker ? setAdding(true) : added({ x: 0, y: 0 }))}>
-        <IconPlus size={13} />
-        Then walk on to another tile
-      </button>
-      {adding && picker?.(stops.length, () => setAdding(false), added)}
-    </Section>
-  )
-}
-
-function Moves({
-  state,
-  field,
-  picker,
-  onWalkTo,
-  onCommit,
-}: {
-  state: ScriptState
-  field: Field
-  picker?: (onClose: () => void) => ReactNode
-  onWalkTo: () => void
-  onCommit: (names: string[]) => void
-}) {
-  const [picking, setPicking] = useState(false)
   const [pace, setPace] = useState<(typeof paces)[number]['key']>('walk')
-  const moves = state.document
-    .statements(field.value)
-    .map((statement) => statement.name)
-    .filter((name) => name !== 'step_end')
+  const dragged = useRef<number>(undefined)
+  const moves = movesIn(state.document, field.value)
   const runs = runsOf(moves)
   const known = useMemo(
-    () => state.catalog.all.filter((macro) => macro.family === 'movement' && macro.name !== 'step_end').map((macro) => macro.name),
+    () =>
+      state.catalog.all.filter((macro) => macro.family === 'movement' && macro.parameters.length === 0 && macro.name !== 'step_end').map((macro) => macro.name),
     [state.catalog],
   )
-  const written = (next: readonly { name: string; count: number }[]) => onCommit(next.flatMap((run) => Array.from({ length: run.count }, () => run.name)))
-  const counted = (index: number, count: number) =>
-    written(runs.flatMap((run, at) => (at !== index ? [run] : count < 1 ? [] : [{ ...run, count: Math.min(count, longest) }])))
+  const written = (next: readonly Run[]) => onCommit(movesOf(next))
+  const added = (move: Move) => onCommit([...moves, move])
+  const reordered = (from: number | undefined, to: number) => {
+    if (from === undefined || from === to || to < 0 || to >= runs.length) return
+    written(runs.toSpliced(from, 1).toSpliced(to, 0, runs[from]))
+  }
+  const stops = runs.flatMap((run, index) => {
+    const tile = destinationOf(run)
+    return tile ? [{ ...tile, number: index + 1 }] : []
+  })
+  const picked = (index: number): PickedStep => ({
+    number: index + 1,
+    before: movesOf(runs.slice(0, index)),
+    destination: runs[index] && destinationOf(runs[index]),
+    stops: stops.filter((stop) => stop.number !== index + 1),
+  })
   const stem = paces.find((each) => each.key === pace)!.stem
   return (
-    <Section title="Path" aside={<span className="text-[11px] text-muted tabular-nums">{moves.length === 1 ? '1 move' : `${moves.length} moves`}</span>}>
-      <MoveMode mode="steps" onSwitch={(next) => next === 'walkto' && (picker ? setPicking(true) : onWalkTo())} />
-      <p className="text-[11px] leading-4 text-muted">Runs these exact relative steps from where the character is standing.</p>
-      {picker && (
-        <button type="button" className={`${button} self-start`} onClick={() => setPicking(true)}>
-          <IconMapPin size={13} />
-          Pick the destination on the map
-        </button>
-      )}
-      {picking && picker?.(() => setPicking(false))}
+    <Section title="Moves" aside={<span className="text-[11px] text-muted tabular-nums">{runs.length === 1 ? '1 step' : `${runs.length} steps`}</span>}>
       {runs.length === 0 ? (
         <p className="sunken rounded-md border border-dashed border-edge px-2.5 py-2 text-[11px] leading-4 text-muted">
-          No moves yet. Pick a kind of move and press an arrow once for every tile.
+          Nothing yet. Add tiles to walk to, turns, single steps and jumps in the order they should happen.
         </p>
       ) : (
         <ol className="sunken flex flex-col divide-y divide-edge rounded-md border border-edge bg-surface">
-          {runs.map((run, index) => {
-            const Arrow = wayOf(run.name)?.icon ?? IconPointFilled
-            return (
-              <li key={index} className="flex h-8 items-center gap-2 pr-0.5 pl-2 text-xs">
-                <Arrow size={14} className="shrink-0 text-muted" />
-                <span className="min-w-0 flex-1 truncate">{moveName(run.name)}</span>
-                <span className="flex items-center text-muted">
-                  <button type="button" aria-label={`One fewer ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, run.count - 1)}>
-                    <IconMinus size={12} />
-                  </button>
-                  <input
-                    aria-label={`How many times: ${moveName(run.name)}`}
-                    inputMode="numeric"
-                    value={run.count}
-                    onChange={(event) => /^\d{1,2}$/.test(event.target.value) && Number(event.target.value) > 0 && counted(index, Number(event.target.value))}
-                    onFocus={(event) => event.target.select()}
-                    className="w-7 rounded bg-transparent text-center text-xs text-ink tabular-nums outline-none focus:bg-ink/8"
-                  />
-                  <button type="button" aria-label={`One more ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, run.count + 1)}>
-                    <IconPlus size={12} />
-                  </button>
-                </span>
-                <button type="button" aria-label={`Remove ${moveName(run.name)}`} className={quiet} onClick={() => counted(index, 0)}>
-                  <IconX size={12} />
-                </button>
-              </li>
-            )
-          })}
+          {runs.map((run, index) => (
+            <MoveRow
+              key={index}
+              run={run}
+              number={index + 1}
+              picker={picker && ((onClose, onPicked) => picker(picked(index), onClose, onPicked))}
+              onChange={(next) => written(runs.with(index, next))}
+              onShift={(by) => reordered(index, index + by)}
+              onDragStart={() => (dragged.current = index)}
+              onDrop={() => reordered(dragged.current, index)}
+            />
+          ))}
         </ol>
       )}
       {runs.length > 0 && <p className="text-[11px] leading-4 text-muted">{travelOf(moves)}.</p>}
+      {state.catalog.find(walkTo) && (
+        <button type="button" className={`${button} self-start`} onClick={() => (picker ? setAdding(true) : added(walkingTo({ x: 0, y: 0 })))}>
+          <IconMapPin size={13} />
+          Walk to a tile
+        </button>
+      )}
+      {adding &&
+        picker?.(
+          picked(runs.length),
+          () => setAdding(false),
+          (tile) => added(walkingTo(tile)),
+        )}
       <div className="flex items-center gap-3 pt-1">
         <div className="grid shrink-0 grid-cols-3 grid-rows-2 gap-1">
           {ways.map(({ way, icon: Arrow, place }) => (
@@ -388,7 +362,7 @@ function Moves({
               type="button"
               aria-label={`${paces.find((each) => each.key === pace)!.label} ${way}`}
               className={`${button} size-7 px-0 ${place}`}
-              onClick={() => onCommit([...moves, `${stem}${way}`])}
+              onClick={() => added({ name: `${stem}${way}`, operands: [] })}
             >
               <Arrow size={14} />
             </button>
@@ -418,7 +392,7 @@ function Moves({
         value=""
         named={moveName}
         search={async (needle) => known.filter((name) => name.includes(needle.toLowerCase().replace(/ /g, '_'))).slice(0, 60)}
-        onCommit={(name) => known.includes(name) && onCommit([...moves, name])}
+        onCommit={(name) => known.includes(name) && added({ name, operands: [] })}
       />
     </Section>
   )
@@ -475,8 +449,6 @@ function StepPanel({
   reshape,
   onJump,
   onMoves,
-  onWalkTo,
-  onExactSteps,
 }: {
   session: ScriptSession
   state: ScriptState
@@ -489,8 +461,6 @@ function StepPanel({
   reshape: (change: (blueprint: Blueprint) => Blueprint) => void
   onJump: (id: string) => void
   onMoves: (id: string, index: number) => void
-  onWalkTo: (id: string, tile: Tile) => void
-  onExactSteps: (id: string) => void
 }) {
   const step = blueprint.step(card.id)
   const macro = state.catalog.find(step.name)
@@ -540,13 +510,8 @@ function StepPanel({
     )
   const settings = card.fields.filter((field) => field.kind === 'value')
   const who = settings.find((field) => categoryFor(state.catalog, macro, field.index) === 'localIds')?.value
-  const walked = (label: string, names: readonly string[]) =>
-    session.edit((document) =>
-      document.withStatements(
-        label,
-        [...names, 'step_end'].map((name) => ({ name, operands: [] })),
-      ),
-    )
+  const walked = (label: string, moves: readonly Move[]) =>
+    session.edit((document) => document.withStatements(label, [...moves, { name: 'step_end', operands: [] }]))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -598,38 +563,6 @@ function StepPanel({
         {card.fields.map((field) => {
           if (field.kind === 'text')
             return <Dialogue key={field.index} field={field} onCommit={(text) => session.edit((document) => document.withText(field.value, stored(text)))} />
-          if (field.kind === 'destination') {
-            const stops = stopsOf(step.operands)
-            const mover = step.operands[0] ?? 'LOCALID_PLAYER'
-            return (
-              <Stops
-                key={field.index}
-                stops={stops}
-                picker={
-                  map === undefined
-                    ? undefined
-                    : (index, onClose, onPicked) => (
-                        <PathPicker
-                          map={map}
-                          cast={cast}
-                          who={mover}
-                          number={index + 1}
-                          destination={tileOf(stops[index])}
-                          stops={stops.flatMap((stop, at) => {
-                            const tile = tileOf(stop)
-                            return tile && at !== index ? [{ ...tile, number: at + 1 }] : []
-                          })}
-                          travelled={travelledBefore(blueprint, state.document, card.id)}
-                          onClose={onClose}
-                          onCommit={onPicked}
-                        />
-                      )
-                }
-                onStops={(next) => reshape((current) => current.withCommand(card.id, 'walkto', walkOperands(mover, next)))}
-                onExactSteps={() => onExactSteps(card.id)}
-              />
-            )
-          }
           if (field.kind === 'moves')
             return (
               <Moves
@@ -639,19 +572,24 @@ function StepPanel({
                 picker={
                   map === undefined || who === undefined
                     ? undefined
-                    : (onClose) => (
-                        <PathPicker
-                          map={map}
-                          cast={cast}
-                          who={who}
-                          travelled={travelledBefore(blueprint, state.document, card.id)}
-                          onClose={onClose}
-                          onCommit={(tile) => onWalkTo(card.id, tile)}
-                        />
-                      )
+                    : ({ number, before, destination, stops }, onClose, onPicked) => {
+                        const earlier = travelledBefore(blueprint, state.document, card.id)
+                        return (
+                          <PathPicker
+                            map={map}
+                            cast={cast}
+                            who={who}
+                            number={number}
+                            destination={destination}
+                            stops={stops}
+                            travelled={{ ...earlier, [who]: travelled(before, earlier[who]) }}
+                            onClose={onClose}
+                            onCommit={onPicked}
+                          />
+                        )
+                      }
                 }
-                onWalkTo={() => onWalkTo(card.id, { x: 0, y: 0 })}
-                onCommit={(names) => walked(field.value, names)}
+                onCommit={(moves) => walked(field.value, moves)}
               />
             )
           return null
