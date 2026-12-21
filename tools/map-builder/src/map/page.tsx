@@ -59,6 +59,7 @@ import { cleared, lifted, type Shift } from './lift'
 import { TilePalette, type PaletteFilter } from './palette'
 import type { Overlay } from './render'
 import { brushFrom, collisionNames, elevationName, movementStamp, paintedLayers, startingBrush, usualMovementChanges, withUsualMovement } from './movement'
+import { GameWindow } from './game-window'
 import { MovementPanel } from './movement-panel'
 import { PeerAvatars } from './peers'
 import { MapSession } from './session'
@@ -169,6 +170,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
   const [dialog, setDialog] = useState<Dialog>(null)
   const [palette, setPalette] = useState(false)
   const [logShown, setLogShown] = useState(false)
+  const [game, setGame] = useState(0)
   const [projects, setProjects] = useState<readonly { name: string }[]>([])
   const [signedIn, setSignedIn] = useState<Visitor | null>(null)
   const boot = useRef('')
@@ -284,7 +286,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
     setLogShown(true)
     void call('build', { wait: false }).catch((error: Error) => toast.error(error.message))
   }
-  const play = () => window.open('play.html?build', '_blank')
+  const play = () => setGame((shown) => shown + 1)
   const leave = (url: string) => void session.leave(url)
   const openProject = (name: string) => {
     toast.info(`Opening ${name}…`)
@@ -437,7 +439,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
           />
         )}
         <BarButton label="Build ROM" shortcut="ctrl b" icon={<IconHammer {...icon} />} text="Build" tone="raised" disabled={building} onPress={startBuild} />
-        <BarButton label="Build and play in a new tab" icon={<IconPlayerPlay {...icon} />} text="Play" tone="primary" onPress={play} />
+        <BarButton label="Build and play" icon={<IconPlayerPlay {...icon} />} text="Play" tone="primary" onPress={play} />
         <BarGroup>
           <BarButton label="Stop" icon={<IconPlayerStop {...icon} />} disabled={!building} onPress={() => void call('stop_build', {})} />
           <BarButton label="Build log" icon={<IconTerminal2 {...icon} />} onPress={() => setLogShown((shown) => !shown)} />
@@ -645,6 +647,7 @@ function Editor({ session, groups, sprites }: { session: MapSession; groups: Gro
         onLeave={leave}
         onNew={() => setDialog('new-project')}
       />
+      {game > 0 && <GameWindow key={game} onClose={() => setGame(0)} />}
       <Notices />
     </div>
   )
