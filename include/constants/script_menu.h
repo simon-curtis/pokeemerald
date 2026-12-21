@@ -5,7 +5,10 @@
 
 #define MAX_MULTICHOICE_WIDTH 28
 
+#define MULTI_NONE       0xFF
 #define MULTI_B_PRESSED  127
+
+#define MAX_ANSWERS 6
 
 // Multichoice Ids
 #define MULTI_BRINEY_ON_DEWFORD            0

@@ -28,7 +28,7 @@ static void Task_HandleMultichoiceInput(u8 taskId);
 static void Task_HandleYesNoInput(u8 taskId);
 static void Task_HandleMultichoiceGridInput(u8 taskId);
 static void DrawMultichoiceMenu(u8 left, u8 top, u8 multichoiceId, bool8 ignoreBPress, u8 cursorPos);
-static void InitMultichoiceCheckWrap(bool8 ignoreBPress, u8 count, u8 windowId, u8 multichoiceId);
+static u8 InitMultichoiceCheckWrap(bool8 ignoreBPress, u8 count, u8 windowId, u8 multichoiceId);
 static void DrawLinkServicesMultichoiceMenu(u8 multichoiceId);
 static void CreatePCMultichoice(void);
 static void CreateLilycoveSSTidalMultichoice(void);
@@ -121,8 +121,9 @@ static void DrawMultichoiceMenu(u8 left, u8 top, u8 multichoiceId, bool8 ignoreB
 #define tDoWrap         data[5]
 #define tWindowId       data[6]
 #define tMultichoiceId  data[7]
+#define tBPressResult   data[8]
 
-static void InitMultichoiceCheckWrap(bool8 ignoreBPress, u8 count, u8 windowId, u8 multichoiceId)
+static u8 InitMultichoiceCheckWrap(bool8 ignoreBPress, u8 count, u8 windowId, u8 multichoiceId)
 {
     u8 i;
     u8 taskId;
@@ -147,8 +148,40 @@ static void InitMultichoiceCheckWrap(bool8 ignoreBPress, u8 count, u8 windowId, 
 
     gTasks[taskId].tWindowId = windowId;
     gTasks[taskId].tMultichoiceId = multichoiceId;
+    gTasks[taskId].tBPressResult = MULTI_B_PRESSED;
 
     DrawLinkServicesMultichoiceMenu(multichoiceId);
+    return taskId;
+}
+
+bool8 ScriptMenu_Answers(const u8 *const *answers, u8 count, bool8 lastOnBPress)
+{
+    u8 i;
+    u8 taskId;
+    u8 windowId;
+    int width = 0;
+
+    if (count == 0 || FuncIsActiveTask(Task_HandleMultichoiceInput) == TRUE)
+        return FALSE;
+
+    for (i = 0; i < count; i++)
+        width = DisplayTextAndGetWidth(answers[i], width);
+
+    width = ConvertPixelWidthToTileWidth(width);
+    windowId = CreateWindowFromRect(MAX_MULTICHOICE_WIDTH - width, (MAX_ANSWERS - count) * 2, width, count * 2);
+    SetStandardWindowBorderStyle(windowId, FALSE);
+    for (i = 0; i < count; i++)
+    {
+        StringExpandPlaceholders(gStringVar4, answers[i]);
+        AddTextPrinterParameterized(windowId, FONT_NORMAL, gStringVar4, 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    InitMenuInUpperLeftCornerNormal(windowId, count, 0);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+
+    gSpecialVar_Result = 0xFF;
+    taskId = InitMultichoiceCheckWrap(!lastOnBPress, count, windowId, MULTI_NONE);
+    gTasks[taskId].tBPressResult = count - 1;
+    return TRUE;
 }
 
 static void Task_HandleMultichoiceInput(u8 taskId)
@@ -181,7 +214,7 @@ static void Task_HandleMultichoiceInput(u8 taskId)
                     if (tIgnoreBPress)
                         return;
                     PlaySE(SE_SELECT);
-                    gSpecialVar_Result = MULTI_B_PRESSED;
+                    gSpecialVar_Result = tBPressResult;
                 }
                 else
                 {

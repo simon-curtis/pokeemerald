@@ -1784,6 +1784,18 @@
 	.2byte \quantity
 	.endm
 
+	@ Shows a question with its own answers (2 to MAX_ANSWERS texts) in a box above it, and waits for the player to pick one.
+	@ VAR_RESULT is the position of the answer, counting from 0.
+	@ If lastOnBPress is TRUE then the B button picks the last answer, otherwise it does nothing.
+	.macro question text:req, lastOnBPress:req, answers:vararg
+	message \text
+	waitmessage
+	.byte SCR_OP_CHOOSEANSWER
+	.byte \lastOnBPress
+	.4byte \answers
+	.4byte NULL
+	.endm
+
 
 @ Supplementary
 
