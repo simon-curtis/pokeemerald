@@ -1561,7 +1561,7 @@ void CB2_NewGame(void)
     NewGameInitData();
     ResetInitialPlayerAvatarState();
 #if NEW_GAME_CUSTOM_START
-    sInitialPlayerAvatarState.direction = NEW_GAME_START_FACING;
+    SetInitialPlayerDirection(NEW_GAME_START_FACING);
 #endif
     PlayTimeCounter_Start();
     ScriptContext_Init();
