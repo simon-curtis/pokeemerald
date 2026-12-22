@@ -51,7 +51,7 @@ EventScript_DoNoIntroTrainerBattle::
 	dotrainerbattle
 	gotopostbattlescript
 
-EventScript_EndAfterEscape::
+EventScript_ReleaseAndEnd::
 	releaseall
 	end
 

@@ -6,6 +6,8 @@
 #include "daycare.h"
 #include "decompress.h"
 #include "event_data.h"
+#include "evolution_scene.h"
+#include "field_weather.h"
 #include "international_string_util.h"
 #include "link.h"
 #include "link_rfu.h"
@@ -21,7 +23,9 @@
 #include "script.h"
 #include "sprite.h"
 #include "string_util.h"
+#include "task.h"
 #include "tv.h"
+#include "constants/field_weather.h"
 #include "constants/items.h"
 #include "constants/region_map_sections.h"
 #include "constants/battle_frontier.h"
@@ -192,6 +196,55 @@ u8 ScriptGiveEgg(u16 species)
 
     return GiveMonToPlayer(&mon);
 }
+
+static u32 FindPartyMonOfSpecies(u16 species)
+{
+    u32 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG) == species)
+            break;
+    }
+
+    return i;
+}
+
+#define tPartyId data[0]
+#define tSpecies data[1]
+
+static void Task_EvolvePartyMon(u8 taskId)
+{
+    u8 partyId = gTasks[taskId].tPartyId;
+    u16 species = gTasks[taskId].tSpecies;
+
+    if (gPaletteFade.active)
+        return;
+
+    DestroyTask(taskId);
+    CleanupOverworldWindowsAndTilemaps();
+    gCB2_AfterEvolution = CB2_ReturnToFieldContinueScriptPlayMapMusic;
+    EvolutionScene(&gPlayerParty[partyId], species, FALSE, partyId);
+}
+
+void EvolvePartyMon(void)
+{
+    u32 partyId = FindPartyMonOfSpecies(gSpecialVar_0x8004);
+    u8 taskId;
+
+    gSpecialVar_Result = gSpecialVar_0x8004 != SPECIES_NONE && partyId < PARTY_SIZE;
+    if (!gSpecialVar_Result)
+        return;
+
+    LockPlayerFieldControls();
+    FadeScreen(FADE_TO_BLACK, 0);
+    taskId = CreateTask(Task_EvolvePartyMon, 10);
+    gTasks[taskId].tPartyId = partyId;
+    gTasks[taskId].tSpecies = gSpecialVar_0x8005;
+}
+
+#undef tPartyId
+#undef tSpecies
 
 void HasEnoughMonsForDoubleBattle(void)
 {
