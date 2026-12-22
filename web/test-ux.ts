@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { hasSkin } from './bundled-skins.ts';
 const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:34720';
 const browser = await chromium.launch({
   executablePath: '/usr/bin/chromium',
@@ -252,8 +253,10 @@ try {
   );
   await guest.click('#settings');
   await guest.click('[data-panel=skin-panel]');
-  await guest.selectOption('#skin-choice', 'waveblue');
-  await guest.waitForFunction(() => document.body.classList.contains('skin-mode'));
+  if (hasSkin('waveblue')) {
+    await guest.selectOption('#skin-choice', 'waveblue');
+    await guest.waitForFunction(() => document.body.classList.contains('skin-mode'));
+  }
   await guest.click('[data-panel=room-panel]');
   assert.equal(await guest.locator('#roster').isVisible(), true);
   assert.equal(await guest.locator('#roster > span:not([data-state=open])').count(), 2);

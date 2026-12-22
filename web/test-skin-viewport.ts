@@ -1,5 +1,10 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { hasSkin } from './bundled-skins.ts';
+if (!hasSkin('waveblue')) {
+  console.log('SKIP: static/skins does not hold waveblue');
+  process.exit();
+}
 const browser = await chromium.launch({
   executablePath: '/usr/bin/chromium',
   args: ['--no-sandbox'],

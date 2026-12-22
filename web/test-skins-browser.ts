@@ -1,5 +1,10 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { BUNDLED_SKINS, hasSkin, skinFile } from './bundled-skins.ts';
+if (!BUNDLED_SKINS.every(hasSkin)) {
+  console.log('SKIP: static/skins does not hold both bundled skins');
+  process.exit();
+}
 const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:34720';
 const browser = await chromium.launch({
   executablePath: '/usr/bin/chromium',
@@ -38,7 +43,7 @@ try {
   await page.waitForTimeout(100);
   await page.keyboard.up('KeyX');
   await page.waitForTimeout(300);
-  for (const name of ['waveblue', 'firered']) {
+  for (const name of BUNDLED_SKINS) {
     await page.click('#settings');
     await page.click('[data-panel=skin-panel]');
     await page.selectOption('#skin-choice', name);
@@ -119,10 +124,7 @@ try {
   await page.click('[data-skin-input=quickSave]');
   assert.equal(await page.locator('#save-panel').isVisible(), true);
   await page.click('[data-panel=skin-panel]');
-  await page.setInputFiles(
-    '#skin-file',
-    new URL('./static/skins/waveblue.deltaskin', import.meta.url).pathname,
-  );
+  await page.setInputFiles('#skin-file', skinFile('waveblue'));
   await page.waitForFunction(() => inspectGame().skins.choice === 'custom');
   await page.setInputFiles('#skin-file', {
     name: 'broken.deltaskin',

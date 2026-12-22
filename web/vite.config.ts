@@ -14,6 +14,7 @@ import {
 import { join, relative, resolve } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { startServer } from './server.ts';
+import { offerSkins } from './bundled-skins.ts';
 
 const web = import.meta.dirname;
 const repo = resolve(web, '..');
@@ -117,6 +118,10 @@ function stageGame(): Plugin {
   };
 }
 
+function skinMenu(): Plugin {
+  return { name: 'emerald:skin-menu', transformIndexHtml: (html) => offerSkins(html) };
+}
+
 // Fingerprint the built shell so service-worker updates are atomic, then
 // compress the runtime once at build time rather than on the request path.
 function offlineShell(): Plugin {
@@ -179,7 +184,7 @@ function roomServer(): Plugin {
 export default defineConfig({
   root: 'src',
   publicDir: '../static',
-  plugins: [stageGame(), tailwindcss(), offlineShell(), roomServer()],
+  plugins: [stageGame(), skinMenu(), tailwindcss(), offlineShell(), roomServer()],
   server: { headers: isolation, proxy: roomProxy },
   preview: { headers: isolation, proxy: roomProxy },
   build: {

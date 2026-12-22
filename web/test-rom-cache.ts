@@ -8,6 +8,7 @@ import type { BinaryLike } from 'node:crypto';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { startServer } from './server.ts';
+import { BUNDLED_SKINS, hasSkin } from './bundled-skins.ts';
 // Exercise one immutable release even if another UI task edits the checkout.
 const publicRoot = await mkdtemp(join(tmpdir(), 'emerald-cache-release-'));
 await cp(new URL('./dist/', import.meta.url), publicRoot, { recursive: true });
@@ -107,8 +108,7 @@ try {
     cssPath,
     '/vendor/mgba.js',
     '/vendor/mgba.wasm',
-    '/skins/waveblue.deltaskin',
-    '/skins/firered.deltaskin',
+    ...BUNDLED_SKINS.filter(hasSkin).map((name) => `/skins/${name}.deltaskin`),
   ];
   const beforeWarm = new Map(requests);
   const warmStart = Date.now();
