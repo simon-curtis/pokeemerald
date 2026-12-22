@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0c0f"><link rel="stylesheet" href="./styles/app.css"><title>Credits · Emerald Together</title></head>
+<body class="about">
+<main class="about-page">
+ <a id="back" class="link" href="/"><svg class="icon size-4" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Back to game</a>
+ <header class="panel-head mt-6"><h1>Credits</h1><p>Emerald Together runs a Pokémon Emerald ROM hack in your browser and links up to four players in a room.</p></header>
+ <section><h2 class="eyebrow">Emulator</h2><p>Runs mGBA WebAssembly, packaged as @thenick775/mgba-wasm 2.6.0, under the Mozilla Public License 2.0. <a class="link" href="https://github.com/thenick775/mgba/tree/c0d196432c4437ff06827dccd1a785de2afab5b8">Emulator source and build instructions</a> · <a class="link" href="/emulator-license.txt">License</a></p></section>
+ <details class="disclosure"><summary><span class="flex-1">Emulator modification (MPL notice)</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="disclosure-body"><p>Our loader modification adds <code>Module.getHeapU8=()=>HEAPU8;</code> immediately after <code>var Module=moduleArg;</code>. The emulator core is unchanged. This exposes the shared heap for the ROM's multiplayer mailbox. The modified loader is available at <a class="link" href="/vendor/mgba.js">vendor/mgba.js</a>.</p></div></details>
+ <section><h2 class="eyebrow">Privacy</h2><p>Each player runs their own game. Only room identity, avatar position and death notifications are sent to the room server. Saves remain on this device; use Export save to keep a backup.</p></section>
+ <section><h2 class="eyebrow">Libraries and artwork</h2><p>ZIP decoding uses fflate under the <a class="link" href="/fflate-license.txt">MIT license</a>. Atomic Advance WaveBlue and FireRed controller artwork is by Stanley Sy (starvingartist), supplied as Delta skins by the project owner. Imported skins stay in this browser’s local storage.</p></section>
+ <section><h2 class="eyebrow">Troubleshooting</h2><p>If the app looks out of date or won’t load, <a class="link" href="/refresh.html">refresh the app without deleting saves</a>.</p></section>
+</main>
+<script>
+// Opened from a running game: going back means closing this tab, not starting a second game.
+if (new URLSearchParams(location.search).has('from')) document.getElementById('back').onclick = event => { event.preventDefault(); window.close(); };
+</script>
+</body></html>

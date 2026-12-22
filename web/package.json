@@ -1,0 +1,44 @@
+{
+  "name": "emerald-together",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser multiplayer host for the Emerald ROM hack",
+  "keywords": [],
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "start": "cd .. && node web/server.ts",
+    "test": "vp test",
+    "check": "vp check && tsc -p tsconfig.sw.json",
+    "test:browser": "cd .. && node web/test-browser.ts",
+    "test:offline": "cd .. && node web/test-offline.ts",
+    "test:ux": "cd .. && node web/test-ux.ts",
+    "test:skins": "cd .. && node web/test-skins-browser.ts",
+    "test:download": "cd .. && node web/test-download.ts",
+    "test:cache": "cd .. && node web/test-rom-cache.ts",
+    "test:skin-viewport": "cd .. && node web/test-skin-viewport.ts",
+    "test:install": "cd .. && node web/test-install.ts",
+    "test:update": "cd .. && node web/test-app-update.ts"
+  },
+  "dependencies": {
+    "@thenick775/mgba-wasm": "2.6.0",
+    "fflate": "0.8.3",
+    "ws": "8.22.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.4",
+    "@types/emscripten": "1.41.6",
+    "@types/node": "24.19.2",
+    "@types/ws": "8.18.2",
+    "playwright": "^1.64.1",
+    "tailwindcss": "4.3.4",
+    "typescript": "6.0.3",
+    "vite-plus": "1.5.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0"
+  }
+}

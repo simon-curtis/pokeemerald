@@ -1,0 +1,11 @@
+node_modules/
+dist/
+static/vendor/
+static/game.gba
+static/build.json
+static/fflate-license.txt
+static/emulator-startup.mjs
+
+.room-state.json
+.room-state.json.tmp
+static/skins/*.deltaskin

@@ -1,0 +1,202 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0c0f"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="./styles/app.css"><script>/* Installed iPhone apps drawn under the status bar (top safe-area inset above 0) get a viewport one status bar short, with nothing painted below it, while the page is shorter than the screen (WebKit 301108); long pages such as Credits get the full screen. Only then make the document screen-tall, before first layout: below an opaque status bar the viewport already fills the space, and a taller page pushes the controls off screen. Desktop browsers have no inset, so tests may set __EMERALD_SAFE_TOP__. */if(navigator.standalone&&/iPhone/.test(navigator.userAgent)){const root=document.documentElement;root.classList.add('ios-app');const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';root.append(probe);const fit=()=>{const top=window.__EMERALD_SAFE_TOP__??parseFloat(getComputedStyle(probe).paddingTop);const portrait=matchMedia('(orientation: portrait)').matches;root.style.minHeight=top>0?(portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height))+'px':'';};fit();addEventListener('resize',fit);}</script><link rel="stylesheet" href="./skins.css"><title>Emerald Together</title></head><body>
+<div class="status-band" aria-hidden="true"></div>
+<header id="hud" class="hud">
+ <button id="connection-chip" class="hud-chip" data-state="solo" aria-haspopup="dialog" aria-controls="room-pop" aria-expanded="false"><span class="dot" aria-hidden="true"></span><svg class="icon chip-people" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span id="hud-peers" aria-hidden="true"></span><span id="connection-names" class="sr-only">Room: </span><span id="connection">Solo</span></button>
+ <div class="hud-actions">
+  <button id="sound" class="hud-button" aria-pressed="true"><svg class="icon sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="icon sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/></svg><span class="sr-only" data-sound-label>Sound</span></button>
+  <button id="settings" class="hud-button hud-menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+ </div>
+</header>
+<main class="stage">
+ <section class="console" aria-label="Game console">
+  <div class="screen-shell"><canvas id="game" width="240" height="160" tabindex="0" aria-label="Pokémon Emerald game screen"></canvas><div id="loading" role="status"><span class="loading-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 9.5 12 22 3 9.5Z"/><path d="m12 2 3 7.5-3 12.5-3-12.5Z" opacity=".45"/></svg></span><span>Starting Emerald…</span></div></div>
+  <p class="key-hint" aria-hidden="true"><span><kbd>Arrows</kbd> Move</span><span><kbd>Z</kbd> A</span><span><kbd>X</kbd> B</span><span><kbd>Q</kbd><kbd>E</kbd> L / R</span><span><kbd>Enter</kbd> Start</span><span><kbd>Shift</kbd> Select</span><span><kbd>Esc</kbd> Menu</span></p>
+  <div id="room-strip" aria-hidden="true"></div>
+  <div class="controls">
+   <div class="cluster cluster-left">
+    <button data-key="l" class="key-shoulder">L</button>
+    <div class="pad" role="group" aria-label="Directional controls">
+     <button data-key="up" aria-label="Up"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 3 10 8H2Z"/></svg></button>
+     <button data-key="left" aria-label="Left"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6 8 2v8Z"/></svg></button>
+     <span class="pad-hub" aria-hidden="true"></span>
+     <button data-key="right" aria-label="Right"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9 6 4 10V2Z"/></svg></button>
+     <button data-key="down" aria-label="Down"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9 2 4h8Z"/></svg></button>
+    </div>
+    <button data-key="select" class="key-system">Select</button>
+   </div>
+   <div class="cluster cluster-right">
+    <button data-key="r" class="key-shoulder">R</button>
+    <div class="face"><button data-key="b" class="key-face">B</button><button data-key="a" class="key-face">A</button></div>
+    <button data-key="start" class="key-system">Start</button>
+   </div>
+  </div>
+ </section>
+</main>
+<p id="announcer" class="sr-only" role="status"></p>
+<p id="alerter" class="sr-only" role="alert"></p>
+<div id="room-pop" class="room-pop" popover role="dialog" aria-label="Room">
+ <div class="room-pop-head"><span class="eyebrow">Room</span><strong id="pop-code" class="invite-code flex-1 text-[15px]"></strong><button id="pop-close" class="icon-button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+ <div id="pop-roster" class="roster" role="list" aria-label="Trainers in this room"></div>
+ <p id="pop-seats" class="room-pop-seats"></p>
+ <div class="room-pop-actions"><button id="pop-invite" class="btn btn-sm flex-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v7h16v-7M12 3v13M7 8l5-5 5 5"/></svg>Copy invite</button><button id="pop-menu" class="btn btn-sm flex-1">Manage room<svg class="icon size-4" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+</div>
+<aside id="notice" hidden><span id="notice-text"></span><button id="notice-dismiss" aria-label="Dismiss notification"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></aside>
+
+<dialog id="setup" aria-labelledby="menu-title" open>
+ <div class="status-band" aria-hidden="true"></div>
+ <div class="dialog-head">
+  <div class="flex min-w-0 items-center gap-3">
+   <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 21 9.5 12 22 3 9.5Z"/><path d="m12 2 3 7.5-3 12.5-3-12.5Z" opacity=".45"/></svg></span>
+   <div class="min-w-0"><h1 id="menu-title" class="truncate text-[15px] font-bold leading-tight tracking-tight">Emerald Together</h1><span id="menu-state" class="block truncate text-[12px] font-medium text-muted">Up to 4 trainers</span></div>
+  </div>
+  <button id="close" class="btn btn-resume shrink-0" hidden><svg class="icon size-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor" stroke="none"/></svg>Resume</button>
+ </div>
+
+ <aside id="game-update" class="m-4 border border-line bg-surface p-4" role="status" hidden>
+  <strong id="game-update-title" class="block text-sm">A new game version is ready</strong>
+  <p class="my-2 text-sm text-muted">Save in the game's menu first. Restart loads the update and keeps your battery save. A new story may require NEW GAME.</p>
+  <button id="restart-update" class="btn btn-primary">Restart with update</button>
+ </aside>
+ <section id="launch">
+  <div class="launch-art"><span class="art-brand" aria-hidden="true"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 2 21 9.5 12 22 3 9.5Z"/><path d="m12 2 3 7.5-3 12.5-3-12.5Z" opacity=".45"/></svg></span>Emerald Together</span><img src="/art/emerald-world.png" alt="" width="628" height="419" decoding="async"></div>
+  <div class="launch-panel">
+   <p id="invite-hint" class="invite" hidden></p>
+   <div>
+    <p class="launch-brand" aria-hidden="true"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 2 21 9.5 12 22 3 9.5Z"/><path d="m12 2 3 7.5-3 12.5-3-12.5Z" opacity=".45"/></svg></span>Emerald Together</p>
+    <p id="launch-eyebrow" class="eyebrow">Pokémon Emerald</p>
+    <h2 class="mt-2 text-[34px] font-extrabold leading-[1.02] tracking-[-0.035em] max-sm:text-[30px]" id="launch-title">Play Hoenn together</h2>
+    <p id="launch-tagline" class="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-muted">See your friends on the map as you explore Hoenn. Everyone keeps their own save.</p>
+   </div>
+   <div><label class="nameplate"><span>Trainer</span><input id="name" maxlength="18" placeholder="Your name" autocomplete="nickname" spellcheck="false" aria-describedby="name-error"></label><p id="name-error" class="field-error" role="alert"></p></div>
+   <div>
+    <div id="launch-join" class="mb-3" hidden><label class="field-label mt-0" for="launch-code">Room code or invite link</label><input id="launch-code" class="field font-mono" maxlength="256" placeholder="ABCD1234" enterkeyhint="go" aria-describedby="launch-code-error" autocapitalize="characters" autocomplete="off" spellcheck="false"><p id="launch-code-error" class="field-error" role="alert"></p></div>
+    <button id="play" class="btn btn-primary btn-xl w-full"><svg class="icon size-5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor" stroke="none"/></svg><span id="play-label">Play</span></button>
+    <button id="new-game" class="btn btn-lg mt-3 w-full">New game</button>
+    <button id="play-friends" class="btn btn-lg mt-3 w-full"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Host a room</button>
+    <button id="have-code" class="link mt-1" aria-expanded="false" aria-controls="launch-join">Have a code? Join a room</button>
+    <details class="launch-soulbond"><summary><svg class="icon size-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/></svg><span>Soulbond is on in rooms</span><span class="link">How it works</span></summary><p>If a Pokémon dies, every trainer’s Pokémon caught in that area dies too, including PC and daycare. Solo play is unaffected.</p></details>
+    <div class="load" aria-live="polite">
+     <p id="download-status" class="text-[13px] font-semibold tabular-nums text-fg" hidden></p>
+     <progress id="load-progress" aria-label="Loading game" hidden></progress>
+     <p id="startup-detail" class="text-[12px] leading-snug text-muted" hidden></p>
+     <p id="startup-time" class="text-[11px] tabular-nums text-faint" hidden></p>
+    </div>
+    <p id="message" role="status"></p>
+    <p id="ready-status" class="ready" hidden></p>
+   </div>
+   <div class="launch-more">
+    <details class="import-options disclosure">
+     <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span class="flex-1">Bring an existing save (.sav)</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+     <div class="disclosure-body">
+      <p>Use a 128 KB battery save (.sav), for example exported from Delta. Save states won’t work. Importing replaces this device’s save and keeps a backup.</p>
+      <p class="field-label">Battery save</p><label class="file-picker"><input id="save-file" type="file" accept=".sav"><span class="btn btn-sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Choose .sav</span><span class="file-name" data-empty="No file selected"></span></label>
+     </div>
+    </details>
+    <details id="dev-rom" class="disclosure" hidden>
+     <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="flex-1">Advanced: use your own ROM</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+     <div class="disclosure-body"><p>For testers only. It must be this exact build, or rooms won’t work.</p>
+      <p class="field-label">Custom ROM</p><label class="file-picker"><input id="rom-file" type="file" accept=".gba"><span class="btn btn-sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Choose .gba</span><span class="file-name" data-empty="No file selected"></span></label>
+     </div>
+    </details>
+    <aside id="install-card" hidden aria-labelledby="install-title">
+     <svg class="icon mt-0.5 text-muted" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+     <div class="min-w-0 flex-1">
+      <strong id="install-title" class="block text-[14px] font-semibold">Install the app</strong>
+      <p id="install-pitch" class="mt-0.5 text-[12px] leading-snug text-muted">Full screen, one tap from your Home Screen, works offline.</p>
+      <p id="install-instructions" class="mt-2 text-[12px] leading-snug text-fg/80" hidden></p>
+      <button id="install-action" class="link mt-1">How to install</button>
+     </div>
+     <button id="install-dismiss" class="icon-button" aria-label="Dismiss install suggestion"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </aside>
+   </div>
+   <footer id="launch-footer"><span>Saves stay on this device</span><span id="launch-version" class="tabular-nums"></span><a href="/about.html">Credits</a></footer>
+  </div>
+ </section>
+
+ <section id="rooms" hidden>
+  <nav class="menu-nav" role="tablist" aria-label="Game menu">
+   <button id="tab-room-panel" data-panel="room-panel" role="tab" aria-selected="true" aria-controls="room-panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Room</span></button>
+   <button id="tab-save-panel" data-panel="save-panel" role="tab" aria-selected="false" aria-controls="save-panel" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span>Saves</span></button>
+   <button id="tab-skin-panel" data-panel="skin-panel" role="tab" aria-selected="false" aria-controls="skin-panel" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10c3 0 4 4 4 8s-2 5-5 1H8c-3 4-5 3-5-1s1-8 4-8Zm0 3v5m-2.5-2.5h5M16 11h.01M18 14h.01"/></svg><span>Controller</span></button>
+   <button id="tab-help-panel" data-panel="help-panel" role="tab" aria-selected="false" aria-controls="help-panel" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+  </nav>
+
+  <section id="room-panel" class="panel" role="tabpanel" aria-labelledby="tab-room-panel">
+   <header class="panel-head"><h2>Room</h2><p>Up to 4 trainers share the map. Everyone keeps their own save.</p></header>
+   <p id="checkpoint-status" class="text-sm text-muted mb-4">Story checkpoints open when everyone in the room is ready. Disconnected players still count until they leave.</p>
+   <div id="connection-card" class="room-card" data-state="solo">
+    <div class="flex items-center gap-2"><span class="dot" aria-hidden="true"></span><span id="room-status" class="text-[13px] font-semibold">Playing solo</span></div>
+    <div class="room-code"><div class="min-w-0 flex-1"><span class="eyebrow">Room code</span><strong id="room-code"></strong></div><button id="copy-code" class="icon-button copy-code" aria-label="Copy room code" title="Copy room code" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-10A1.5 1.5 0 0 0 3 4.5v10A1.5 1.5 0 0 0 4.5 16H8"/></svg></button></div>
+    <p id="room-count" class="text-[13px] text-muted">Create a room or join a friend.</p>
+    <div class="room-share"><button id="invite" class="btn btn-primary btn-lg" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v7h16v-7M12 3v13M7 8l5-5 5 5"/></svg>Share invite</button></div>
+   </div>
+   <div id="roster" class="roster" role="list" aria-label="Trainers in this room"></div>
+   <p class="room-hint">Friends appear here and on your map when they join. Keep the app open to stay connected.</p>
+   <div class="room-manage"><button id="switch-room" class="link" aria-expanded="false">Switch room</button><button id="leave" class="link link-danger" hidden>Leave room</button></div>
+   <div id="join-fields">
+    <label class="nameplate"><span>Trainer</span><input id="room-name" maxlength="18" placeholder="Name shown in rooms" autocomplete="nickname" spellcheck="false"></label>
+    <div class="create-block"><button id="create" class="btn btn-primary btn-lg w-full"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span id="create-label">Host a room</span></button><p class="divider"><span>or join a friend</span></p></div>
+    <label class="field-label" for="code">Room code or invite link</label>
+    <div class="flex gap-2"><input id="code" class="field min-w-0 flex-1 font-mono" maxlength="256" placeholder="ABCD1234" enterkeyhint="go" aria-describedby="code-error" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join" class="btn btn-lg min-w-[88px]">Join</button></div>
+    <p id="code-error" class="field-error" role="alert"></p>
+   </div>
+   <section class="soulbond mt-6">
+    <h3 class="eyebrow">Soulbond</h3>
+    <p id="soulbond-sync-status" class="mt-2 text-[13px] leading-relaxed text-muted">Linked with everyone in this room.</p>
+    <details class="disclosure soulbond-rule group mt-3"><summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/></svg><span class="flex-1">How Soulbond works</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="disclosure-body"><p>Soulbond: if a Pokémon dies, every trainer’s Pokémon caught in that area dies too, including PC and daycare.</p></div></details>
+    <details class="activity disclosure group mt-3">
+     <summary><span class="flex-1">Soulbond log</span><span id="death-count" class="count">0</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+     <div class="disclosure-body"><p>Deaths sync after battles and menus. Eggs and special locations don’t count.</p><ol id="log"><li id="empty-log">No deaths reported in this session.</li></ol></div>
+    </details>
+   </section>
+  </section>
+
+  <section id="save-panel" class="panel" role="tabpanel" aria-labelledby="tab-save-panel" hidden>
+   <header class="panel-head"><h2>Saves</h2><p>Progress lives on this device. Export a copy to back it up or take it back to Delta.</p></header>
+   <div class="group">
+    <div class="group-row"><div class="min-w-0 flex-1"><strong class="block text-[14px] font-semibold">Battery save</strong><p id="save-status" class="mt-1 text-[13px] leading-snug text-muted">Use START → SAVE in-game before exporting.</p></div><span class="tag">.sav</span></div>
+    <div class="group-row flex-col items-stretch gap-2"><button id="export" class="btn btn-lg w-full"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export save</button><button id="backup" class="btn btn-lg w-full" hidden>Export pre-import backup</button></div>
+   </div>
+   <div class="group mt-6"><div class="group-row flex-col items-stretch gap-3"><div><strong class="block text-[14px] font-semibold">Moving from Delta?</strong><p class="mt-1 text-[13px] leading-snug text-muted">Import a battery save (.sav); save states aren’t supported. The app restarts to the import screen, so save in-game first.</p></div><button id="goto-import" class="btn btn-lg w-full"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Import a Delta save…</button></div></div>
+   <h3 class="eyebrow mt-10">Danger zone</h3>
+   <div class="group danger-group mt-3">
+    <div class="group-row flex-col items-stretch gap-3">
+     <div><strong class="block text-[14px] font-semibold">Delete save from this device</strong><p class="mt-1 text-[13px] leading-snug text-muted">Erases your progress and the pre-import backup, then restarts the game. Settings and the downloaded game are kept.</p></div>
+     <button id="clear-save" class="btn btn-danger btn-lg w-full">Delete save…</button>
+     <div id="clear-confirm" class="confirm" role="group" aria-labelledby="clear-confirm-text" hidden>
+      <p id="clear-confirm-text">Delete your save for good? This can’t be undone. Export it first if you might want it back.</p>
+      <div class="flex gap-2"><button id="clear-cancel" class="btn btn-lg flex-1">Cancel</button><button id="clear-confirm-yes" class="btn btn-danger-solid btn-lg flex-1">Delete save</button></div>
+     </div>
+    </div>
+   </div>
+
+  </section>
+
+  <section id="skin-panel" class="panel" role="tabpanel" aria-labelledby="tab-skin-panel" hidden>
+   <header class="panel-head"><h2>Controller</h2><p>On-screen controls or a Delta skin. Portrait and landscape switch automatically.</p></header>
+   <label class="field-label" for="skin-choice">Layout</label>
+   <select id="skin-choice" class="field"><option value="default">Original controls</option><option value="waveblue">Atomic Advance · WaveBlue</option><option value="firered">Atomic Advance · FireRed</option><option value="custom" id="custom-skin-option" hidden>Imported skin</option></select>
+   <p id="skin-status" role="status" class="mt-2 text-[13px] text-muted">Your choice stays on this device.</p>
+   <p class="field-label mt-7">Import a Delta skin</p><label class="file-picker"><input id="skin-file" type="file" accept=".deltaskin"><span class="btn btn-sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Choose .deltaskin</span><span class="file-name" data-empty="No file selected"></span></label>
+   <p class="mt-2 text-[12px] text-faint">GBA skins with PNG artwork. PDF-only skins aren’t supported.</p>
+   <div id="touch-controls-slot" class="group mt-7">
+    <button id="touch-controls" class="group-row switch-row" role="switch" aria-checked="false" aria-describedby="touch-controls-help"><span class="min-w-0 flex-1 text-left"><strong class="block text-[14px] font-semibold">On-screen controller</strong><span id="touch-controls-help" class="mt-1 block text-[13px] font-normal leading-snug text-muted">Always shown on touch screens. Turn on to show it with a mouse and keyboard too.</span></span><span class="switch" aria-hidden="true"></span></button>
+   </div>
+   <details class="skin-guidance disclosure mt-6"><summary><span class="flex-1">Skin shortcuts</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="disclosure-body"><p>Save / Load opens Saves. Hold fast-forward for 2× speed. Atomic Advance artwork by Stanley Sy.</p></div></details>
+  </section>
+
+  <section id="help-panel" class="panel" role="tabpanel" aria-labelledby="tab-help-panel" hidden>
+   <header class="panel-head"><h2>Settings</h2><p>Sound, offline play and installing the app.</p></header>
+   <div class="group">
+    <button id="menu-sound" class="group-row switch-row" role="switch" aria-checked="true"><span class="flex-1 text-left text-[14px] font-semibold">Sound</span><span class="switch" aria-hidden="true"></span></button>
+    <div class="group-row"><div class="min-w-0 flex-1"><strong class="block text-[14px] font-semibold">Game version</strong><p id="game-version" class="ready mt-1 text-[13px] leading-snug text-muted tabular-nums">Checking…</p></div></div>
+    <div class="group-row"><div class="min-w-0 flex-1"><strong class="block text-[14px] font-semibold">Offline play</strong><p id="offline-status" class="ready mt-1 text-[13px] leading-snug text-muted">Checking offline availability…</p></div></div>
+    <div id="install-help-slot" class="group-row flex-col items-stretch"><div class="flex items-center gap-3"><strong id="install-help-title" class="flex-1 text-[14px] font-semibold">Home Screen app</strong><button id="install-help" class="btn btn-sm">Install</button></div><p id="install-help-status" class="text-[13px] text-muted empty:hidden"></p></div>
+   </div>
+   <details class="disclosure group mt-6"><summary><span class="flex-1">Display diagnostics</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="disclosure-body"><button id="copy-display-diagnostics" class="btn">Copy display diagnostics</button><textarea id="display-diagnostics" aria-label="Display diagnostics" readonly hidden style="width:100%;height:220px;font-size:12px;user-select:text"></textarea></div></details>
+   <details class="keyboard-help disclosure group mt-6"><summary><span class="flex-1">Keyboard controls</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="disclosure-body"><dl class="keys"><dt>Move</dt><dd>Arrow keys</dd><dt>A / B</dt><dd>Z / X</dd><dt>L / R</dt><dd>Q / E</dd><dt>Start</dt><dd>Enter</dd><dt>Select</dt><dd>Shift</dd><dt>Menu</dt><dd>Esc</dd></dl></div></details>
+   <a class="group relative mt-6 flex min-h-[52px] items-center gap-3 px-4 text-[14px] font-semibold hover:bg-raised" href="/about.html?from=menu" target="_blank" rel="noopener"><span class="flex-1">Credits &amp; licenses</span><span class="sr-only">(opens in a new tab)</span><svg class="icon size-4 text-faint" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+  </section>
+ </section>
+</dialog>
+<script type="module" src="./app.ts"></script></body></html>

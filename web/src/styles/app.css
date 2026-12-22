@@ -1,0 +1,39 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import './components.css' layer(components);
+@import './console.css' layer(components);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Delta skin geometry stays in public/skins.css. */
+@source "../index.html";
+@source "../app.mjs";
+@source "../skins.mjs";
+@source "../install.mjs";
+@source "../about.html";
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display:
+    ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --color-base: #0a0c0f;
+  --color-surface: #111419;
+  --color-raised: #181c23;
+  --color-hover: #20252e;
+  --color-line: #22272f;
+  --color-line-strong: #323944;
+  --color-edge: #5a6371;
+  --color-fg: #eceff3;
+  --color-muted: #8f97a4;
+  --color-faint: #7c8492;
+  --color-accent: #3ddc97;
+  --color-accent-hover: #62e8ad;
+  --color-accent-ink: #03170e;
+  --color-danger: #ff6b5e;
+  --color-warn: #f2b84b;
+  --color-slot-0: #a78bfa;
+  --color-slot-1: #5aa9ff;
+  --color-slot-2: #fb923c;
+  --color-slot-3: #f472b6;
+}

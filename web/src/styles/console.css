@@ -1,0 +1,728 @@
+/* Play surface: HUD, game screen and the original on-screen controller.
+   Portrait stacks screen over controls; wide viewports put controls in side
+   gutters. Clusters are size containers, so controls scale with the space
+   actually left after the screen. */
+body {
+  display: flex;
+  flex-direction: column;
+}
+.hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0
+    max(12px, env(safe-area-inset-left));
+}
+.hud-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px 0 11px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.hud-chip[data-state='online'] {
+  color: var(--color-fg);
+}
+.hud-chip {
+  position: relative;
+}
+.hud-chip::before {
+  content: '';
+  position: absolute;
+  inset: -4px -3px;
+}
+/* Controls look inert until the game is running. */
+body:has(#loading:not([hidden])) :is(.controls, #room-strip) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+/* Solo, the room chip is the way in: a people icon instead of a status dot. */
+.hud-chip[data-state='solo'] {
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-line-strong));
+  color: var(--color-fg);
+}
+.hud-chip[data-state='solo'] .dot {
+  display: none;
+}
+.hud-chip[data-state='solo'] .chip-people {
+  display: block;
+  color: var(--color-accent);
+}
+.chip-people {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .hud-chip:hover {
+    background: var(--color-raised);
+  }
+  .hud-button:hover {
+    background: var(--color-raised);
+  }
+  .strip-invite:hover {
+    color: var(--color-fg);
+    border-color: var(--color-edge);
+  }
+}
+#hud-peers {
+  display: flex;
+  flex: none;
+}
+#hud-peers:empty {
+  display: none;
+}
+#hud-peers {
+  gap: 3px;
+  margin-left: 2px;
+}
+#hud-peers i[data-near] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+#hud-peers i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--slot) 22%, var(--color-raised));
+  font: 700 11px/1 var(--font-mono);
+  font-style: normal;
+  color: var(--slot);
+}
+#connection {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hud-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.hud-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hud-button::before {
+  content: '';
+  position: absolute;
+  inset: -4px -3px;
+}
+.hud-menu {
+  padding: 0 12px 0 10px;
+}
+.hud-button .icon {
+  width: 18px;
+  height: 18px;
+}
+#sound .sound-off,
+#sound[aria-pressed='false'] .sound-on {
+  display: none;
+}
+#sound[aria-pressed='false'] .sound-off {
+  display: block;
+}
+#sound[aria-pressed='false'] {
+  color: var(--color-muted);
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+}
+.console {
+  --screen-w: min(
+    100vw,
+    720px,
+    (100dvh - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 300px) * 1.5
+  );
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.screen-shell {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: var(--screen-w);
+  aspect-ratio: 3 / 2;
+  background: #000;
+}
+#game:focus-visible {
+  outline: none;
+}
+.screen-shell:has(#game:focus-visible) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  outline: none;
+}
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #000;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+#loading[hidden] {
+  display: none;
+}
+.loading-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.loading-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading-mark {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  from {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+}
+.key-hint {
+  display: none;
+}
+
+.controls {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 0;
+  max-height: 520px;
+  margin: auto 0;
+  align-self: center;
+  padding: 14px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cluster {
+  --pad: min(92cqw, 58cqh, 200px);
+  --face: min(42cqw, 28cqh, 78px);
+  container-type: size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.cluster-left {
+  justify-items: start;
+}
+.cluster-right {
+  justify-items: end;
+}
+.cluster > :nth-child(2) {
+  align-self: center;
+  justify-self: center;
+}
+.cluster-left > .key-system {
+  justify-self: end;
+}
+.cluster-right > .key-system {
+  justify-self: start;
+}
+
+/* Game controls own their touch gestures; keep native button chrome out. */
+.controls button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--color-edge);
+  background: #161a20;
+  color: #c7cdd6;
+  font-weight: 700;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.controls button.pressed {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, #161a20);
+  color: var(--color-accent);
+}
+.controls .key-shoulder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: min(48cqw, 112px);
+  height: 40px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.controls .key-system {
+  position: relative;
+  width: min(44cqw, 84px);
+  height: 40px;
+  border-radius: 20px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fg);
+}
+.controls .key-system.pressed {
+  color: var(--color-accent);
+}
+.controls .key-system::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.pad {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: var(--pad);
+  height: var(--pad);
+}
+.controls .pad button {
+  border-radius: 0;
+  background: #1a1f26;
+}
+.pad svg {
+  width: 34%;
+  height: 34%;
+  fill: var(--color-muted);
+}
+.controls .pad button.pressed svg {
+  fill: var(--color-accent);
+}
+.controls .pad [data-key='up'] {
+  grid-area: 1 / 2;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.controls .pad [data-key='left'] {
+  grid-area: 2 / 1;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+.controls .pad [data-key='right'] {
+  grid-area: 2 / 3;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+.controls .pad [data-key='down'] {
+  grid-area: 3 / 2;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+}
+.controls .pad-hub {
+  grid-area: 2 / 2;
+  background: #1a1f26;
+}
+
+.face {
+  position: relative;
+  width: calc(var(--face) * 2.2);
+  height: calc(var(--face) * 1.75);
+}
+.controls .key-face {
+  position: absolute;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  background: #1a1f26;
+  font-size: calc(var(--face) * 0.32);
+}
+.controls .key-face[data-key='b'] {
+  left: 0;
+  bottom: 0;
+}
+.controls .key-face[data-key='a'] {
+  right: 0;
+  top: 0;
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line-strong));
+}
+.controls .key-face.pressed {
+  background: color-mix(in srgb, var(--color-accent) 22%, #161a20);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+@media (min-aspect-ratio: 5 / 4) {
+  .hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: auto;
+    padding-top: max(8px, env(safe-area-inset-top));
+    pointer-events: none;
+  }
+  .hud > * {
+    pointer-events: auto;
+  }
+  .hud-chip {
+    max-width: calc(var(--gutter) - 20px);
+  }
+  .console {
+    --gutter: clamp(150px, 21vw, 248px);
+    --screen-w: min(
+      100%,
+      (100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5
+    );
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, 1fr) var(--gutter);
+    height: 100dvh;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .screen-shell {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  .controls {
+    display: contents;
+  }
+  .cluster {
+    grid-row: 1;
+    padding: calc(56px + env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    --pad: min(96cqw, 54cqh, 196px);
+    --face: min(48cqw, 30cqh, 80px);
+  }
+  .cluster-left {
+    grid-column: 1;
+  }
+  .cluster-right {
+    grid-column: 3;
+  }
+  .cluster > .key-system {
+    justify-self: center;
+  }
+}
+/* Landscape with gutters: toasts become a slim bar in the HUD row. */
+@media (min-aspect-ratio: 5 / 4) {
+  /* Clear space between the HUD and the shoulder buttons. */
+  body:not(.keyboard-layout) .cluster {
+    padding-top: calc(72px + env(safe-area-inset-top));
+  }
+  /* Snap to 2× where that costs little; tighter spaces stay fluid. */
+  @supports (width: round(down, 100px, 240px)) {
+    body:not(.keyboard-layout) .screen-shell {
+      width: max(round(down, var(--screen-w), 240px), min(var(--screen-w), 480px));
+    }
+  }
+  body:not(.keyboard-layout) .screen-shell {
+    align-self: end;
+    margin-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  body:not(.keyboard-layout) .console {
+    --screen-w: min(
+      100%,
+      (100dvh - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5
+    );
+  }
+  body:not(.keyboard-layout) #notice {
+    top: max(8px, env(safe-area-inset-top));
+    height: 36px;
+    width: min(calc(100% - 2 * clamp(150px, 21vw, 248px) - 24px), 440px);
+    padding-block: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  body:not(.keyboard-layout) #notice-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Soulbond deaths matter too much to truncate. */
+  body:not(.keyboard-layout) #notice[data-tone='danger'] {
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
+    white-space: normal;
+  }
+}
+/* Keyboard desktops: the screen takes the whole stage, with a key legend below. */
+@media (min-aspect-ratio: 5 / 4) {
+  .keyboard-layout .controls {
+    display: none;
+  }
+  .keyboard-layout .console {
+    --screen-w: min(
+      100% - 48px,
+      (100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5
+    );
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    row-gap: 4px;
+    padding-top: calc(56px + env(safe-area-inset-top));
+  }
+  /* Whole-number scaling keeps every game pixel the same size. */
+  @supports (width: round(down, 100px, 240px)) {
+    .keyboard-layout .screen-shell {
+      width: max(240px, round(down, var(--screen-w), 240px));
+    }
+  }
+  .keyboard-layout .screen-shell {
+    grid-column: 1;
+    align-self: center;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .keyboard-layout #notice {
+    top: calc(env(safe-area-inset-top) + 8px);
+    min-height: 36px;
+    padding-block: 0;
+    font-size: 12px;
+  }
+  /* The HUD spans the game screen, not the window edges. */
+  .keyboard-layout .hud {
+    left: 50%;
+    right: auto;
+    width: max(
+      240px,
+      min(
+        100vw - 48px,
+        (100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5
+      )
+    );
+    padding-inline: 0;
+    transform: translateX(-50%);
+  }
+  @supports (width: round(down, 100px, 240px)) {
+    .keyboard-layout .hud {
+      width: max(
+        240px,
+        round(
+          down,
+          min(
+            100vw - 48px,
+            (100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5
+          ),
+          240px
+        )
+      );
+    }
+  }
+  .keyboard-layout .key-hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 20px;
+    padding: 14px 24px max(14px, env(safe-area-inset-bottom));
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .key-hint span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key-hint kbd {
+    min-width: 22px;
+    padding: 2px 6px;
+    border: 1px solid var(--color-line-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--color-surface);
+    font: 600 11px var(--font-mono);
+    color: var(--color-fg);
+    text-align: center;
+  }
+}
+/* Portrait: the controller is one compact block in the thumb zone. The band it
+   leaves under the screen shows the room, and on tall phones holds toasts so
+   they never cover the game. */
+#room-strip {
+  display: none;
+}
+@media (max-aspect-ratio: 5 / 4) {
+  .controls {
+    flex: 0 1 384px;
+    max-height: 384px;
+    margin: 0;
+  }
+  .cluster {
+    --pad: min(96cqw, 58cqh, 210px);
+    --face: min(46cqw, 30cqh, 84px);
+  }
+  /* The strip shows who is here, so the HUD chip doesn't repeat their faces. */
+  #hud-peers {
+    display: none;
+  }
+  #room-strip {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 16px 0;
+  }
+  #notice {
+    top: calc(52px + env(safe-area-inset-top) + 6px);
+    padding-block: 2px;
+    font-size: 12px;
+  }
+}
+#notice.in-band {
+  min-height: 44px;
+  padding-block: 2px;
+  font-size: 13px;
+}
+body:has(#notice.in-band:not([hidden])) #room-strip {
+  visibility: hidden;
+}
+.strip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 5px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.strip-chip b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--slot) 22%, var(--color-raised));
+  font: 700 11px var(--font-mono);
+  color: var(--slot);
+}
+.strip-chip[data-state='same map'] {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-line));
+  color: var(--color-fg);
+}
+.strip-chip[data-state='you'] {
+  color: var(--color-fg);
+}
+.strip-caption {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--color-faint);
+  text-align: center;
+}
+/* Short phones: drop the caption rather than clip it. */
+@container (max-height: 76px) {
+  .strip-caption {
+    display: none;
+  }
+}
+.strip-invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-line-strong));
+  border-radius: 22px;
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.strip-invite .icon {
+  color: var(--color-accent);
+}
+/* In a room the chips are one button that opens the quick look. */
+.strip-roster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+}
+.strip-chip i {
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-radius: 3px;
+  background: var(--color-faint);
+}
+.strip-chip[data-state='same map'] i {
+  background: var(--color-accent);
+}
+.strip-chip[data-state='busy'] i,
+.strip-chip[data-state='loading'] i {
+  background: var(--color-warn);
+}
+.strip-chip[data-state='you'] i {
+  display: none;
+}
+@media (max-width: 359px) and (max-aspect-ratio: 5 / 4) {
+  .controls {
+    gap: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+/* With a mouse and keyboard the on-screen controller is a fallback. */
+@media (hover: hover) and (pointer: fine) {
+  .controls button:hover {
+    border-color: #46505d;
+  }
+}

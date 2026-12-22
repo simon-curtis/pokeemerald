@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a0c0f"><title>Refresh Emerald</title>
+<style>[hidden]{display:none!important}body{color:#eef2f1;background:#0a0c0f;font:16px/1.6 system-ui;margin:0;padding:32px;max-width:560px}button,a{font:inherit;background:#56ddb0;color:#071b14;border:0;border-radius:6px;padding:14px 20px;display:inline-block;text-decoration:none}button:disabled{opacity:.5}p{color:#b6c3be}#status{min-height:3em}</style>
+<h1>Refresh Emerald</h1><p>Install the latest app without deleting your saved games, controller skin, or settings.</p><p>If a game is still open, use its in-game SAVE first. After refreshing, choose NEW GAME to begin Returns.</p>
+<button id="refresh">Refresh app</button><p id="status" role="status"></p><a id="open" href="/" hidden>Open updated game</a>
+<script type="module">
+const button=document.querySelector('#refresh'),status=document.querySelector('#status'),open=document.querySelector('#open');
+button.onclick=async()=>{
+ button.disabled=true;status.textContent='Installing the latest app…';
+ try{
+  if(!('serviceWorker' in navigator))throw Error('Open this link directly in Safari or Chrome.');
+  // This page has a new URL, so even the oldest app worker fetches it online.
+  // Only replace this app's registration. Never touch IndexedDB or save files.
+  const old=await navigator.serviceWorker.getRegistration('/');
+  if(old)await old.unregister();
+  const registration=await navigator.serviceWorker.register('/sw.mjs',{type:'module',updateViaCache:'none'});
+  const worker=registration.installing||registration.waiting||registration.active;
+  if(!worker)throw Error('The update did not start. Please try again.');
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{cleanup();reject(Error('The update is taking too long. Check your connection and try again.'));},45000);
+   function cleanup(){clearTimeout(timer);worker.removeEventListener('statechange',check);}
+   function check(){if(worker.state==='activated'){cleanup();resolve();}else if(worker.state==='redundant'){cleanup();reject(Error('The app changed during installation. Please try again.'));}}
+   worker.addEventListener('statechange',check);check();
+  });
+  status.textContent='The latest app is installed. Your saved data has been kept.';
+  open.hidden=false;button.hidden=true;
+ }catch(error){status.textContent=error.message;button.disabled=false;}
+};
+</script></html>

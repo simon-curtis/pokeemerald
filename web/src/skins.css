@@ -1,0 +1,147 @@
+#skin-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0c0f;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#skin-stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  touch-action: none;
+}
+.skin-art {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+}
+.skin-screen {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  pointer-events: none;
+}
+.skin-screen canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  aspect-ratio: auto;
+}
+.skin-control {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 18%;
+  color: transparent;
+  background: transparent;
+  box-shadow: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.skin-control.pressed {
+  background: #ffffff14;
+}
+.skin-control:focus-visible {
+  outline: 2px solid #3ddc97;
+  outline-offset: -3px;
+}
+.skin-control[data-skin-input='fastForward'].pressed {
+  background: transparent;
+  box-shadow: inset 0 0 0 3px #3ddc97;
+}
+.skin-fallback-menu {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #ffffff24;
+  border-radius: 6px;
+  background: #0a0c0fd9;
+  color: #eceff3;
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+
+/* Artwork includes its own bezel. The HUD shrinks to one pill on the top edge:
+   room status only when it matters, plus Menu. */
+.skin-mode .stage {
+  display: none;
+}
+.skin-mode .hud {
+  position: fixed;
+  z-index: 6;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: 50%;
+  right: auto;
+  height: auto;
+  padding: 3px;
+  gap: 3px;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff1f;
+  border-radius: 8px;
+  background: #0a0c0fcc;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.skin-mode .hud-chip {
+  height: 28px;
+  max-width: 180px;
+  border: 0;
+  background: none;
+  padding: 0 6px 0 8px;
+}
+.skin-mode .hud-chip[data-state='solo'] {
+  display: none;
+}
+.skin-mode #sound {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: #ffffff10;
+}
+.skin-mode #sound .icon {
+  width: 16px;
+  height: 16px;
+}
+.skin-mode .hud-chip::before,
+.skin-mode #sound::before {
+  inset: -8px -4px;
+}
+.skin-mode #settings {
+  height: 28px;
+  min-width: 0;
+  padding: 0 10px 0 8px;
+  border: 0;
+  background: #ffffff10;
+  font-size: 12px;
+}
+.skin-mode #settings::before {
+  inset: -8px -4px;
+}
+.skin-mode #notice {
+  top: calc(env(safe-area-inset-top) + 48px);
+}
