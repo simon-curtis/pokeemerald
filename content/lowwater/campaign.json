@@ -1,0 +1,192 @@
+{
+  "id": 2,
+  "title": "LOW WATER",
+  "namespace": "Lowwater",
+  "entry": {
+    "map": "MAP_LOWWATER_HAVEN",
+    "x": 18,
+    "y": 27
+  },
+  "state_var": "VAR_UNUSED_0x40FA",
+  "identity_var": "VAR_UNUSED_0x40FB",
+  "init_script": "Lowwater_Initialize",
+  "legacy_intro": false,
+  "follower": false,
+  "prank_mechanics": false,
+  "regions": [
+    {
+      "id": "MAPSEC_LOWWATER_HAVEN",
+      "name": "HAVEN"
+    },
+    {
+      "id": "MAPSEC_NORTH_TRACK",
+      "name": "NORTH TRACK"
+    }
+  ],
+  "profile": {
+    "title": "LOW WATER\nChoose your appearance.",
+    "first": "LOOK 1",
+    "second": "LOOK 2",
+    "default_name": "ROWAN",
+    "wrong_save": "This save belongs to another story.\nChoose NEW GAME to begin LOW WATER."
+  },
+  "flags": [
+    "FLAG_UNUSED_0x1DE"
+  ],
+  "map_order": [
+    "Lowwater_Haven",
+    "Lowwater_Station",
+    "Lowwater_Clinic",
+    "Lowwater_NorthTrack",
+    "Lowwater_Shelter",
+    "Lowwater_WestHouse",
+    "Lowwater_Lodging"
+  ],
+  "proof_routes": {
+    "depot_approach": [
+      "Lowwater_Haven",
+      [
+        18,
+        27
+      ],
+      [
+        14,
+        27
+      ]
+    ],
+    "clinic": [
+      "Lowwater_Haven",
+      [
+        18,
+        27
+      ],
+      [
+        23,
+        27
+      ]
+    ],
+    "gate": [
+      "Lowwater_Haven",
+      [
+        18,
+        27
+      ],
+      [
+        28,
+        12
+      ]
+    ],
+    "treecko": [
+      "Lowwater_Station",
+      [
+        3,
+        7
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    "torchic": [
+      "Lowwater_Station",
+      [
+        3,
+        7
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "mudkip": [
+      "Lowwater_Station",
+      [
+        3,
+        7
+      ],
+      [
+        5,
+        3
+      ]
+    ],
+    "nurse": [
+      "Lowwater_Clinic",
+      [
+        3,
+        6
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    "shelter": [
+      "Lowwater_NorthTrack",
+      [
+        9,
+        26
+      ],
+      [
+        17,
+        10
+      ]
+    ],
+    "radio": [
+      "Lowwater_Shelter",
+      [
+        3,
+        6
+      ],
+      [
+        8,
+        4
+      ]
+    ],
+    "scout": [
+      "Lowwater_Shelter",
+      [
+        3,
+        6
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    "westhouse": [
+      "Lowwater_Haven",
+      [
+        18,
+        27
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    "lodging": [
+      "Lowwater_Haven",
+      [
+        18,
+        27
+      ],
+      [
+        5,
+        19
+      ]
+    ]
+  },
+  "checkpoint_var": "VAR_UNUSED_0x40F9",
+  "safe_resume": {
+    "MAP_LOWWATER_HAVEN": [
+      18,
+      27
+    ],
+    "MAP_LOWWATER_NORTHTRACK": [
+      9,
+      25
+    ]
+  },
+  "geometry_var": "VAR_UNUSED_0x40F8",
+  "geometry_revision": 3
+}

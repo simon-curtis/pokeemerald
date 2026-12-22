@@ -1,0 +1,16 @@
+suppose a new game starts in Lowwater_Haven at 18, 27
+suppose a new game runs Lowwater_Initialize
+suppose GetBattleOutcome gives B_OUTCOME_WON or B_OUTCOME_CAUGHT or B_OUTCOME_RAN
+suppose StoryCheckRoomCheckpoint gives TRUE
+suppose a lost battle ends the game
+
+let told be VAR_UNUSED_0x40FA is 4
+
+prove "The game plays":
+  never stuck
+  never broken
+  can reach Lowwater_NorthTrack
+  can always (told or the end)
+  VAR_UNUSED_0x40FA is 2 before in Lowwater_NorthTrack
+  can reach every map named "Lowwater_*"
+  can start every script named "Lowwater_*"
