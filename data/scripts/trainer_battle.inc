@@ -12,8 +12,9 @@ EventScript_TryDoNormalTrainerBattle::
 	applywaitmovement VAR_LAST_TALKED, Movement_RevealTrainer
 	specialvar VAR_RESULT, GetTrainerFlag
 	goto_if_ne VAR_RESULT, FALSE, EventScript_NoNormalTrainerBattle
-	callnative CheckPlayerHasUsableMon
-	goto_if_eq VAR_RESULT, FALSE, EventScript_NoUsableMonForBattle
+	callnative CheckPlayerCanBattleTrainer
+	goto_if_eq VAR_RESULT, PLAYER_HAS_NO_USABLE_MON, EventScript_NoUsableMonForBattle
+	goto_if_eq VAR_RESULT, PLAYER_NEEDS_ANOTHER_MON, EventScript_NeedAnotherMonForBattle
 	special PlayTrainerEncounterMusic
 	special SetTrainerFacingDirection
 	goto EventScript_ShowTrainerIntroMsg
@@ -45,8 +46,9 @@ EventScript_NoDoubleTrainerBattle::
 
 EventScript_DoNoIntroTrainerBattle::
 	applywaitmovement VAR_LAST_TALKED, Movement_RevealTrainer
-	callnative CheckPlayerHasUsableMon
-	goto_if_eq VAR_RESULT, FALSE, EventScript_NoUsableMonForBattle
+	callnative CheckPlayerCanBattleTrainer
+	goto_if_eq VAR_RESULT, PLAYER_HAS_NO_USABLE_MON, EventScript_NoUsableMonForBattle
+	goto_if_eq VAR_RESULT, PLAYER_NEEDS_ANOTHER_MON, EventScript_NeedAnotherMonForBattle
 	special PlayTrainerEncounterMusic
 	dotrainerbattle
 	gotopostbattlescript
@@ -63,6 +65,15 @@ EventScript_NoUsableMonForBattle::
 EventScript_Text_NoUsableMonForBattle:
 	.string "You can't battle without a POKéMON!\n"
 	.string "Come back when you have one.$"
+
+EventScript_NeedAnotherMonForBattle::
+	msgbox EventScript_Text_NeedAnotherMonForBattle, MSGBOX_DEFAULT
+	releaseall
+	end
+
+EventScript_Text_NeedAnotherMonForBattle:
+	.string "This is a two-on-two battle!\n"
+	.string "Come back with two healthy POKéMON.$"
 
 EventScript_TryDoRematchBattle::
 	call EventScript_RevealTrainer

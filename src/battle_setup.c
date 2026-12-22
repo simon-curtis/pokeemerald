@@ -88,6 +88,10 @@ static void CB2_EndTrainerBattle(void);
 static bool32 IsPlayerDefeated(u32 battleOutcome);
 static void ReturnToFieldAfterLoss(void);
 static const u8 *LoadTrainerBattle(const u8 *data);
+static u16 GetPartyTrainerId(u16 trainerId);
+static void RecordTrainerDefeat(u16 trainerId);
+static void BringTrainerParties(void);
+static void ForgetTrainerParties(void);
 static u16 GetRematchTrainerId(u16 trainerId);
 static void RegisterTrainerInMatchCall(void);
 static void HandleRematchVarsOnBattleEnd(void);
@@ -111,6 +115,7 @@ EWRAM_DATA static u8 *sTrainerBBattleScriptRetAddr = NULL;
 EWRAM_DATA static bool8 sShouldCheckTrainerBScript = FALSE;
 EWRAM_DATA static u8 sNoOfPossibleTrainerRetScripts = 0;
 EWRAM_DATA static bool8 sPlayOnRequested = FALSE;
+EWRAM_DATA static u16 sChallengers[2] = {0};
 EWRAM_DATA bool8 gPlayOnAfterLoss = FALSE;
 
 // The first transition is used if the enemy Pokémon are lower level than our Pokémon.
@@ -1263,6 +1268,39 @@ bool32 GetTrainerFlagFromScriptPointer(const u8 *data)
     return FlagGet(TRAINER_FLAGS_START + flag);
 }
 
+bool32 IsDoubleBattleScript(const u8 *trainerScript)
+{
+    switch (trainerScript[1] & ~TRAINER_BATTLE_PLAY_ON)
+    {
+    case TRAINER_BATTLE_PYRAMID:
+    case TRAINER_BATTLE_HILL:
+        return FALSE;
+    case TRAINER_BATTLE_DOUBLE:
+    case TRAINER_BATTLE_REMATCH_DOUBLE:
+    case TRAINER_BATTLE_CONTINUE_SCRIPT_DOUBLE:
+        return TRUE;
+    default:
+        return gTrainers[GetPartyTrainerId(TrainerBattleLoadArg16(trainerScript + 2))].doubleBattle;
+    }
+}
+
+static bool32 IsFacilityBattle(void)
+{
+    return sTrainerBattleMode == TRAINER_BATTLE_PYRAMID || sTrainerBattleMode == TRAINER_BATTLE_HILL;
+}
+
+void CheckPlayerCanBattleTrainer(void)
+{
+    if (!PlayerHasUsableMon())
+        gSpecialVar_Result = PLAYER_HAS_NO_USABLE_MON;
+    else if (!IsFacilityBattle()
+          && gTrainers[GetPartyTrainerId(gTrainerBattleOpponent_A)].doubleBattle
+          && GetMonsStateToDoubles_2() != PLAYER_HAS_TWO_USABLE_MONS)
+        gSpecialVar_Result = PLAYER_NEEDS_ANOTHER_MON;
+    else
+        gSpecialVar_Result = PLAYER_CAN_BATTLE_TRAINER;
+}
+
 // Set trainer's movement type so they stop and remain facing that direction
 // Note: Only for trainers who are spoken to directly
 //       For trainers who spot the player this is handled by PlayerFaceApproachingTrainer
@@ -1290,8 +1328,62 @@ bool8 GetTrainerFlag(void)
 static void SetBattledTrainersFlags(void)
 {
     if (gTrainerBattleOpponent_B != 0)
-        FlagSet(GetTrainerBFlag());
-    FlagSet(GetTrainerAFlag());
+        RecordTrainerDefeat(gTrainerBattleOpponent_B);
+    RecordTrainerDefeat(gTrainerBattleOpponent_A);
+}
+
+// The flag of a rematch trainer tells that the first trainer has moved on to that party.
+static u16 GetReachedTrainerId(u16 trainerId)
+{
+    while (gTrainers[trainerId].rematchTrainer != TRAINER_NONE && HasTrainerBeenFought(gTrainers[trainerId].rematchTrainer))
+        trainerId = gTrainers[trainerId].rematchTrainer;
+
+    return trainerId;
+}
+
+static u16 GetPartyTrainerId(u16 trainerId)
+{
+    u16 reached;
+
+    if (trainerId >= TRAINERS_COUNT)
+        return trainerId;
+
+    reached = GetReachedTrainerId(trainerId);
+    if (HasTrainerBeenFought(trainerId) && gTrainers[reached].rematchTrainer != TRAINER_NONE)
+        return gTrainers[reached].rematchTrainer;
+
+    return reached;
+}
+
+static void MoveOnToNextParty(u16 trainerId)
+{
+    u16 next = GetPartyTrainerId(trainerId);
+
+    if (next != trainerId)
+        SetTrainerFlag(next);
+}
+
+static void RecordTrainerDefeat(u16 trainerId)
+{
+    MoveOnToNextParty(trainerId);
+    SetTrainerFlag(trainerId);
+}
+
+static void BringTrainerParties(void)
+{
+    sChallengers[0] = gTrainerBattleOpponent_A;
+    sChallengers[1] = gTrainerBattleOpponent_B;
+    if (IsFacilityBattle())
+        return;
+
+    gTrainerBattleOpponent_A = GetPartyTrainerId(gTrainerBattleOpponent_A);
+    gTrainerBattleOpponent_B = GetPartyTrainerId(gTrainerBattleOpponent_B);
+}
+
+static void ForgetTrainerParties(void)
+{
+    gTrainerBattleOpponent_A = sChallengers[0];
+    gTrainerBattleOpponent_B = sChallengers[1];
 }
 
 static void UNUSED SetBattledTrainerFlag(void)
@@ -1311,6 +1403,7 @@ void SetTrainerFlag(u16 trainerId)
 
 void ClearTrainerFlag(u16 trainerId)
 {
+    MoveOnToNextParty(trainerId);
     FlagClear(TRAINER_FLAGS_START + trainerId);
 }
 
@@ -1361,6 +1454,7 @@ void BattleSetup_StartTrainerBattle(void)
     sShouldCheckTrainerBScript = FALSE;
     gWhichTrainerToFaceAfterBattle = 0;
     gMain.savedCallback = CB2_EndTrainerBattle;
+    BringTrainerParties();
 
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge())
         DoBattlePyramidTrainerHillBattle();
@@ -1372,6 +1466,7 @@ void BattleSetup_StartTrainerBattle(void)
 
 static void CB2_EndTrainerBattle(void)
 {
+    ForgetTrainerParties();
     if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
