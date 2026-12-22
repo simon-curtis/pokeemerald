@@ -258,6 +258,14 @@
 #define WALK_TO_FRONT   5
 #define WALK_TO_BEHIND  6
 
+// Where the mover looks once walk_to_object stops. South to east match the DIR_ constants.
+#define LOOK_AT_THEM 0
+#define LOOK_SOUTH   1
+#define LOOK_NORTH   2
+#define LOOK_WEST    3
+#define LOOK_EAST    4
+#define LOOK_AS_THEM 5
+
 #define ANIM_STD_FACE_SOUTH       0
 #define ANIM_STD_FACE_NORTH       1
 #define ANIM_STD_FACE_WEST        2
