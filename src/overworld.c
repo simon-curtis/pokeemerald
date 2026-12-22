@@ -36,6 +36,7 @@
 #include "metatile_behavior.h"
 #include "mirage_tower.h"
 #include "money.h"
+#include "map_changes.h"
 #include "new_game.h"
 #include "new_game_config.h"
 #include "palette.h"
@@ -476,6 +477,7 @@ void LoadObjEventTemplatesFromHeader(void)
     CpuCopy32(gMapHeader.events->objectEvents,
               gSaveBlock1Ptr->objectEventTemplates,
               gMapHeader.events->objectEventCount * sizeof(struct ObjectEventTemplate));
+    ApplyCharacterChanges();
 }
 
 void LoadSaveblockObjEventScripts(void)

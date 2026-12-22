@@ -261,6 +261,7 @@ SECTIONS {
         src/player_pc.o(.text);
         src/intro.o(.text);
         src/test_start.o(.text);
+        src/map_changes.o(.text);
         src/reload_save.o(.text);
         src/field_region_map.o(.text);
         src/battle_anim_throw.o(.text);
