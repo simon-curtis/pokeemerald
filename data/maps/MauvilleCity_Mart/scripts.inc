@@ -25,6 +25,15 @@ MauvilleCity_Mart_Pokemart:
 	.2byte ITEM_GUARD_SPEC
 	.2byte ITEM_DIRE_HIT
 	.2byte ITEM_X_ACCURACY
+	.2byte ITEM_PROTEIN
+	.2byte ITEM_CARBOS
+	.2byte ITEM_HP_UP
+	.2byte ITEM_IRON
+	.2byte ITEM_CALCIUM
+	.2byte ITEM_ZINC
+	.2byte ITEM_ENERGY_POWDER
+	.2byte ITEM_ENERGY_ROOT
+	.2byte ITEM_X_SPECIAL
 	pokemartlistend
 
 MauvilleCity_Mart_EventScript_ExpertM::
@@ -39,7 +48,7 @@ MauvilleCity_Mart_Text_ItemsToTemporarilyElevateStats:
 	.string "There are items that temporarily\n"
 	.string "elevate the stats of POKéMON.\p"
 	.string "The ones I know you use in battle\n"
-	.string "are X ATTACK and X DEFEND…\p"
+	.string "are BATH SALTS and VALIUM…\p"
 	.string "I do believe that there are others\n"
 	.string "like them.$"
 

@@ -28,6 +28,18 @@ RustboroCity_Mart_Pokemart_Basic:
 	.2byte ITEM_X_SPEED
 	.2byte ITEM_X_ATTACK
 	.2byte ITEM_X_DEFEND
+	.2byte ITEM_PROTEIN
+	.2byte ITEM_CARBOS
+	.2byte ITEM_HP_UP
+	.2byte ITEM_IRON
+	.2byte ITEM_CALCIUM
+	.2byte ITEM_ZINC
+	.2byte ITEM_ENERGY_POWDER
+	.2byte ITEM_ENERGY_ROOT
+	.2byte ITEM_X_ACCURACY
+	.2byte ITEM_X_SPECIAL
+	.2byte ITEM_DIRE_HIT
+	.2byte ITEM_GUARD_SPEC
 	pokemartlistend
 
 RustboroCity_Mart_EventScript_PokemartExpanded::
@@ -50,6 +62,18 @@ RustboroCity_Mart_Pokemart_Expanded:
 	.2byte ITEM_X_SPEED
 	.2byte ITEM_X_ATTACK
 	.2byte ITEM_X_DEFEND
+	.2byte ITEM_PROTEIN
+	.2byte ITEM_CARBOS
+	.2byte ITEM_HP_UP
+	.2byte ITEM_IRON
+	.2byte ITEM_CALCIUM
+	.2byte ITEM_ZINC
+	.2byte ITEM_ENERGY_POWDER
+	.2byte ITEM_ENERGY_ROOT
+	.2byte ITEM_X_ACCURACY
+	.2byte ITEM_X_SPECIAL
+	.2byte ITEM_DIRE_HIT
+	.2byte ITEM_GUARD_SPEC
 	pokemartlistend
 
 RustboroCity_Mart_EventScript_PokefanF::
