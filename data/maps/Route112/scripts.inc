@@ -99,34 +99,25 @@ Route112_EventScript_Shayla::
 	end
 
 Route112_Text_LeaderGoingToAwakenThing:
-	.string "Hey, man, is our leader really going\n"
-	.string "to awaken that thing?$"
+	.string "Is MAXIE really going to wake GROUDON?\pI've seen the drawing. There's a lot of\nit.$"
 
 Route112_Text_YeahWeNeedMeteorite:
-	.string "Sounds like it, yeah. But I heard\n"
-	.string "we need a METEORITE to do it.$"
+	.string "Later. First we're trying the METEORITE\nin the volcano.\pSee if we can dry the sea without\nbothering anyone enormous.$"
 
 Route112_Text_OhThatsWhyCrewWentToFallarbor:
-	.string "Oh, I get it now. That's why the rest\n"
-	.string "of the crew went out to FALLARBOR.$"
+	.string "That's why the others went to\nFALLARBOR.\pI thought they'd all forgotten the same\nsandwich.$"
 
 Route112_Text_CantLetAnyonePassUntilTheyreBack:
-	.string "You got it. And until they come back,\n"
-	.string "we're not to let anyone pass, right.$"
+	.string "We're guarding the CABLE CAR until they\nget back.\pNobody goes up. Even if they say\nthey're the mountain's friend.$"
 
 Route112_Text_NotEasyToGetBackToLavaridge:
-	.string "Eh, I'd like to get to MAUVILLE, but if\n"
-	.string "I went down these ledges, it'd be no\l"
-	.string "easy matter to get back to LAVARIDGE.$"
+	.string "These ledges lead down towards\nMAUVILLE.\pGetting back to LAVARIDGE takes the\nlong way round.\pGravity only sells singles.$"
 
 Route112_Text_MtChimneyCableCarSign:
-	.string "MT. CHIMNEY CABLE CAR\n"
-	.string "“A short walk {UP_ARROW} way!”$"
+	.string "MT. CHIMNEY CABLE CAR\n{UP_ARROW} THIS WAY\pThe cable is doing most of the work.$"
 
 Route112_Text_MtChimneySign:
-	.string "MT. CHIMNEY\p"
-	.string "“For LAVARIDGE TOWN or the summit,\n"
-	.string "please take the CABLE CAR.”$"
+	.string "MT. CHIMNEY\pTake the CABLE CAR for the summit and\nthe path down to LAVARIDGE.\pPlease remain smaller than the\nmountain.$"
 
 Route112_Text_RouteSignLavaridge:
 	.string "ROUTE 112\n"

@@ -173,5 +173,5 @@ SkyPillar_Top_Movement_CameraPanDown:
 	step_end
 
 SkyPillar_Top_Text_RayquazaFlewOff:
-	.string "The awakened RAYQUAZA flew off…$"
+	.string "RAYQUAZA opened one eye.\pFrom below came the sound of two\nancient POKéMON making a living room.\pRAYQUAZA went downstairs.$"
 

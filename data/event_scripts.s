@@ -859,16 +859,14 @@ gText_SelectWithoutRegisteredItem::
 	.string "registered to SELECT for easy use.$"
 
 gText_PokemonTrainerSchoolEmail::
-	.string "There's an e-mail from POKéMON TRAINER\n"
-	.string "SCHOOL.\p"
-	.string "… … … … … …\p"
-	.string "A POKéMON may learn up to four moves.\p"
-	.string "A TRAINER's expertise is tested on the\n"
-	.string "move sets chosen for POKéMON.\p"
-	.string "… … … … … …$"
+	.string "POKéMON TRAINER SCHOOL\p"
+	.string "A POKéMON can know up to four moves.\nChoose them carefully.\p"
+	.string "Please stop sending POTIONS by e-mail.\p"
+	.string "The attachment is damp.$"
 
 gText_PlayerHouseBootPC::
-	.string "{PLAYER} booted up the PC.$"
+	.string "{PLAYER} switched on the PC.\p"
+	.string "It was nearly awake already.$"
 
 gText_PokeblockLinkCanceled::
 	.string "The link was canceled.$"

@@ -237,51 +237,25 @@ Route118_EventScript_Deandre::
 	end
 
 Route118_Text_StevenQuestions:
-	.string "STEVEN: Hi, {PLAYER}{KUN}!\p"
-	.string "It's me, STEVEN!\n"
-	.string "We met in the cave near DEWFORD.\p"
-	.string "Have you met many kinds of POKéMON\n"
-	.string "since I last saw you?\p"
-	.string "There are many, many kinds of POKéMON\n"
-	.string "in this wide world of ours.\p"
-	.string "If you wanted to raise only your\n"
-	.string "favorites, that's fine.\p"
-	.string "Perhaps you find it more fun to raise\n"
-	.string "all sorts of POKéMON.\p"
-	.string "As a TRAINER of POKéMON,\n"
-	.string "what do you think?\p"
-	.string "Of course, it's not any of my business.\p"
-	.string "It would be nice if we were to meet\n"
-	.string "again somewhere.$"
+	.string "STEVEN: {PLAYER}. From the cave in\nDEWFORD.\pHave you been raising different\nPOKéMON? It's worth knowing what your\pteam can do.\pI've been looking for stones. One of\nthem had a man asleep on it. I'll come\pback.\pHead north onto ROUTE 119 if you're\ngoing to FORTREE. I'll see you further\palong.$"
 
 Route118_Text_YouAgreeGoodRodIsGood:
-	.string "Hmm!\n"
-	.string "A GOOD ROD is really good!\p"
-	.string "Wouldn't you agree?$"
+	.string "A GOOD ROD is good.\pThat's not an opinion. It's printed on\nit. Do you agree?$"
 
 Route118_Text_IdenticalMindsTakeThis:
-	.string "Hmm!\n"
-	.string "We're of identical minds!\p"
-	.string "Hmm!\n"
-	.string "Take this GOOD ROD!$"
+	.string "Then take this GOOD ROD.\pI like a customer who can read the\nevidence.$"
 
 Route118_Text_TryYourLuckFishing:
-	.string "Wherever there's water, try your luck\n"
-	.string "at fishing.$"
+	.string "Try fishing in different waters.\pThe fish haven't all agreed where to\nlive.$"
 
 Route118_Text_DontYouLikeToFish:
-	.string "Don't you like to fish?$"
+	.string "You disagree?\pI'll write to the rod company.$"
 
 Route118_Text_TryCatchingMonWithGoodRod:
-	.string "Try catching all sorts of POKéMON\n"
-	.string "with your GOOD ROD.$"
+	.string "A GOOD ROD can find POKéMON your OLD\nROD couldn't.\pSame water. More convincing string.$"
 
 Route118_Text_CanCrossRiversWithSurf:
-	.string "Even if there isn't a boat, you can\n"
-	.string "cross rivers and the sea if you have\l"
-	.string "a POKéMON that knows SURF.\p"
-	.string "POKéMON can be counted on to do so\n"
-	.string "much!$"
+	.string "A POKéMON with SURF can carry you over\nwater once you have the BALANCE BADGE.\pI prefer a boat, but mine won't fit in a\nball.$"
 
 Route118_Text_RouteSignMauville:
 	.string "ROUTE 118\n"
