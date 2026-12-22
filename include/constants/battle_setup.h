@@ -18,4 +18,9 @@
 // Added to a type when the script carries on after a loss
 #define TRAINER_BATTLE_PLAY_ON                          (1 << 7)
 
+// CheckPlayerCanBattleTrainer
+#define PLAYER_HAS_NO_USABLE_MON     0
+#define PLAYER_NEEDS_ANOTHER_MON     1
+#define PLAYER_CAN_BATTLE_TRAINER    2
+
 #endif // GUARD_CONSTANTS_BATTLE_SETUP_H
