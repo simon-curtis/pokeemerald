@@ -1601,6 +1601,34 @@
 	waitstate
 	.endm
 
+	@ Changes tiles of the current map for good: x, y and tile for each one.
+	@ A tile is a metatile id, plus 0xC00 when nothing can walk on it.
+	.macro change_tiles tiles:vararg
+	callnative ChangeTiles
+	.2byte \tiles
+	.2byte TILE_CHANGES_END
+	.endm
+
+	@ Keeps a character of the current map where they stand now, or puts them on a tile, for good.
+	@ With a direction they stand still and face that way from now on. Without one they keep moving as they do.
+	.macro settle_object localId:req, facing=DIR_NONE, x=WHERE_THEY_STAND, y=WHERE_THEY_STAND
+	callnative SettleObject
+	.2byte \localId
+	.byte \facing
+	.2byte \x
+	.2byte \y
+	.endm
+
+	@ Carries on for a boy, and goes to girl_script for a girl. Without one the script ends there for a girl.
+	.macro boy_or_girl girl_script=FALSE
+	checkplayergender
+	.if \girl_script == FALSE
+	goto_if_eq VAR_RESULT, FEMALE, EventScript_ReleaseAndEnd
+	.else
+	goto_if_eq VAR_RESULT, FEMALE, \girl_script
+	.endif
+	.endm
+
 	@ Sets a relative address to be used by the other vcommands as part of a Mystery Gift script.
 	.macro setvaddress pointer:req
 	.byte SCR_OP_SETVADDRESS
