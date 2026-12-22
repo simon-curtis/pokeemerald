@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_qol.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_controllers.h"
@@ -101,6 +102,8 @@ static void MoveSelectionDestroyCursorAt(u8);
 static void MoveSelectionDisplayPPNumber(void);
 static void MoveSelectionDisplayPPString(void);
 static void MoveSelectionDisplayMoveType(void);
+static void MoveSelectionDisplayInfo(void);
+static EWRAM_DATA bool8 sMoveInfoOpen = FALSE;
 static void MoveSelectionDisplayMoveNames(void);
 static void HandleMoveSwitching(void);
 static void SwitchIn_HandleSoundAndEnd(void);
@@ -472,6 +475,26 @@ static void HandleInputChooseMove(void)
 {
     bool32 canSelectTarget = FALSE;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+
+    if (sMoveInfoOpen)
+    {
+        if (JOY_NEW(R_BUTTON | A_BUTTON | B_BUTTON | SELECT_BUTTON))
+        {
+            sMoveInfoOpen = FALSE;
+            MoveSelectionDisplayMoveNames();
+            MoveSelectionCreateCursorAt(gMoveSelectionCursor[gActiveBattler], 0);
+            PlaySE(SE_SELECT);
+        }
+        return;
+    }
+    if (JOY_NEW(R_BUTTON))
+    {
+        sMoveInfoOpen = TRUE;
+        MoveSelectionDestroyCursorAt(gMoveSelectionCursor[gActiveBattler]);
+        MoveSelectionDisplayInfo();
+        PlaySE(SE_SELECT);
+        return;
+    }
 
     if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
@@ -1453,16 +1476,50 @@ static void PlayerHandleYesNoInput(void)
     }
 }
 
+// Mixed double-battle matchups stay neutral here; R shows each opponent.
+static u8 *MoveSelectionTextColors(u8 *dest, u16 move)
+{
+    u8 i, first = 255, mult, color = 13, shadow = 15;
+    if (move != MOVE_NONE && QolMovePower(move, gActiveBattler) != 0)
+    {
+        for (i = 0; i < gBattlersCount; i++)
+        {
+            if (GetBattlerSide(i) == GetBattlerSide(gActiveBattler)
+                || (gAbsentBattlerFlags & gBitTable[i]) || !gBattleMons[i].hp)
+                continue;
+            mult = QolTypeMatchup(move, gActiveBattler, i);
+            if (first == 255)
+                first = mult;
+            else if (first != mult)
+            {
+                first = 255;
+                break;
+            }
+        }
+        if (first == 0) { color = 1; shadow = 2; }
+        else if (first < 4) { color = 3; shadow = 4; }
+        else if (first != 255 && first > 4) { color = 5; shadow = 6; }
+    }
+    *dest++ = EXT_CTRL_CODE_BEGIN;
+    *dest++ = EXT_CTRL_CODE_COLOR_HIGHLIGHT_SHADOW;
+    *dest++ = color;
+    *dest++ = 14;
+    *dest++ = shadow;
+    return dest;
+}
+
 static void MoveSelectionDisplayMoveNames(void)
 {
     s32 i;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+    static const u16 sSuperEffectiveColors[] = { RGB(0, 18, 6), RGB(0, 10, 3) };
     gNumberOfMovesToChoose = 0;
+    LoadPalette(sSuperEffectiveColors, BG_PLTT_ID(5) + 5, sizeof(sSuperEffectiveColors));
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         MoveSelectionDestroyCursorAt(i);
-        StringCopy(gDisplayedStringBattle, gMoveNames[moveInfo->moves[i]]);
+        StringCopy(MoveSelectionTextColors(gDisplayedStringBattle, moveInfo->moves[i]), gMoveNames[moveInfo->moves[i]]);
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
         if (moveInfo->moves[i] != MOVE_NONE)
@@ -1472,7 +1529,8 @@ static void MoveSelectionDisplayMoveNames(void)
 
 static void MoveSelectionDisplayPPString(void)
 {
-    StringCopy(gDisplayedStringBattle, gText_MoveInterfacePP);
+    static const u8 sInfoHint[] = _("R:Info");
+    StringCopy(gDisplayedStringBattle, sInfoHint);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP);
 }
 
@@ -1498,13 +1556,82 @@ static void MoveSelectionDisplayMoveType(void)
     u8 *txtPtr;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
 
-    txtPtr = StringCopy(gDisplayedStringBattle, gText_MoveInterfaceType);
+    txtPtr = MoveSelectionTextColors(gDisplayedStringBattle, moveInfo->moves[gMoveSelectionCursor[gActiveBattler]]);
+    txtPtr = StringCopy(txtPtr, gText_MoveInterfaceType);
     *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;
     *(txtPtr)++ = EXT_CTRL_CODE_FONT;
     *(txtPtr)++ = FONT_NORMAL;
 
-    StringCopy(txtPtr, gTypeNames[gBattleMoves[moveInfo->moves[gMoveSelectionCursor[gActiveBattler]]].type]);
+    StringCopy(txtPtr, gTypeNames[QolMoveType(moveInfo->moves[gMoveSelectionCursor[gActiveBattler]], gActiveBattler)]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+}
+
+static void MoveSelectionPrintInfoLine(const u8 *text, u8 window)
+{
+    u8 buffer[100];
+    buffer[0] = EXT_CTRL_CODE_BEGIN;
+    buffer[1] = EXT_CTRL_CODE_FONT;
+    buffer[2] = FONT_SMALL;
+    StringCopy(buffer + 3, text);
+    BattlePutTextOnWindow(buffer, window);
+}
+
+static void MoveSelectionDisplayInfo(void)
+{
+    static const u8 sPower[] = _("P");
+    static const u8 sAccuracy[] = _(" A");
+    static const u8 sVariable[] = _("var");
+    static const u8 sDash[] = _("--");
+    static const u8 sPhysical[] = _("Physical");
+    static const u8 sSpecial[] = _("Special");
+    static const u8 sStatus[] = _("Status");
+    static const u8 sStab[] = _(" STAB");
+    static const u8 sTypeOnly[] = _("Matchup");
+    static const u8 sNotDamage[] = _("No damage");
+    static const u8 sFoe1[] = _("Foe1 ");
+    static const u8 sFoe2[] = _("Foe2 ");
+    static const u8 s0[] = _("x0");
+    static const u8 sQuarter[] = _("x0.25");
+    static const u8 sHalf[] = _("x0.5");
+    static const u8 s1[] = _("x1");
+    static const u8 s2[] = _("x2");
+    static const u8 s4[] = _("x4");
+    struct ChooseMoveStruct *info = (struct ChooseMoveStruct *)&gBattleBufferA[gActiveBattler][4];
+    u16 move = info->moves[gMoveSelectionCursor[gActiveBattler]];
+    u16 power = QolMovePower(move, gActiveBattler);
+    u8 type = QolMoveType(move, gActiveBattler);
+    u8 i, target;
+    u8 *end = StringCopy(gDisplayedStringBattle, sPower);
+    if (power <= 1)
+        end = StringCopy(end, power ? sVariable : sDash);
+    else
+        end = ConvertIntToDecimalStringN(end, power, STR_CONV_MODE_LEFT_ALIGN, 3);
+    end = StringCopy(end, sAccuracy);
+    if (gBattleMoves[move].accuracy)
+        ConvertIntToDecimalStringN(end, gBattleMoves[move].accuracy, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else
+        StringCopy(end, sDash);
+    MoveSelectionPrintInfoLine(gDisplayedStringBattle, B_WIN_MOVE_NAME_1);
+    StringCopy(gDisplayedStringBattle, !power ? sStatus : IS_TYPE_PHYSICAL(type) ? sPhysical : sSpecial);
+    if (power > 1 && (gBattleMons[gActiveBattler].types[0] == type || gBattleMons[gActiveBattler].types[1] == type))
+        StringAppend(gDisplayedStringBattle, sStab);
+    MoveSelectionPrintInfoLine(gDisplayedStringBattle, B_WIN_MOVE_NAME_2);
+    for (i = 0; i < 2; i++)
+    {
+        target = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT + i * 2);
+        if (target >= gBattlersCount || (gAbsentBattlerFlags & gBitTable[target]) || !gBattleMons[target].hp)
+            StringCopy(gDisplayedStringBattle, sTypeOnly);
+        else if (!power)
+            StringCopy(gDisplayedStringBattle, sNotDamage);
+        else
+        {
+            u8 mult = QolTypeMatchup(move, gActiveBattler, target);
+            const u8 *label = mult == 0 ? s0 : mult == 1 ? sQuarter : mult == 2 ? sHalf : mult == 8 ? s2 : mult == 16 ? s4 : s1;
+            end = StringCopy(gDisplayedStringBattle, i ? sFoe2 : sFoe1);
+            StringCopy(end, label);
+        }
+        MoveSelectionPrintInfoLine(gDisplayedStringBattle, B_WIN_MOVE_NAME_3 + i);
+    }
 }
 
 static void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
@@ -2628,6 +2755,7 @@ static void PlayerChooseMoveInBattlePalace(void)
 
 static void PlayerHandleChooseMove(void)
 {
+    sMoveInfoOpen = FALSE;
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
     {
         *(gBattleStruct->arenaMindPoints + gActiveBattler) = 8;
