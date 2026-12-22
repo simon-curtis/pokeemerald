@@ -27,6 +27,7 @@
 #include "constants/battle_anim.h"
 #include "overworld.h"
 #include "string_util.h"
+#include "test_start.h"
 
 /*
     The intro is grouped into the following scenes
@@ -1075,14 +1076,14 @@ static const u8 sSkippedIntroPlayerName[] = _("PLAYER");
 
 static void CB2_StartWithoutIntro(void)
 {
-    if (gSaveFileStatus == SAVE_STATUS_OK)
+    if (!gTestStart.active && gSaveFileStatus == SAVE_STATUS_OK)
     {
         SetMainCallback2(CB2_ContinueSavedGame);
         return;
     }
     gSaveBlock2Ptr->playerGender = MALE;
     StringCopy(gSaveBlock2Ptr->playerName, sSkippedIntroPlayerName);
-    SetMainCallback2(CB2_NewGame);
+    SetMainCallback2(gTestStart.active ? CB2_NewTestGame : CB2_NewGame);
 }
 
 static u8 SetUpCopyrightScreen(void)
@@ -1134,7 +1135,7 @@ static u8 SetUpCopyrightScreen(void)
     case COPYRIGHT_START_INTRO:
         if (UpdatePaletteFade())
             break;
-        if (SKIP_INTRO)
+        if (SKIP_INTRO || gTestStart.active)
         {
             SetMainCallback2(CB2_StartWithoutIntro);
         }
