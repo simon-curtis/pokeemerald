@@ -270,10 +270,11 @@ static void PrintEggMemo(void);
 static void Task_PrintSkillsPage(u8);
 static void PrintHeldItemName(void);
 static void PrintSkillsPageText(void);
+static EWRAM_DATA u8 sStatView = 0;
 static void PrintRibbonCount(void);
-static void BufferLeftColumnStats(void);
+
 static void PrintLeftColumnStats(void);
-static void BufferRightColumnStats(void);
+
 static void PrintRightColumnStats(void);
 static void PrintExpPointsNextLevel(void);
 static void PrintBattleMoves(void);
@@ -745,8 +746,6 @@ static const TaskFunc sTextPrinterTasks[] =
 
 static const u8 sMemoNatureTextColor[] = _("{COLOR LIGHT_RED}{SHADOW GREEN}");
 static const u8 sMemoMiscTextColor[] = _("{COLOR WHITE}{SHADOW DARK_GRAY}"); // This is also affected by palettes, apparently
-static const u8 sStatsLeftColumnLayout[] = _("{DYNAMIC 0}/{DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
-static const u8 sStatsRightColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
 static const u8 sMovesPPLayout[] = _("{PP}{DYNAMIC 0}/{DYNAMIC 1}");
 
 #define TAG_MOVE_SELECTOR 30000
@@ -1099,6 +1098,7 @@ static const u16 sMarkings_Pal[] = INCGFX_U16("graphics/summary_screen/markings.
 // code
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
+    sStatView = 0;
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
     sMonSummaryScreen->mode = mode;
     sMonSummaryScreen->monList.mons = mons;
@@ -1551,7 +1551,13 @@ static void Task_HandleInput(u8 taskId)
         }
         else if (JOY_NEW(A_BUTTON))
         {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_SKILLS)
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
+            {
+                sStatView = (sStatView + 1) % 3;
+                PlaySE(SE_SELECT);
+                PrintSkillsPageText();
+            }
+            else
             {
                 if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
                 {
@@ -3110,7 +3116,17 @@ static void PrintMonAbilityName(void)
 static void PrintMonAbilityDescription(void)
 {
     u8 ability = GetAbilityBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilityDescriptionPointers[ability], 0, 17, 0, 0);
+    static const u8 sChlamydia[] = _("CHLAMYDIA: HP loss");
+    static const u8 sAids[] = _("AIDS: HP loss");
+    static const u8 sTreated[] = _("AIDS: treated");
+    const u8 *description = gAbilityDescriptionPointers[ability];
+    switch (sMonSummaryScreen->currentMon.box.infection)
+    {
+    case INFECTION_CHLAMYDIA: description = sChlamydia; break;
+    case INFECTION_AIDS: description = sAids; break;
+    case INFECTION_AIDS_TREATED: description = sTreated; break;
+    }
+    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), description, 0, 17, 0, 0);
 }
 
 static void BufferMonTrainerMemo(void)
@@ -3167,7 +3183,12 @@ static void BufferMonTrainerMemo(void)
 
 static void PrintMonTrainerMemo(void)
 {
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), gStringVar4, 0, 1, 0, 0);
+    static const u8 sText_Pronouns[] = _("\nPronouns: ");
+    u8 windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO);
+    StringAppend(gStringVar4, sText_Pronouns);
+    StringAppend(gStringVar4, GetMonPronouns(&sMonSummaryScreen->currentMon));
+    // Four 12-pixel lines fit the existing 48-pixel memo window.
+    AddTextPrinterParameterized4(windowId, FONT_SMALL, 0, 0, 0, 0, sTextColors[0], 0, gStringVar4);
 }
 
 static void BufferNatureString(void)
@@ -3295,52 +3316,30 @@ static void PrintEggMemo(void)
         text = gText_OddEggFoundByCouple;
     }
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), text, 0, 1, 0, 0);
+    StringCopy(gStringVar4, text);
+    PrintMonTrainerMemo();
 }
 
 static void PrintSkillsPageText(void)
 {
+    static const u8 sStats[] = _("STATS  A: IVs");
+    static const u8 sIVs[] = _("IVs /31  A: EVs");
+    static const u8 sEVs[] = _("EVs /255  A: Stats");
+    const u8 *title = sStatView == 0 ? sStats : sStatView == 1 ? sIVs : sEVs;
+    FillWindowPixelBuffer(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE, PIXEL_FILL(0));
+    AddTextPrinterParameterized4(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE, FONT_SMALL, 1, 1, 0, 0, sTextColors[1], TEXT_SKIP_DRAW, title);
+    CopyWindowToVram(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE, COPYWIN_GFX);
     PrintHeldItemName();
     PrintRibbonCount();
-    BufferLeftColumnStats();
     PrintLeftColumnStats();
-    BufferRightColumnStats();
     PrintRightColumnStats();
     PrintExpPointsNextLevel();
 }
 
 static void Task_PrintSkillsPage(u8 taskId)
 {
-    s16 *data = gTasks[taskId].data;
-
-    switch (data[0])
-    {
-    case 1:
-        PrintHeldItemName();
-        break;
-    case 2:
-        PrintRibbonCount();
-        break;
-    case 3:
-        BufferLeftColumnStats();
-        break;
-    case 4:
-        PrintLeftColumnStats();
-        break;
-    case 5:
-        BufferRightColumnStats();
-        break;
-    case 6:
-        PrintRightColumnStats();
-        break;
-    case 7:
-        PrintExpPointsNextLevel();
-        break;
-    case 8:
-        DestroyTask(taskId);
-        return;
-    }
-    data[0]++;
+    PrintSkillsPageText();
+    DestroyTask(taskId);
 }
 
 static void PrintHeldItemName(void)
@@ -3372,6 +3371,22 @@ static void PrintRibbonCount(void)
 {
     const u8 *text;
     int x;
+    u8 windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    if (sStatView == 2)
+    {
+        static const u8 sEV[] = _("EV ");
+        static const u8 sLimit[] = _("/510");
+        u16 total = 0;
+        u8 i;
+        u8 *end = StringCopy(gStringVar1, sEV);
+        for (i = 0; i < 6; i++)
+            total += GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HP_EV + i);
+        end = ConvertIntToDecimalStringN(end, total, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringCopy(end, sLimit);
+        PrintTextOnWindow(windowId, gStringVar1, 6, 1, 0, 0);
+        return;
+    }
 
     if (sMonSummaryScreen->summary.ribbonCount == 0)
     {
@@ -3388,52 +3403,58 @@ static void PrintRibbonCount(void)
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
 }
 
-static void BufferLeftColumnStats(void)
+// Stat indices use the engine order: HP, Atk, Def, Speed, Sp.Atk, Sp.Def.
+static u16 SummaryStatValue(u8 stat)
 {
-    u8 *currentHPString = Alloc(8);
-    u8 *maxHPString = Alloc(8);
-    u8 *attackString = Alloc(8);
-    u8 *defenseString = Alloc(8);
+    if (sStatView == 1)
+        return GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HP_IV + stat);
+    if (sStatView == 2)
+        return GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HP_EV + stat);
+    switch (stat)
+    {
+    case 0: return sMonSummaryScreen->summary.maxHP;
+    case 1: return sMonSummaryScreen->summary.atk;
+    case 2: return sMonSummaryScreen->summary.def;
+    case 3: return sMonSummaryScreen->summary.speed;
+    case 4: return sMonSummaryScreen->summary.spatk;
+    default: return sMonSummaryScreen->summary.spdef;
+    }
+}
 
-    ConvertIntToDecimalStringN(currentHPString, sMonSummaryScreen->summary.currentHP, STR_CONV_MODE_RIGHT_ALIGN, 3);
-    ConvertIntToDecimalStringN(maxHPString, sMonSummaryScreen->summary.maxHP, STR_CONV_MODE_RIGHT_ALIGN, 3);
-    ConvertIntToDecimalStringN(attackString, sMonSummaryScreen->summary.atk, STR_CONV_MODE_RIGHT_ALIGN, 7);
-    ConvertIntToDecimalStringN(defenseString, sMonSummaryScreen->summary.def, STR_CONV_MODE_RIGHT_ALIGN, 7);
-
-    DynamicPlaceholderTextUtil_Reset();
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, currentHPString);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, maxHPString);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, attackString);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(3, defenseString);
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsLeftColumnLayout);
-
-    Free(currentHPString);
-    Free(maxHPString);
-    Free(attackString);
-    Free(defenseString);
+static void PrintSummaryStat(u8 windowId, u8 stat, u8 y)
+{
+    u8 text[24];
+    u8 *end = text;
+    s8 nature = stat == 0 ? 0 : gNatureStatTable[sMonSummaryScreen->summary.nature][stat - 1];
+    if (stat == 0 && sStatView == 0)
+    {
+        end = ConvertIntToDecimalStringN(end, sMonSummaryScreen->summary.currentHP, STR_CONV_MODE_LEFT_ALIGN, 3);
+        *end++ = CHAR_SLASH;
+    }
+    if (sStatView == 0 && nature != 0)
+        *end++ = nature > 0 ? CHAR_PLUS : CHAR_HYPHEN;
+    ConvertIntToDecimalStringN(end, SummaryStatValue(stat), STR_CONV_MODE_LEFT_ALIGN, 3);
+    AddTextPrinterParameterized4(windowId, FONT_SMALL, 1, y, 0, 0, sTextColors[nature > 0 ? 2 : nature < 0 ? 3 : 0], TEXT_SKIP_DRAW, text);
 }
 
 static void PrintLeftColumnStats(void)
 {
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), gStringVar4, 4, 1, 0, 0);
-}
-
-static void BufferRightColumnStats(void)
-{
-    ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.spatk, STR_CONV_MODE_RIGHT_ALIGN, 3);
-    ConvertIntToDecimalStringN(gStringVar2, sMonSummaryScreen->summary.spdef, STR_CONV_MODE_RIGHT_ALIGN, 3);
-    ConvertIntToDecimalStringN(gStringVar3, sMonSummaryScreen->summary.speed, STR_CONV_MODE_RIGHT_ALIGN, 3);
-
-    DynamicPlaceholderTextUtil_Reset();
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, gStringVar2);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, gStringVar3);
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsRightColumnLayout);
+    u8 windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    PrintSummaryStat(windowId, 0, 1);
+    PrintSummaryStat(windowId, 1, 17);
+    PrintSummaryStat(windowId, 2, 33);
+    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static void PrintRightColumnStats(void)
 {
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), gStringVar4, 2, 1, 0, 0);
+    u8 windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    PrintSummaryStat(windowId, 4, 1);
+    PrintSummaryStat(windowId, 5, 17);
+    PrintSummaryStat(windowId, 3, 33);
+    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static void PrintExpPointsNextLevel(void)

@@ -5533,6 +5533,19 @@ u8 *UseStatIncreaseItem(u16 itemId)
     return gDisplayedStringBattle;
 }
 
+const u8 *GetMonPronouns(struct Pokemon *mon)
+{
+    static const u8 sHeHim[] = _("he/him");
+    static const u8 sSheHer[] = _("she/her");
+    static const u8 sTheyThem[] = _("they/them");
+    static const u8 *const pronouns[] = { sHeHim, sSheHer, sTheyThem };
+    // Personality is already random and saved with every Pokemon. Using its
+    // upper half keeps this stable without changing save data or battle RNG.
+    // It is independent of the species' existing gender/breeding rules.
+    u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    return pronouns[(personality >> 16) % ARRAY_COUNT(pronouns)];
+}
+
 u8 GetNature(struct Pokemon *mon)
 {
     return GetMonData(mon, MON_DATA_PERSONALITY, 0) % NUM_NATURES;
