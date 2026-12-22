@@ -3378,7 +3378,7 @@ static void Task_InitUnionRoom(u8 taskId)
 
 bool16 BufferUnionRoomPlayerName(void)
 {
-    if (sUnionRoomPlayerName[0] != EOS)
+    if (sUnionRoomPlayerName[0] != EOS && sUnionRoomPlayerName[0] != CHAR_SPACE)
     {
         StringCopy(gStringVar1, sUnionRoomPlayerName);
         sUnionRoomPlayerName[0] = EOS;
