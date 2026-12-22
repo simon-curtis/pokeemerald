@@ -28,6 +28,7 @@
 #include "overworld.h"
 #include "string_util.h"
 #include "test_start.h"
+#include "starting_player.h"
 
 /*
     The intro is grouped into the following scenes
@@ -1072,7 +1073,7 @@ static void SerialCB_CopyrightScreen(void)
     GameCubeMultiBoot_HandleSerialInterrupt(&gMultibootProgramStruct);
 }
 
-static const u8 sSkippedIntroPlayerName[] = _("PLAYER");
+static const u8 sStartingPlayerName[] = STARTING_PLAYER_NAME;
 
 static void CB2_StartWithoutIntro(void)
 {
@@ -1081,8 +1082,8 @@ static void CB2_StartWithoutIntro(void)
         SetMainCallback2(CB2_ContinueSavedGame);
         return;
     }
-    gSaveBlock2Ptr->playerGender = MALE;
-    StringCopy(gSaveBlock2Ptr->playerName, sSkippedIntroPlayerName);
+    gSaveBlock2Ptr->playerGender = STARTING_PLAYER_GENDER;
+    StringCopy(gSaveBlock2Ptr->playerName, sStartingPlayerName);
     SetMainCallback2(gTestStart.active ? CB2_NewTestGame : CB2_NewGame);
 }
 
