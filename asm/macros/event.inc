@@ -1553,11 +1553,25 @@
 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, .Lbeaten_\@
 	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, .Lbeaten_\@
 	.if \escaped_script == FALSE
-	goto EventScript_EndAfterEscape
+	goto EventScript_ReleaseAndEnd
 	.else
 	goto \escaped_script
 	.endif
 .Lbeaten_\@:
+	.endm
+
+	@ Evolves the first Pokemon of a species in the party into any other species, with the evolution scene.
+	@ The player cannot stop it. Goes to missing_script when the party has none. Without one the script ends there.
+	.macro evolve_mon species:req, into:req, missing_script=FALSE
+	setorcopyvar VAR_0x8004, \species
+	setorcopyvar VAR_0x8005, \into
+	callnative EvolvePartyMon
+	.if \missing_script == FALSE
+	goto_if_eq VAR_RESULT, FALSE, EventScript_ReleaseAndEnd
+	.else
+	goto_if_eq VAR_RESULT, FALSE, \missing_script
+	.endif
+	waitstate
 	.endm
 
 	@ Sets a relative address to be used by the other vcommands as part of a Mystery Gift script.
