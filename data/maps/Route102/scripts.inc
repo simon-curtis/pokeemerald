@@ -107,3 +107,13 @@ Route102_Text_RouteSignOldale:
 Route102_Text_RouteSignPetalburg:
 	.string "ROUTE 102\n"
 	.string "{LEFT_ARROW} PETALBURG CITY$"
+
+Route102_EventScript_CarolReader::
+	lock
+	faceplayer
+	msgbox Route102_Text_Carol, MSGBOX_DEFAULT
+	release
+	end
+
+Route102_Text_Carol:
+	.string "Away in a manger, no crib for a bed,\nThe little Lord Jesus laid down His\psweet head.\nThe stars in the bright sky looked down\pwhere He lay,\nThe little Lord Jesus asleep on the hay.\pThe cattle are lowing, the baby awakes,\nBut little Lord Jesus, no crying He\pmakes.\nI love Thee, Lord Jesus! Look down from\pthe sky,\nAnd stay by my cradle till morning is\pnigh.\pBe near me, Lord Jesus; I ask Thee to\nstay\pClose by me forever, and love me, I pray.\nBless all the dear children in Thy\ptender care,\nAnd fit us for heaven to live with Thee\pthere.$"

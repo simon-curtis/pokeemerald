@@ -25,6 +25,7 @@ Route103_EventScript_Rival::
 	end
 
 Route103_EventScript_RivalMay::
+	call Route103_EventScript_ReadingBook
 	msgbox Route103_Text_MayRoute103Pokemon, MSGBOX_DEFAULT
 	closemessage
 	playbgm MUS_ENCOUNTER_MAY, TRUE
@@ -277,67 +278,58 @@ Route103_EventScript_Isabelle::
 	end
 
 Route103_Text_MayRoute103Pokemon:
-	.string "MAY: Let's see… The POKéMON found\n"
-	.string "on ROUTE 103 include…$"
+	.string "MAY: Grass. Water.\pThere's another grass under this one.$"
 
 Route103_Text_MayLetsBattle:
-	.string "Oh, hi, {PLAYER}{KUN}!\p"
-	.string "…Oh, I see, my dad gave you\n"
-	.string "a POKéMON as a gift.\p"
-	.string "Since we're here, let's have a quick\n"
-	.string "battle!\p"
-	.string "I'll give you a taste of what being\n"
-	.string "a TRAINER is like.$"
+	.string "MAY: {PLAYER}! You got a POKéMON out of\nDad's bag man.\pLet's battle.\pLoser has to be Dad for ten minutes.\pI've done it twice today. My pockets are\nfull of keys.$"
 
 Route103_Text_MayDefeated:
-	.string "Wow! That's great!\n"
-	.string "{PLAYER}{KUN}, you're pretty good!$"
+	.string "Fine.\nEat your vegetables.$"
 
 Route103_Text_MayTimeToHeadBack:
-	.string "MAY: I think I know why my dad has\n"
-	.string "an eye out for you now.\p"
-	.string "I mean, you just got that POKéMON,\n"
-	.string "but it already likes you.\p"
-	.string "You might be able to befriend any\n"
-	.string "kind of POKéMON easily.\p"
-	.string "Well, it's time to head back to\n"
-	.string "the LAB.$"
+	.string "MAY: I'm disappointed in the\nthermostat.\pIs that a Dad thing?\pLet's go back to the LAB. The real one\ncan finish my shift.$"
 
 Route103_Text_BrendanRoute103Pokemon:
-	.string "BRENDAN: Okay, so it's this one and\n"
-	.string "that one that live on ROUTE 103…$"
+	.string "BRENDAN: Three POKéMON. One rock.\pFour POKéMON if the rock admits it.$"
 
 Route103_Text_BrendanLetsBattle:
-	.string "Hey, it's {PLAYER}!\p"
-	.string "…Oh, yeah, Dad gave you a POKéMON.\p"
-	.string "Since we're here, how about a little\n"
-	.string "battle?\p"
-	.string "I'll teach you what being a TRAINER's\n"
-	.string "about!$"
+	.string "BRENDAN: {PLAYER}. Good. You've got a\nPOKéMON.\pBattle me. Loser has to be Dad for ten\nminutes.\pNo growing another one. We're doing this\nproperly.$"
 
 Route103_Text_BrendanDefeated:
-	.string "Huh, {PLAYER}, you're not too shabby.$"
+	.string "Who's touched the heating?$"
 
 Route103_Text_BrendanTimeToHeadBack:
-	.string "BRENDAN: I think I get it.\n"
-	.string "I think I know why my dad has his eye\l"
-	.string "out for you now.\p"
-	.string "Look, your POKéMON already likes you,\n"
-	.string "even though you just got it.\p"
-	.string "{PLAYER}, I get the feeling that you\n"
-	.string "could befriend any POKéMON with ease.\p"
-	.string "We should head back to the LAB.$"
+	.string "BRENDAN: I'm going to stand in a doorway\nand ask what you're doing.\pActually, let's go back to the LAB.\pDad can be Dad. He's got the shoes for\nit.$"
 
 Route103_Text_ShouldHaveBroughtPotion:
-	.string "My POKéMON is staggeringly tired…\n"
-	.string "I should have brought a POTION…$"
+	.string "My POKéMON needs a POTION.\pThe man in OLDALE told me soup would do.\pNow it's tired and full of leek.$"
 
 Route103_Text_ShortcutToOldale:
-	.string "If you cross the sea from here,\n"
-	.string "it'll be a shortcut to OLDALE TOWN.\p"
-	.string "Fufufu, that's useful, isn't it?$"
+	.string "With SURF, you can cross the water here\nas a shortcut to OLDALE.\pMind the deep bits.\pThat's where they keep the spare wet.$"
 
 Route103_Text_RouteSign:
-	.string "ROUTE 103\n"
-	.string "{DOWN_ARROW} OLDALE TOWN$"
+	.string "ROUTE 103\n{DOWN_ARROW} OLDALE TOWN\pWater continues underneath.$"
 
+
+Route103_EventScript_ApproachMay::
+	lockall
+	call Route103_EventScript_ReadingBook
+	releaseall
+	end
+
+Route103_EventScript_ReadingBook::
+	goto_if_set FLAG_HEARD_MAY_READING_BOOK, Route103_EventScript_ReadingBookDone
+	goto_if_set FLAG_HIDE_ROUTE_103_RIVAL, Route103_EventScript_ReadingBookDone
+	goto_if_set FLAG_DEFEATED_RIVAL_ROUTE103, Route103_EventScript_ReadingBookDone
+	checkplayergender
+	goto_if_eq VAR_RESULT, FEMALE, Route103_EventScript_ReadingBookDone
+	setflag FLAG_HEARD_MAY_READING_BOOK
+	playse SE_PIN
+	applywaitmovement LOCALID_PLAYER, Common_Movement_ExclamationMark
+	msgbox Route103_Text_ReadingBook, MSGBOX_DEFAULT
+	closemessage
+Route103_EventScript_ReadingBookDone:
+	return
+
+Route103_Text_ReadingBook:
+	.string "There's a weird noise coming from MAY.\pShe must be reading a really good book.$"

@@ -1,8 +1,11 @@
 OldaleTown_MapScripts::
+	map_script MAP_SCRIPT_ON_FRAME_TABLE, OldaleTown_BirchOnFrame
 	map_script MAP_SCRIPT_ON_TRANSITION, OldaleTown_OnTransition
 	.byte 0
 
 OldaleTown_OnTransition:
+	compare VAR_OLDALE_BIRCH_STAGE, 5
+	call_if_eq OldaleTown_EventScript_RetryBirch
 	call Common_EventScript_SetupRivalGfxId
 	setflag FLAG_VISITED_OLDALE_TOWN
 	call_if_unset FLAG_ADVENTURE_STARTED, OldaleTown_EventScript_BlockWestEntrance
@@ -329,58 +332,108 @@ OldaleTown_Movement_ReturnToOriginalPosition:
 	step_end
 
 OldaleTown_Text_SavingMyProgress:
-	.string "I want to take a rest, so I'm saving my\n"
-	.string "progress.$"
+	.string "I save before every battle.\pMy wife says it is unhealthy.\pShe has said it six times today.$"
 
 OldaleTown_Text_IWorkAtPokemonMart:
-	.string "Hi!\n"
-	.string "I work at a POKéMON MART.\p"
-	.string "Can I get you to come with me?$"
+	.string "You. You look full of blood.\pCome to the MART. We've got something\nthat goes with that.$"
 
 OldaleTown_Text_ThisIsAPokemonMart:
-	.string "This is a POKéMON MART.\n"
-	.string "Just look for our blue roof.\p"
-	.string "We sell a variety of goods including\n"
-	.string "POKé BALLS for catching POKéMON.\p"
-	.string "Here, I'd like you to have this as\n"
-	.string "a promotional item.$"
+	.string "Blue roof. That's us.\pWe sell POKé BALLS and medicine.\pHere. Free soup.$"
 
 OldaleTown_Text_PotionExplanation:
-	.string "A POTION can be used anytime, so it's\n"
-	.string "even more useful than a POKéMON CENTER\l"
-	.string "in certain situations.$"
+	.string "The label says POTION.\pUse it from your BAG to restore a\nPOKéMON's HP.\pThat's what soup does.\pDon't let the nurse boil you.$"
 
 OldaleTown_Text_WaitDontComeInHere:
-	.string "Aaaaah! Wait!\n"
-	.string "Please don't come in here.\p"
-	.string "I just discovered the footprints of\n"
-	.string "a rare POKéMON!\p"
-	.string "Wait until I finish sketching\n"
-	.string "them, okay?$"
+	.string "STOP.\pThese footprints are still attached to\nsomething.\pI can't see it but it's standing on my\nsandwich.\pUse the north road for now.$"
 
 OldaleTown_Text_DiscoveredFootprints:
-	.string "I just discovered the footprints of\n"
-	.string "a rare POKéMON!\p"
-	.string "Wait until I finish sketching\n"
-	.string "them, okay?$"
+	.string "I'm drawing the footprints.\pIf I finish, legally I get the feet.$"
 
 OldaleTown_Text_FinishedSketchingFootprints:
-	.string "I finished sketching the footprints of\n"
-	.string "a rare POKéMON.\p"
-	.string "But it turns out they were only my\n"
-	.string "own footprints…$"
+	.string "They were my footprints.\pI've confiscated my shoes.\pYou can go west now.$"
 
 OldaleTown_Text_MayLetsGoBack:
-	.string "MAY: {PLAYER}{KUN}!\n"
-	.string "Over here!\l"
-	.string "Let's hurry home!$"
+	.string "MAY: {PLAYER}! We're going back to Dad's\nLAB.\pWalk normally. They'll make us buy one if\nwe look interested.$"
 
 OldaleTown_Text_BrendanLetsGoBack:
-	.string "BRENDAN: I'm heading back to my dad's\n"
-	.string "LAB now.\l"
-	.string "{PLAYER}, you should hustle back, too.$"
+	.string "BRENDAN: Back to Dad's LAB.\pThe shop ones aren't him.\pHe comes with more grass.$"
 
 OldaleTown_Text_TownSign:
-	.string "OLDALE TOWN\n"
-	.string "“Where things start off scarce.”$"
+	.string "OLDALE TOWN\pNo loose Thursdays.$"
 
+
+OldaleTown_EventScript_DadShowroomSign::
+	msgbox OldaleTown_Text_DadShowroom, MSGBOX_SIGN
+	end
+
+OldaleTown_EventScript_Dave::
+	lock
+	faceplayer
+	random 3
+	goto_if_eq VAR_RESULT, 0, OldaleTown_EventScript_DaveSoup
+	goto_if_eq VAR_RESULT, 1, OldaleTown_EventScript_DaveDad
+	msgbox OldaleTown_Text_DaveNurse, MSGBOX_DEFAULT
+	release
+	end
+
+OldaleTown_EventScript_DaveSoup:
+	msgbox OldaleTown_Text_DaveSoup, MSGBOX_DEFAULT
+	release
+	end
+
+OldaleTown_EventScript_DaveDad:
+	msgbox OldaleTown_Text_DaveDad, MSGBOX_DEFAULT
+	release
+	end
+
+OldaleTown_Text_DadShowroom:
+	.string "DADS\pPlease wipe your son.$"
+
+OldaleTown_Text_DaveSoup:
+	.string "DAVE: he gave me soup too\nwhere do i equip it$"
+
+OldaleTown_Text_DaveDad:
+	.string "DAVE: borrowed a dad\nhe disconnected immediately$"
+
+OldaleTown_Text_DaveNurse:
+	.string "DAVE: sold the fridge to pay the nurse\pDAVE: milk is on borrowed time$"
+
+OldaleTown_BirchOnFrame:
+	map_script_2 VAR_OLDALE_BIRCH_STAGE, 0, OldaleTown_EventScript_BirchHatches
+	map_script_2 VAR_OLDALE_BIRCH_STAGE, 1, OldaleTown_EventScript_BirchHatches
+	map_script_2 VAR_OLDALE_BIRCH_STAGE, 2, OldaleTown_EventScript_BirchHatches
+	map_script_2 VAR_OLDALE_BIRCH_STAGE, 3, OldaleTown_EventScript_BirchHatches
+	.2byte 0
+
+OldaleTown_EventScript_BirchHatches::
+	lockall
+	special GiveBirchFromEgg
+	compare VAR_RESULT, 2
+	goto_if_eq OldaleTown_EventScript_NoRoomForBirch
+	setvar VAR_OLDALE_BIRCH_STAGE, 4
+	msgbox OldaleTown_Text_SurpriseEgg, MSGBOX_DEFAULT
+	closemessage
+	special BirchHatchScene
+	waitstate
+	msgbox OldaleTown_Text_BirchStays, MSGBOX_DEFAULT
+	releaseall
+	end
+
+OldaleTown_EventScript_NoRoomForBirch:
+	setvar VAR_OLDALE_BIRCH_STAGE, 5
+	msgbox OldaleTown_Text_BirchNoRoom, MSGBOX_DEFAULT
+	releaseall
+	end
+
+OldaleTown_Text_SurpriseEgg:
+	.string "Huh?\pAn EGG is hatching!$"
+
+OldaleTown_Text_BirchStays:
+	.string "BIRCH has joined your POKéMON.\pHe has a mortgage.$"
+
+OldaleTown_Text_BirchNoRoom:
+	.string "The EGG needs a free party or PC slot.\pMake room, then return to town.$"
+
+OldaleTown_EventScript_RetryBirch:
+	setvar VAR_OLDALE_BIRCH_STAGE, 0
+	return

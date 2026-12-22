@@ -8,6 +8,7 @@ Route101_OnTransition:
 	end
 
 Route101_OnFrame:
+	map_script_2 VAR_ROUTE101_STATE, 4, Route101_EventScript_RescueAfterPointlessFlight
 	map_script_2 VAR_ROUTE101_STATE, 0, Route101_EventScript_HideMapNamePopup
 	.2byte 0
 
@@ -17,13 +18,30 @@ Route101_EventScript_HideMapNamePopup::
 	end
 
 Route101_EventScript_StartBirchRescue::
+	goto_if_set FLAG_POINTLESS_ROUTE101_FLIGHT, Route101_EventScript_RescueWithoutFlight
+	lockall
+	setflag FLAG_POINTLESS_ROUTE101_FLIGHT
+	setvar VAR_ROUTE101_STATE, 4
+	special StartPointlessRoute101Flight
+	waitstate
+	end
+
+Route101_EventScript_RescueWithoutFlight::
+	setvar VAR_TEMP_1, 0
+	goto Route101_EventScript_RescueScene
+
+Route101_EventScript_RescueAfterPointlessFlight::
+	setvar VAR_TEMP_1, 1
+	setvar VAR_ROUTE101_STATE, 1
+Route101_EventScript_RescueScene::
 	lockall
 	playbgm MUS_HELP, TRUE
 	msgbox Route101_Text_HelpMe, MSGBOX_DEFAULT
 	closemessage
 	setobjectxy LOCALID_ROUTE101_BIRCH, 0, 15
 	setobjectxy LOCALID_ROUTE101_ZIGZAGOON, 0, 16
-	applymovement LOCALID_PLAYER, Route101_Movement_EnterScene
+	call_if_eq VAR_TEMP_1, 0, Route101_EventScript_EnterSceneNormally
+	call_if_eq VAR_TEMP_1, 1, Route101_EventScript_EnterSceneAfterFlight
 	applymovement LOCALID_ROUTE101_BIRCH, Route101_Movement_BirchRunAway1
 	applymovement LOCALID_ROUTE101_ZIGZAGOON, Route101_Movement_ZigzagoonChase1
 	waitmovement 0
@@ -200,11 +218,19 @@ Route101_Movement_Unused2:
 	step_end
 
 Route101_EventScript_Youngster::
-	msgbox Route101_Text_TakeTiredPokemonToPokeCenter, MSGBOX_NPC
+	lock
+	faceplayer
+	msgbox Route101_Text_TakeTiredPokemonToPokeCenter, MSGBOX_DEFAULT
+	call LittlerootFacts_EventScript_TellFact
+	release
 	end
 
 Route101_EventScript_Boy::
-	msgbox Route101_Text_WildPokemonInTallGrass, MSGBOX_NPC
+	lock
+	faceplayer
+	msgbox Route101_Text_WildPokemonInTallGrass, MSGBOX_DEFAULT
+	call LittlerootFacts_EventScript_TellFact
+	release
 	end
 
 Route101_EventScript_RouteSign::
@@ -251,42 +277,41 @@ Route101_Movement_BirchApproachPlayer:
 	step_end
 
 Route101_Text_HelpMe:
-	.string "H-help me!$"
+	.string "BIRCH: HE'S TRYING TO GET BACK IN!$"
 
 Route101_Text_PleaseHelp:
-	.string "Hello! You over there!\n"
-	.string "Please! Help!\p"
-	.string "In my BAG!\n"
-	.string "There's a POKé BALL!$"
+	.string "BIRCH: My inside BIRCH got out!\pThe other BIRCH. The one standing still.\nHe's my BAG.\pTake a POKéMON out of him!\pQUICK! THE INSIDE ONE'S FOUND MY ZIP!$"
 
 Route101_Text_DontLeaveMe:
-	.string "Wh-Where are you going?!\n"
-	.string "Don't leave me like this!$"
+	.string "BIRCH: DON'T LEAVE!\pI CAN'T BE PREGNANT WITH ME AGAIN!$"
 
 Route101_Text_YouSavedMe:
-	.string "PROF. BIRCH: Whew…\p"
-	.string "I was in the tall grass studying wild\n"
-	.string "POKéMON when I was jumped.\p"
-	.string "You saved me.\n"
-	.string "Thanks a lot!\p"
-	.string "Oh?\p"
-	.string "Hi, you're {PLAYER}{KUN}!\p"
-	.string "This is not the place to chat, so come\n"
-	.string "by my POKéMON LAB later, okay?$"
+	.string "BIRCH: Thank you.\pThat's what we look like without the\nprofessor on.\pLeave it there. It'll grow another coat.\pCome to my LAB in LITTLEROOT.\pWalk ahead of me. I don't trust my back.$"
 
 Route101_Text_TakeTiredPokemonToPokeCenter:
-	.string "If POKéMON get tired, take them to\n"
-	.string "a POKéMON CENTER.\p"
-	.string "There's a POKéMON CENTER in OLDALE\n"
-	.string "TOWN right close by.$"
+	.string "The POKéMON CENTER in OLDALE will heal\nyour POKéMON.\p"
+	.string "Just north of here.\p"
+	.string "They give you all the same ones back.$"
 
 Route101_Text_WildPokemonInTallGrass:
-	.string "Wild POKéMON will jump out at you in\n"
-	.string "tall grass.\p"
-	.string "If you want to catch POKéMON, you have\n"
-	.string "to go into the tall grass and search.$"
+	.string "I'm checking the grass for BIRCH eggs.\pPink. About knee-high. They say their\nqualifications if you shake them.$"
 
 Route101_Text_RouteSign:
-	.string "ROUTE 101\n"
-	.string "{UP_ARROW} OLDALE TOWN$"
+	.string "ROUTE 101\n{UP_ARROW} OLDALE TOWN\p"
+	.string "Grass on both sides.$"
 
+
+Route101_EventScript_EnterSceneNormally::
+	applymovement LOCALID_PLAYER, Route101_Movement_EnterScene
+	return
+
+Route101_EventScript_EnterSceneAfterFlight::
+	applymovement LOCALID_PLAYER, Route101_Movement_EnterSceneAfterFlight
+	return
+
+Route101_Movement_EnterSceneAfterFlight:
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_in_place_faster_left
+	step_end
