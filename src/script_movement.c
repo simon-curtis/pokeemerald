@@ -273,7 +273,7 @@ static u8 GetStoppingSide(u8 side, u8 facing)
     return side;
 }
 
-static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 stopBeside, u8 side, u8 *route)
+static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 stopBeside, u8 side, u8 look, u8 *route)
 {
     s16 mapWidth = gMapHeader.mapLayout->width;
     s16 mapHeight = gMapHeader.mapLayout->height;
@@ -390,7 +390,7 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 
     }
     i = distances[arrival];
     if (arrivalDir != DIR_NONE)
-        route[i++] = GetFaceDirectionMovementAction(arrivalDir);
+        route[i++] = GetFaceDirectionMovementAction(look == LOOK_AT_THEM ? arrivalDir : look);
     route[i] = MOVEMENT_ACTION_WALKED;
     for (tile = arrival; tile != start; tile -= sRouteDy[cameFrom[tile]] * width + sRouteDx[cameFrom[tile]])
         route[distances[tile] - 1] = GetWalkNormalMovementAction(cameFrom[tile]);
@@ -404,6 +404,7 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
     s16 x = movementScript[1];
     s16 y = movementScript[2];
     u8 side = WALK_TO_CLOSEST;
+    u8 look = LOOK_AT_THEM;
     u8 facing;
     u8 i;
 
@@ -412,6 +413,7 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
         if (!FindObject(movementScript[1], &x, &y, &facing))
             return sMovementEnd;
         side = GetStoppingSide(movementScript[2], facing);
+        look = movementScript[3] == LOOK_AS_THEM ? facing : movementScript[3];
     }
 
     for (i = 0; i < ARRAY_COUNT(sWalkToRoutes); i++)
@@ -420,10 +422,10 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
 
         if (route->resumeScript != NULL)
             continue;
-        if (!FindRoute(obj, x, y, toObject, side, route->steps)
-         && (side == WALK_TO_CLOSEST || !FindRoute(obj, x, y, toObject, WALK_TO_CLOSEST, route->steps)))
+        if (!FindRoute(obj, x, y, toObject, side, look, route->steps)
+         && (side == WALK_TO_CLOSEST || !FindRoute(obj, x, y, toObject, WALK_TO_CLOSEST, look, route->steps)))
             return sMovementEnd;
-        route->resumeScript = movementScript + 3;
+        route->resumeScript = movementScript + (toObject ? 4 : 3);
         return route->steps;
     }
     return movementScript;

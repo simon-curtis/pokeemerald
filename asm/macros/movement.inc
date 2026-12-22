@@ -174,11 +174,13 @@
 
 	@ Walks up to the object with the given local id, wherever it stands, and faces it.
 	@ The side is one of the WALK_TO_ constants. When that side cannot be reached, the closest one is used.
+	@ The look is one of the LOOK_ constants, to face another way: LOOK_AS_THEM is the way the object faces.
 	@ When the object is hidden or no route exists the movement ends here.
-	.macro walk_to_object localId:req, side=WALK_TO_CLOSEST
+	.macro walk_to_object localId:req, side=WALK_TO_CLOSEST, look=LOOK_AT_THEM
 	.byte MOVEMENT_ACTION_WALK_TO_OBJECT
 	.byte \localId
 	.byte \side
+	.byte \look
 	.endm
 
 	create_movement_action step_end, MOVEMENT_ACTION_STEP_END
