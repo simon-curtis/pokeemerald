@@ -1,0 +1,63 @@
+{
+  "map": "Lowwater_Station",
+  "start": [
+    3,
+    7
+  ],
+  "goal": [
+    1,
+    3
+  ],
+  "path": [
+    [
+      3,
+      7
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      3
+    ]
+  ],
+  "context": "abccdc5077fc58ee992f24714e4a3382529b74b48060ddd2e3760f311966b91b",
+  "inputs": {
+    "data/layouts/Lowwater_Station/map.bin": "9d5aca59ce1da85b17a8cbf691dd0197c483e5773d8516248977989afbb37b63",
+    "data/layouts/layouts.json": "329625e2122884b72b4ca6b460a1bea65c6925b86c8c9ac84a459f4e63e1b942",
+    "data/maps/Lowwater_Station/map.json": "b3c956fe217fb4ba75266caabb6a599dd364faa1fddd8d2a7408cf435d03965f",
+    "data/tilesets/primary/building/metatile_attributes.bin": "7a153a1748dc4bd03e621acad6c6b7e90c2d3acfc467a928ad23d21f34e73128",
+    "data/tilesets/secondary/generic_building/metatile_attributes.bin": "eb3e942c013770224ffc7d99c469cdaf9cd31243f71ce3fb05a70b278dc5a509"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "3d1d5fbd2268d3063aba5bd38b017f5b2130f114e54169d0b7ed8acf02194255",
+    "PROOF.bend": "d0aba5842ace360f6e6e5b4c81b0c81fdcd824fd477f0719d3e4c532827052f1"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

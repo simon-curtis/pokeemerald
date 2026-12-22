@@ -1,0 +1,76 @@
+{
+  "AquaHideout_1F": {
+    "AquaHideout_1F_Text_OurBossIsSnatchingSomething": "ARCHIE's out getting something for the sea.\n\nHe's crossed off bucket. Underlined something else. Can't read it.",
+    "AquaHideout_1F_Text_WhereMightMagmaHideoutBe": "MAGMA have gone underground to fetch their heater.\n\nOurs just came in a box.",
+    "AquaHideout_1F_Text_BossWentToJackASubmarine": "He's stealing a submarine.\n\nThe carpet won't fit in a normal boat unless you fold the boat.",
+    "AquaHideout_1F_Text_BossIsOnRoute122": "MT. PYRE. ROUTE 122. That's where he's gone.\n\nTook flowers. Stole those as well.",
+    "AquaHideout_1F_Text_TeamMagmaAtMtChimney": "MAGMA are inside MT. CHIMNEY.\n\nApparently there's something down there that can dry the entire sea.\n\nA towel, presumably.",
+    "AquaHideout_1F_Text_BossIsInSlateportCity": "ARCHIE's in SLATEPORT CITY. At the harbor.\n\nI'm supposed to keep that quiet. Come closer next time.",
+    "AquaHideout_1F_Text_Grunt1Intro": "Wipe your feet.\n\nWe're having the whole sea in here and I don't want mud on it.",
+    "AquaHideout_1F_Text_Grunt1Defeat": "You've brought outside in.",
+    "AquaHideout_1F_Text_Grunt1PostBattle": "All the fish will need slippers.\n\nThat's going to be my job. I can feel it."
+  },
+  "AquaHideout_B1F": {
+    "AquaHideout_B1F_Text_Grunt2Intro": "You can't come through here.\n\nThere's a submarine undressing.",
+    "AquaHideout_B1F_Text_Grunt2Defeat": "It'll have to manage.",
+    "AquaHideout_B1F_Text_Grunt2PostBattle": "Submarine's at the far end.\n\nARCHIE says it's the only vehicle that can go under a carpet without making a bump.",
+    "AquaHideout_B1F_Text_Grunt3Intro": "Fuel loaded. Snacks loaded.\n\nCan't find the crew.\n\nMight be under the snacks.",
+    "AquaHideout_B1F_Text_Grunt3Defeat": "Something in the crisps is shouting.",
+    "AquaHideout_B1F_Text_Grunt3PostBattle": "I've loaded a spare sea in case we lose the first one.\n\nJust a small one. In a flask.",
+    "AquaHideout_B1F_Text_Grunt5Intro": "I've been awake for two days.\n\nThe teleporters keep putting me back in yesterday's trousers.",
+    "AquaHideout_B1F_Text_Grunt5Defeat": "There's the stain again.",
+    "AquaHideout_B1F_Text_Grunt5PostBattle": "Use the warp panels to get around.\n\nIf you meet me on one, don't lend me money. I'm terrible for it.",
+    "AquaHideout_B1F_Text_Grunt7Intro": "Does this uniform make me look waterproof?\n\nBe honest. I'm going quite far down.",
+    "AquaHideout_B1F_Text_Grunt7Defeat": "I can feel air getting in.",
+    "AquaHideout_B1F_Text_Grunt7PostBattle": "They said the stripes keep water out.\n\nMine are horizontal. Maybe that's it."
+  },
+  "MagmaHideout_1F": {
+    "MagmaHideout_1F_Text_Grunt1Intro": "I'm guarding this corner.\n\nIt's been ninety degrees all day. MAXIE wants it hotter.",
+    "MagmaHideout_1F_Text_Grunt1Defeat": "Still ninety.",
+    "MagmaHideout_1F_Text_Grunt1PostBattle": "I tried turning round.\n\nOther side's two hundred and seventy. I'm standing there now.",
+    "MagmaHideout_1F_Text_Grunt2Intro": "We dug down until the ground had a face.\n\nMAXIE says that's the one we're after.",
+    "MagmaHideout_1F_Text_Grunt2Defeat": "It had bigger teeth than you.",
+    "MagmaHideout_1F_Text_Grunt2PostBattle": "GROUDON. That's what's down there.\n\nWe thought its tail was a pipe. Someone's plumbed a sink into it."
+  },
+  "MagmaHideout_2F_1R": {
+    "MagmaHideout_2F_1R_Text_Grunt14Intro": "Where's your hood?\n\nThe volcano can see your whole head.",
+    "MagmaHideout_2F_1R_Text_Grunt14Defeat": "It knows what you look like now.",
+    "MagmaHideout_2F_1R_Text_Grunt14PostBattle": "Volcanoes remember faces.\n\nThat's why mountains don't have windows.",
+    "MagmaHideout_2F_1R_Text_Grunt3Intro": "Stop.\n\nI've got to ask everyone how dry they want the sea.",
+    "MagmaHideout_2F_1R_Text_Grunt3Defeat": "I'll put you down as very.",
+    "MagmaHideout_2F_1R_Text_Grunt3PostBattle": "Someone said medium rare.\n\nI haven't passed that on.",
+    "MagmaHideout_2F_1R_Text_Grunt4Intro": "Don't interrupt. I'm stirring the air.",
+    "MagmaHideout_2F_1R_Text_Grunt4Defeat": "You've let it settle.",
+    "MagmaHideout_2F_1R_Text_Grunt4PostBattle": "Hot air gets a skin on it if you leave it.\n\nMAXIE likes the skin. Saves it in a jar.",
+    "MagmaHideout_2F_1R_Text_Grunt5Intro": "Have you seen a red man?\n\nNo, a different one.",
+    "MagmaHideout_2F_1R_Text_Grunt5Defeat": "I'll ask someone else.",
+    "MagmaHideout_2F_1R_Text_Grunt5PostBattle": "I used to know everyone's names.\n\nThen we got the hoods and I accidentally married TABITHA."
+  },
+  "MagmaHideout_2F_2R": {
+    "MagmaHideout_2F_2R_Text_Grunt15Intro": "MAXIE wants a dry sea by Friday.\n\nI haven't even started on the wet bit.",
+    "MagmaHideout_2F_2R_Text_Grunt15Defeat": "That's Friday gone.",
+    "MagmaHideout_2F_2R_Text_Grunt15PostBattle": "We've got GROUDON and the BLUE ORB.\n\nHe says that's all we need. I've kept the receipt for the sacks.",
+    "MagmaHideout_2F_2R_Text_Grunt6Intro": "I'm sweating inside my eyelids.\n\nIs that one of the benefits?",
+    "MagmaHideout_2F_2R_Text_Grunt6Defeat": "I can hear myself evaporating.",
+    "MagmaHideout_2F_2R_Text_Grunt6PostBattle": "I applied to AQUA as well.\n\nThey said I was too damp. Apparently you have to bring your own dry.",
+    "MagmaHideout_2F_2R_Text_Grunt7Intro": "Hear that rumbling?\n\nGROUDON's turned over.\n\nWe've lost the canteen.",
+    "MagmaHideout_2F_2R_Text_Grunt7Defeat": "There goes the other canteen.",
+    "MagmaHideout_2F_2R_Text_Grunt7PostBattle": "When it gets up, don't be underneath.\n\nThat's the whole briefing.",
+    "MagmaHideout_2F_2R_Text_Grunt8Intro": "That's our MAGMA EMBLEM.\n\nIt opens the entrance.\n\nWhy have we made the key into merchandise?",
+    "MagmaHideout_2F_2R_Text_Grunt8Defeat": "We sell those.",
+    "MagmaHideout_2F_2R_Text_Grunt8PostBattle": "I've told MAXIE we need a lock.\n\nHe says the mountain's too old to learn a new one."
+  },
+  "MagmaHideout_3F_1R": {
+    "MagmaHideout_3F_1R_Text_Grunt9Intro": "My left ear's cooked.\n\nI'm trying to turn slowly so they finish together.",
+    "MagmaHideout_3F_1R_Text_Grunt9Defeat": "That's the timer.",
+    "MagmaHideout_3F_1R_Text_Grunt9PostBattle": "The hood keeps the heat in.\n\nNobody will explain why that's good.",
+    "MagmaHideout_3F_1R_Text_Grunt16Intro": "Dry sea stacks better.\n\nYou can put a whole bay under a bed.\n\nDon't look at me like that. I've seen the drawing.",
+    "MagmaHideout_3F_1R_Text_Grunt16Defeat": "It was a very clear drawing.",
+    "MagmaHideout_3F_1R_Text_Grunt16PostBattle": "AQUA want to move it wet.\n\nImagine carrying the Pacific up some stairs. Your sleeves would be ruined."
+  },
+  "MagmaHideout_3F_2R": {
+    "MagmaHideout_3F_2R_Text_Grunt10Intro": "The sea's got animals in it.\n\nHas anyone told them about the drying?\n\nI wouldn't like to wake up flat.",
+    "MagmaHideout_3F_2R_Text_Grunt10Defeat": "I'm going to say something.",
+    "MagmaHideout_3F_2R_Text_Grunt10PostBattle": "I've written MAXIE a note.\n\nIt just says fish.\n\nHe'll know what I mean."
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "metrics": {
+    "open_clearance_p90": 4,
+    "feature_distance_p90": 2,
+    "longest_bare_run": 32,
+    "view_bare_fraction_p90": 0.493,
+    "door_path_steps_max": 2
+  },
+  "land_fraction": 0.441,
+  "entrances": [
+    {
+      "door": [
+        10,
+        26
+      ],
+      "approach": [
+        10,
+        27
+      ],
+      "path_steps": 2
+    },
+    {
+      "door": [
+        28,
+        26
+      ],
+      "approach": [
+        28,
+        27
+      ],
+      "path_steps": 2
+    },
+    {
+      "door": [
+        28,
+        10
+      ],
+      "approach": [
+        28,
+        11
+      ],
+      "path_steps": 2
+    }
+  ],
+  "distance_patterns": {
+    "ground": {
+      "2": 0.583,
+      "4": 0.474,
+      "8": 0.399
+    },
+    "path": {
+      "2": 0.683,
+      "4": 0.478,
+      "8": 0.284
+    },
+    "tree": {
+      "2": 0.798,
+      "4": 0.702,
+      "8": 0.601
+    },
+    "tall_grass": {
+      "2": null,
+      "4": null,
+      "8": null
+    }
+  },
+  "open_clearings": [
+    {
+      "center": [
+        19,
+        26
+      ],
+      "radius": 7
+    },
+    {
+      "center": [
+        17,
+        27
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        18,
+        26
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        18,
+        27
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        19,
+        25
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        19,
+        27
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        20,
+        25
+      ],
+      "radius": 6
+    },
+    {
+      "center": [
+        20,
+        26
+      ],
+      "radius": 6
+    }
+  ],
+  "bare_runs": [
+    {
+      "start": [
+        4,
+        32
+      ],
+      "direction": "E",
+      "length": 32
+    },
+    {
+      "start": [
+        22,
+        6
+      ],
+      "direction": "S",
+      "length": 17
+    },
+    {
+      "start": [
+        33,
+        2
+      ],
+      "direction": "S",
+      "length": 15
+    },
+    {
+      "start": [
+        10,
+        6
+      ],
+      "direction": "E",
+      "length": 14
+    },
+    {
+      "start": [
+        10,
+        7
+      ],
+      "direction": "E",
+      "length": 14
+    },
+    {
+      "start": [
+        10,
+        8
+      ],
+      "direction": "E",
+      "length": 14
+    },
+    {
+      "start": [
+        10,
+        6
+      ],
+      "direction": "S",
+      "length": 14
+    },
+    {
+      "start": [
+        11,
+        6
+      ],
+      "direction": "S",
+      "length": 14
+    }
+  ],
+  "empty_views": [
+    {
+      "center": [
+        12,
+        23
+      ],
+      "bare_fraction": 0.567
+    },
+    {
+      "center": [
+        29,
+        15
+      ],
+      "bare_fraction": 0.567
+    },
+    {
+      "center": [
+        29,
+        16
+      ],
+      "bare_fraction": 0.567
+    },
+    {
+      "center": [
+        11,
+        22
+      ],
+      "bare_fraction": 0.56
+    },
+    {
+      "center": [
+        28,
+        15
+      ],
+      "bare_fraction": 0.553
+    },
+    {
+      "center": [
+        28,
+        16
+      ],
+      "bare_fraction": 0.553
+    },
+    {
+      "center": [
+        12,
+        22
+      ],
+      "bare_fraction": 0.547
+    },
+    {
+      "center": [
+        26,
+        7
+      ],
+      "bare_fraction": 0.54
+    }
+  ],
+  "reference_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+  "reference_maps": [
+    "DewfordTown",
+    "FallarborTown",
+    "FortreeCity",
+    "LavaridgeTown",
+    "LilycoveCity",
+    "LittlerootTown",
+    "MauvilleCity",
+    "OldaleTown",
+    "PetalburgCity",
+    "RustboroCity",
+    "SlateportCity",
+    "SootopolisCity",
+    "VerdanturfTown"
+  ],
+  "ranges": {
+    "open_clearance_p90": {
+      "p10": 2,
+      "median": 3,
+      "p90": 4
+    },
+    "feature_distance_p90": {
+      "p10": 0,
+      "median": 1,
+      "p90": 2
+    },
+    "longest_bare_run": {
+      "p10": 0,
+      "median": 13,
+      "p90": 20
+    },
+    "view_bare_fraction_p90": {
+      "p10": 0.0,
+      "median": 0.32,
+      "p90": 0.48
+    },
+    "door_path_steps_max": {
+      "p10": 4,
+      "median": 21,
+      "p90": 53
+    }
+  },
+  "pattern_ranges": {
+    "ground": {
+      "2": {
+        "p10": 0.421,
+        "median": 0.452,
+        "p90": 0.562
+      },
+      "4": {
+        "p10": 0.08,
+        "median": 0.313,
+        "p90": 0.459
+      },
+      "8": {
+        "p10": 0.063,
+        "median": 0.247,
+        "p90": 0.353
+      }
+    },
+    "path": {
+      "2": {
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.675
+      },
+      "4": {
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.418
+      },
+      "8": {
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.304
+      }
+    },
+    "tree": {
+      "2": {
+        "p10": 0.0,
+        "median": 0.602,
+        "p90": 0.725
+      },
+      "4": {
+        "p10": 0.0,
+        "median": 0.433,
+        "p90": 0.593
+      },
+      "8": {
+        "p10": 0.0,
+        "median": 0.319,
+        "p90": 0.425
+      }
+    },
+    "tall_grass": {
+      "2": {
+        "p10": null,
+        "median": null,
+        "p90": null
+      },
+      "4": {
+        "p10": null,
+        "median": null,
+        "p90": null
+      },
+      "8": {
+        "p10": null,
+        "median": null,
+        "p90": null
+      }
+    }
+  },
+  "warnings": [
+    "longest_bare_run: 32 exceeds vanilla settlement p90 20",
+    "view_bare_fraction_p90: 0.493 exceeds vanilla settlement p90 0.48"
+  ],
+  "map": "Lowwater_Haven"
+}

@@ -1,0 +1,31 @@
+{
+  "MauvilleCity": {
+    "MauvilleCity_Text_ThankYouNotEnoughToBattle": "Thank you, {PLAYER}.\n\nI thought being a TRAINER meant buying the right BAG.\n\nThere's quite a lot after the BAG.",
+    "MauvilleCity_Text_ScottYouDidntHoldBack": "SCOTT: I watched that battle.\n\nWALLY's improving. His uncle nearly got on the ladder.\n\nYou did well. I'll keep an eye on you. The normal one.",
+    "MauvilleCity_Text_WattsonNeedFavorTakeKey": "WATTSON: {PLAYER}! I need a hand.\n\nNEW MAUVILLE is underneath the city. The GENERATOR's running out of control.\n\nMy kettle boiled before I filled it.\n\nTake this KEY and go switch the GENERATOR off.",
+    "MauvilleCity_Text_WattsonWontBeChallenge": "WATTSON: SURF from ROUTE 110 to reach the entrance to NEW MAUVILLE.\n\nSwitch off the GENERATOR, then come back.\n\nI'll keep the kettle empty. No point making it angry.",
+    "MauvilleCity_Text_WattsonThanksTakeTM": "WATTSON: You've done it!\n\nThe kettle's stopped predicting tea.\n\nTake this TM. THUNDERBOLT. A more portable amount of electricity.",
+    "MauvilleCity_Text_WattsonYoungTakeCharge": "WATTSON: Good work down there.\n\nI've put a lid on the socket that was hissing.",
+    "MauvilleCity_Text_NurseHurtMonBackToHealth": "Look after your POK\u00e9MON between battles.\n\nThe nurses recognise me by my wallet now.",
+    "MauvilleCity_Text_RydelVeryGenerous": "RYDEL gives away BIKES at his shop.\n\nI asked how he makes money. He pointed at the wheels and changed the subject.",
+    "MauvilleCity_Text_PokemonCanJumpYouOnBike": "Wild POK\u00e9MON can still jump you while you're on a BIKE.\n\nThey don't respect transport.",
+    "MauvilleCity_Text_CitySign": "MAUVILLE CITY\n\nElectrically lit even when nobody deserves it.",
+    "MauvilleCity_Text_GymSign": "MAUVILLE POK\u00e9MON GYM\nLEADER: WATTSON\n\nPlease discharge yourself before shaking hands.",
+    "MauvilleCity_Text_BikeShopSign": "RYDEL'S CYCLES\n\nBoth wheels included. No bicycles sold by the slice.",
+    "MauvilleCity_Text_GameCornerSign": "MAUVILLE GAME CORNER\n\nYour money can stay as long as it likes.",
+    "MauvilleCity_Text_ExplainTV": "Check the TVs in people's houses.\n\nThey show local news and TRAINERS. Sometimes you're on without knowing.\n\nI saw myself buying an onion. I hadn't told anyone about the onion.",
+    "MauvilleCity_Text_BeenCheckingOutTV": "Been watching TV?\n\nThey're still running the onion footage."
+  },
+  "MauvilleCity_BikeShop": {
+    "MauvilleCity_BikeShop_Text_RydelGreeting": "RYDEL: Hello. I'm RYDEL.\n\nAll these BIKES are mine until someone asks properly.",
+    "MauvilleCity_BikeShop_Text_DidYouComeFromFarAway": "RYDEL: Look at your shoes.\n\nThere's several places on those. Come from far away?",
+    "MauvilleCity_BikeShop_Text_GuessYouDontNeedBike": "RYDEL: Nearby, then.\n\nYour feet can finish that themselves.",
+    "MauvilleCity_BikeShop_Text_ExplainBikesChooseWhichOne": "RYDEL: LITTLEROOT? On those two feet?\n\nHave a BIKE. Free. I'd like my shop's name to be somewhere else for a bit.\n\nThe MACH BIKE builds speed and climbs sandy slopes.\n\nThe ACRO BIKE does hops and tricks.\n\nPick one. You can come back and swap whenever you need.",
+    "MauvilleCity_BikeShop_Text_ComeBackToSwitchBikes": "RYDEL: Come back any time to switch BIKES.\n\nDon't worry about this one's feelings. It's mostly pipe.",
+    "MauvilleCity_BikeShop_Text_WantToSwitchBikes": "RYDEL: Want to swap BIKES?\n\nI've kept the other one facing the door.",
+    "MauvilleCity_BikeShop_Text_IllSwitchBikes": "RYDEL: Here we go.\n\nSame number of wheels. Different intentions.",
+    "MauvilleCity_BikeShop_Text_HappyYouLikeIt": "RYDEL: Good. Glad you like it.\n\nIt seems to be tolerating you as well.",
+    "MauvilleCity_BikeShop_Text_OhYourBikeIsInPC": "RYDEL: Your BIKE's in PC storage. Take it out before we swap.\n\nI need the actual BIKE. I can't exchange the idea of one.",
+    "MauvilleCity_BikeShop_Text_HandbooksAreInBack": "The handbooks at the back explain how both BIKES work.\n\nI'm on the chapter about staying above them."
+  }
+}

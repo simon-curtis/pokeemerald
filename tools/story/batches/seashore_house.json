@@ -1,0 +1,21 @@
+{
+  "Route109_SeashoreHouse": {
+    "Route109_SeashoreHouse_Text_SeashoreHouseIntro": "I'm MR. SEA. I own this house.\n\nNo relation to the water outside.\n\nBeat all the TRAINERS here and I'll give you a reward.",
+    "Route109_SeashoreHouse_Text_ShowMeSomeHotMatches": "Beat every TRAINER in the house.\n\nI like to see people settle things near my furniture.",
+    "Route109_SeashoreHouse_Text_TakeTheseSodaPopBottles": "You've beaten everyone.\n\nSix bottles of SODA POP for you.\n\nThe bubbles are still arguing. Leave them to it.",
+    "Route109_SeashoreHouse_Text_BagFull": "Your BAG's full. Make room and come back for the bottles.\n\nI'll stop them getting ideas.",
+    "Route109_SeashoreHouse_Text_WantToBuySodaPop": "SODA POP. \u00a5300 a bottle. POK\u00e9MON like it too.\n\nWant one?",
+    "Route109_SeashoreHouse_Text_HereYouGo": "There you go.\n\nOpen the top. We've had incidents.",
+    "Route109_SeashoreHouse_Text_NotEnoughMoney": "Not enough money.\n\nI can't sell you just the wet.",
+    "Route109_SeashoreHouse_Text_ThatsTooBad": "All right.\n\nI'll put it back with its friends.",
+    "Route109_SeashoreHouse_Text_DwayneIntro": "I battle here every time I dock.\n\nThe floor's learnt to brace itself.",
+    "Route109_SeashoreHouse_Text_DwayneDefeated": "Good floor. Stayed put.",
+    "Route109_SeashoreHouse_Text_DwaynePostBattle": "Battle, cold SODA POP, back to the ship.\n\nIf I change the order, the day gets confused.",
+    "Route109_SeashoreHouse_Text_JohannaIntro": "I came in for a drink.\n\nApparently there's a whole POK\u00e9MON situation first.",
+    "Route109_SeashoreHouse_Text_JohannaDefeated": "Can I have it now?",
+    "Route109_SeashoreHouse_Text_JohannaPostBattle": "I'll have a SODA POP.\n\nWithout a rematch in it.",
+    "Route109_SeashoreHouse_Text_SimonIntro": "My POK\u00e9MON are great.\n\nI've told everyone in the building. Please don't make this awkward.",
+    "Route109_SeashoreHouse_Text_SimonDefeated": "Everyone's heard that, then.",
+    "Route109_SeashoreHouse_Text_SimonPostBattle": "A POK\u00e9MON with SURF could carry me across water.\n\nUntil then, this inner tube is the only one taking my weight seriously."
+  }
+}

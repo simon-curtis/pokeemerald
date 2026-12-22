@@ -1,0 +1,181 @@
+{
+  "scope": "Main story through Champion and credits; postgame excluded by user confirmation",
+  "status": "complete",
+  "rom_sha256": "7c22398ffff17cf36a9308978d7ec9934a34ba64abdcc220f3f2cc0766bedf88",
+  "public_rom": "https://inform-gasoline-reservation-concentrate.trycloudflare.com/pokeemerald.gba?build=1793629613604032417",
+  "requirements": [
+    {
+      "requirement": "Main story through Champion and credits; postgame excluded",
+      "status": "verified",
+      "evidence": "Main-story rewrite coverage plus current-ROM League/credits runtime; scope in progress.json"
+    },
+    {
+      "requirement": "Absurd rewritten story and dialogue",
+      "status": "verified",
+      "evidence": "2441 changed dialogue blocks pass actual font widths; story_direction records complete indoor-sea plot through resolution and ending callbacks"
+    },
+    {
+      "requirement": "Preserve existing hack mechanics",
+      "status": "verified",
+      "evidence": "Permanent-death/Potion/HM-gate suite, dynamite/healthcare/loot regressions, both opening paths, all starters, follower regression and Steven death-restoration evidence"
+    },
+    {
+      "requirement": "Use existing graphics and tilesets",
+      "status": "verified",
+      "evidence": "Volcano 45/45 tiles compare verbatim to Petalburg/Lavaridge; custom scenes reuse Gengar/Birch and old-lady assets"
+    },
+    {
+      "requirement": "Playable main-story progression",
+      "status": "verified",
+      "evidence": "Native event/reward checkpoints cover opening, all badges/HMs, villain gates and resolution; static traversal inventory proves original later geometry/puzzles/IDs/engines unchanged; final continuous League run passes"
+    },
+    {
+      "requirement": "Build and publish remotely",
+      "status": "verified",
+      "evidence": "Final build passes; public download re-fetched and SHA256 matches local ROM"
+    },
+    {
+      "requirement": "Create reusable development tools",
+      "status": "verified",
+      "evidence": "Dialogue editor/layout checker, coverage/traversal auditors, native checkpoint runner, ending runner and hash-verifying publisher retained in tools/"
+    }
+  ],
+  "verification_limits": [
+    "Native story tests use prepared parties and checkpoint map loads between events.",
+    "Later unchanged route and gym puzzle traversal is supported by source/layout differential evidence; it was not all replayed step by step.",
+    "Only League-to-credits is a continuous prepared-party endurance run. No claim of balanced difficulty or a continuous new-game playthrough."
+  ],
+  "evidence_logs": [
+    {
+      "path": "tools/story/evidence/pokemon-final-build.log",
+      "sha256": "a00b92803741f465dd63137ffe646bc751386907f1a806227d0c94cb2ae8f26e"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-new-game-runtime.log",
+      "sha256": "cd2d17172659f9b90011b03f2897f7bd80bcad17a5d97755a8003f96181e917a"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-opening-runtime-current.log",
+      "sha256": "8338b54fbcfa897bd0b8c6e01abae629b0b9b8ad0ac21413a729598f4d57ea01"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-rescue-weedle.log",
+      "sha256": "8d15def62c5747eac28b73de461db70825c0617bbb3592117d588c70f1592bea"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-rescue-1.log",
+      "sha256": "707f04516e8fc630c10b03aed53a46e70dee99b79722dc5c11840a1eb80bbb22"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-rescue-2.log",
+      "sha256": "af55deb81d2e58d522ba584706388293761ec33a116d983d8b494f850669b08d"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-rescue-loss-final.log",
+      "sha256": "50bc0a35ffd209c782f725e043320ef9ed31913aa4552084dc3259c8c419ecc0"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-first-badge-diagnostic.log",
+      "sha256": "b1204865baf823783aa577479a5388f900339435ab74c76c409eda931edd18d8"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-steven-runtime.log",
+      "sha256": "18b1e71ba3e473e1779ea2e1542ccc2b097a27f113c580734118e1559117ae68"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-steven-restore-check.log",
+      "sha256": "5d1af9fc23ae077e57b151dd47cf587581f862a01f9a8ea7b3af4c0841ad7edd"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-early-story-runtime.log",
+      "sha256": "0d1aceb361eec15486237b2b600dc9b2762047b98c1610d343a2c65daf58d5cc"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-fortree-runtime.log",
+      "sha256": "a2ec3ede734972627b0a97cee70ec6bab5a5c163722b2e7fde2df3adb939d425"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-hms-runtime.log",
+      "sha256": "1d3bbcb7edefbc2807ac729dfee8ec5e067aefb83e0e2513e93d145ce4dfcb31"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-expanded-villain-runtime.log",
+      "sha256": "663ce663e3aeddf202d6fc7de1d7e526d7f2c74514690dcf5d03c6e1ba15f859"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-final-league.log",
+      "sha256": "a0d5f224a1815767e6f8c0f6a4ef3f7d6afae5f5c5bef0cbb5bf857fe9b2ed27"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-final-party-gates.log",
+      "sha256": "ae402e7f12961236a5543b1d288cb3e868d45ae509ee9ceabbff1c77e07d33e8"
+    },
+    {
+      "path": "tools/story/evidence/story-follower-check.log",
+      "sha256": "3d88e7048c6c3e02373ac762430b67432444e2af5321a2ad08ec072bf6b20de2"
+    },
+    {
+      "path": "tools/story/evidence/story-dynamite-check.log",
+      "sha256": "bc837a4d6180cf5561c6ad689e804a37cb25a5d0b811c3eda7c9030ef110fb2d"
+    },
+    {
+      "path": "tools/story/evidence/story-healthcare-check.log",
+      "sha256": "ebf801c0e6d843c42d1cd5bfe267cc2b4f198150b54cc6dffaf04432a77b30f8"
+    },
+    {
+      "path": "tools/story/evidence/story-loot-check.log",
+      "sha256": "877a4a7b3a411dc613acfd4c6108e20152236a6cdf6ae00318acc5a5102ea721"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-2.log",
+      "sha256": "f464945596c63eb52d003f29cba64179e9ee8d9d28ca4404cbcf881d9c13de5b"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-3.log",
+      "sha256": "947354a483b61b4c76dfcb569cd590adcae001a5a562b80adf820eaa708627cb"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-4.log",
+      "sha256": "fcf00b896c5142d01e6cb89891824149c748f337615918601bf61f034026b71d"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-5.log",
+      "sha256": "103702108d109372f938dace16d3f159010d1d1e9f37ca7eef39ff730ef1f1b2"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-6.log",
+      "sha256": "976bea43cedecc1b34efabbbdf3725ceb5e3f248bb0d8128a5da82e49b444e6b"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-7.log",
+      "sha256": "02f0813567fa024547f6fc3f3108133e0946c84ec254f6734a1565d19e627cb7"
+    },
+    {
+      "path": "tools/story/evidence/pokemon-gym-8.log",
+      "sha256": "8c17f645e4cb40963ac22ba7bd00518ab32ca30885b8acad5f0332a63dd26b06"
+    }
+  ],
+  "supporting_reports": [
+    "tools/story/progress.json",
+    "tools/story/coverage.json",
+    "tools/story/traversal_inventory.json",
+    "tools/story/route_trainer_inventory.json"
+  ],
+  "subsequent_changes": [
+    {
+      "change": "One-time pre-starter Route101 flight one tile forward",
+      "rom_sha256": "cfbd8a8e4d392822c5236760be0bf7455ca8c48e15789f8a195f714dcb2c9cb4",
+      "verification": "Native rescue 0/1, actual takeoff/landing coordinates, zero-party safety, starter and Wally tutorial, repeat guard; see tools/story/evidence/pokemon-pointless-fly-*.log"
+    },
+    {
+      "change": "Compulsory Oldale health insurance, fast terms, capped 4000 charge and nurse refusal",
+      "rom_sha256": "43998d1d07d0ed9467ad69ba3486d59d06eb45f7fa65f63a34a34195e5b9b3fd",
+      "verification": "tools/story/evidence/pokemon-insurance-runtime.log; actual entrance, both Yes choices, B ignored, automatic terms, balances 0/3000/8000, repeat guard and nurse refusal"
+    },
+    {
+      "change": "Route102 old lady reads entire insurance policy at normal speed",
+      "rom_sha256": "6bdb9f3c11a9c55c998f09ae3fccca31604ee7a6a48e5f84e2578bd58a3e23d9",
+      "verification": "tools/story/evidence/pokemon-policy-reader-runtime.log"
+    }
+  ]
+}

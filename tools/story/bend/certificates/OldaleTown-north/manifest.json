@@ -1,0 +1,107 @@
+{
+  "map": "OldaleTown",
+  "start": [
+    10,
+    19
+  ],
+  "goal": [
+    10,
+    0
+  ],
+  "path": [
+    [
+      10,
+      19
+    ],
+    [
+      10,
+      18
+    ],
+    [
+      10,
+      17
+    ],
+    [
+      10,
+      16
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      10,
+      14
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      10,
+      9
+    ],
+    [
+      10,
+      8
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      10,
+      5
+    ],
+    [
+      10,
+      4
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      10,
+      2
+    ],
+    [
+      10,
+      1
+    ],
+    [
+      10,
+      0
+    ]
+  ],
+  "context": "80f692bd258190098d71d95004b093fe824d6ae868c12db95b1b9d4a8aa3bcd5",
+  "inputs": {
+    "data/layouts/OldaleTown/map.bin": "02d1fc4398a43c8962ee6ee837d85c41643b68360deb524cbaf530da11631d22",
+    "data/layouts/layouts.json": "b5409e581d5b457345063ad831b1f483d8c490b1e943d4ee72b0fa7f21a0b8a1",
+    "data/maps/OldaleTown/map.json": "0ddadb17707291ae94606252cf5b9aef67a7cf74284ddc8479a7d3543c44f51f",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "592eb89ceeb1a7cfe7c8921a44b031afbd72e0a3125ba7bd3cd4648d3d6f1831",
+    "PROOF.bend": "2d24b1c85a45f18a6b643974f62381d503f753438447eaba7b2732800a81bac2"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

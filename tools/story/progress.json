@@ -1,0 +1,900 @@
+{
+  "scope": "Main story through Champion and credits; postgame excluded by user confirmation",
+  "constraints": [
+    "Existing graphics and tilesets",
+    "Preserve existing hack mechanics",
+    "Deadpan absurd dialogue; preserve navigation and progression instructions"
+  ],
+  "completed_passes": [
+    "PetalburgCity_Gym",
+    "PetalburgWoods",
+    "RustboroCity_Gym",
+    "RusturfTunnel",
+    "RustboroCity_DevonCorp_3F",
+    "Route104_MrBrineysHouse",
+    "DewfordTown_Gym",
+    "GraniteCave_StevensRoom",
+    "SlateportCity_OceanicMuseum_2F",
+    "GraniteCave_1F",
+    "SlateportCity_SternsShipyard_1F",
+    "SlateportCity_OceanicMuseum_1F",
+    "MeteorFalls_1F_1R",
+    "MtChimney main villain sequence",
+    "Route119_WeatherInstitute_2F",
+    "MagmaHideout_4F",
+    "SeafloorCavern_Room9",
+    "CaveOfOrigin_B1F",
+    "SkyPillar_Outside",
+    "SkyPillar_Top",
+    "Route128",
+    "SootopolisCity",
+    "MtPyre_Summit",
+    "MossdeepCity_SpaceCenter_2F",
+    "MauvilleCity_Gym",
+    "LavaridgeTown_Gym_1F",
+    "FortreeCity_Gym leader scenes",
+    "MossdeepCity_Gym leader scenes",
+    "SootopolisCity_Gym_1F leader scenes",
+    "PetalburgCity_Gym Norman return",
+    "EverGrandeCity_SidneysRoom",
+    "EverGrandeCity_PhoebesRoom",
+    "EverGrandeCity_GlaciasRoom",
+    "EverGrandeCity_DrakesRoom",
+    "EverGrandeCity_ChampionsRoom",
+    "EverGrandeCity_HallOfFame",
+    "SlateportCity_Harbor",
+    "AquaHideout_B2F",
+    "MauvilleCity Wally arc",
+    "VictoryRoad_1F Wally encounter",
+    "Route110 rival encounters",
+    "Route119 rival encounters",
+    "LilycoveCity rival encounters",
+    "PetalburgCity_WallysHouse Surf handoff",
+    "MossdeepCity_StevensHouse Dive handoff",
+    "Route120 Devon Scope handoff",
+    "FortreeCity_Gym all supporting trainers",
+    "MossdeepCity_Gym all supporting trainers",
+    "SootopolisCity_Gym_B1F all trainers",
+    "Rustboro chase, MATCH CALL and Route116 rescue setup",
+    "MossdeepCity_SpaceCenter_1F all dialogue",
+    "Seafloor Cavern entrance and all supporting trainer dialogue",
+    "PetalburgCity_Gym all supporting trainers",
+    "Aqua and Magma Hideouts all supporting dialogue",
+    "LilycoveCity supporting residents, Aqua blockade and signs",
+    "MtChimney supporting trainers and LavaridgeTown including fourth badge handoff",
+    "FortreeCity and Route120 shared trainer dialogue",
+    "VictoryRoad all supporting trainers and League entrance",
+    "DewfordTown residents, fishing, trends and Briney travel",
+    "SlateportCity all supporting dialogue and submarine announcement",
+    "MauvilleCity residents, New Mauville request and Rydel bike handoff",
+    "Route104 and Route116 supporting map dialogue, including rival alternatives",
+    "RustboroCity remaining residents and rival dialogue",
+    "Route104 and Route116 all shared trainer dialogue and rematches",
+    "Route106 and Route109 trainer dialogue, Briney travel and beach residents",
+    "Route109 Seashore House trainers, rewards and shop",
+    "Route110 supporting map dialogue, Cycling Road and Birch registration",
+    "Routes112/113/114 map support, Fallarbor town and Cozmo meteorite return",
+    "Route118 Steven and fishing, Lanette introduction and house",
+    "Route119 support and Weather Institute ground floor",
+    "Route121 Aqua departure and Route123 supporting map dialogue",
+    "Route112 and Route113 all shared trainer dialogue and rematches",
+    "Route118 all shared trainer dialogue and rematches",
+    "Route110 all shared trainer dialogue and rematches",
+    "Route114 all shared trainer dialogue and rematches",
+    "Route115 all shared trainer dialogue and rematches",
+    "Route121 all shared trainer dialogue and rematches",
+    "Route117 all shared trainer dialogue and rematches",
+    "Route119 all shared trainer dialogue and rematches",
+    "Route111 all shared trainer dialogue and rematches",
+    "Route123 all shared trainer dialogue and rematches",
+    "Rustboro Cut and Mauville Rock Smash handoffs",
+    "Routes124/126/127/128 all shared trainer dialogue and rematches",
+    "Routes129/130/131 all shared trainer dialogue and Pacifidlog town/Sky Pillar directions"
+  ],
+  "remaining_regions": [],
+  "verification": {
+    "build": "Build and 2444 changed-dialogue layout checks passed after health insurance scene.",
+    "full_progression": "Main-story regression verification complete using native event checkpoints, all gym rewards, all HM handoffs, changed-mechanic compiled tests, differential evidence for unchanged route/puzzle traversal, and a continuous League-to-credits run on the final ROM. This is not a continuous new-game-to-Champion playthrough or a difficulty/balance certification.",
+    "event_commands": "Coastal, awakening and resolution map script commands compared against HEAD after excluding text: identical",
+    "ending_runtime": "Native mGBA --champion passed after Cut/Rock Smash handoffs: Wallace victory, Hall of Fame, game-clear flag, full credits, THE END and return to title. Prepared Lv100 Mewtwo checkpoint; full journey and balance not covered.",
+    "mechanics": "test_intro_pranks.py and imported permadeath suite passed: healing/death persistence, wipes, damaging Potions, starters, volcano detour. Run before final Wally dialogue-only build.",
+    "text_layout": "2441 changed map and shared trainer dialogue blocks pass font-width and terminator audit",
+    "party_gates": "Expanded compiled-ROM test_story_party_gates.py passed double battle eligibility and actual checkpartymove command for Cut, Rock Smash, Strength, Surf, Dive and Waterfall: corpses and eggs rejected; living replacements accepted. Core permadeath suite also passed. This does not cover full map traversal or HM acquisition.",
+    "regression_batch": "Current build passed dynamite, healthcare, house-loot ARM suites and native Birch follower regression (5379 visible frames).",
+    "published_build": "https://inform-gasoline-reservation-concentrate.trycloudflare.com/emerald-returns-poc.gba?build=1793748710528957946",
+    "published_sha256": "3c2ae806a6a34c4dbb5a4a63a6fbee120cb62686fd0caaaebb56afbf7a263466",
+    "steven_party_restoration": "Compiled-ROM test_steven_party_restore.py passed actual party reduction/reordering, selected-party save and full restoration: deaths persist; unselected survivors prevent reset; a complete player wipe resets even with living Steven Pokemon. Core permadeath suite passed. Native partner selection and victory/restoration are separately covered by steven_partner_runtime.",
+    "elite_four_runtime": "Native mGBA checkpoints passed Sidney, Phoebe, Glacia and Drake independently on the current ROM: real battles won, victory flags set, player walked around trainer and through opened exit into the expected hall. Each checkpoint starts with a fresh synthetic Lv100 Mewtwo and suitable legal move. This does not test continuous party endurance, League entrance traversal, or the full journey.",
+    "continuous_league_runtime": "Final current-ROM native --league passed again: original prepared party throughout guards, four Elite battles, Champion, Hall of Fame, complete credits, THE END and title; no injected recovery. See tools/story/evidence/pokemon-final-league.log. Earlier journey is covered by event checkpoints and differential traversal audit.",
+    "event_inventory": "Coverage inventory finds non-dialogue map-script changes confined to early custom scenes, marts, house loot and Steven partner restoration. Later main-story rewrites retain original script commands. This does not replace full runtime progression verification.",
+    "opening_runtime": "Native mGBA test_opening_runtime.py passed for both genders on current published ROM. Starts at a prepared post-clock upstairs checkpoint: real stair warp, downstairs scare, TV event, own-house exit, rival-mum greeting, volcano round trip and return to Littleroot. Separate Oldale checkpoint with valid Lv5 Pikachu verifies hatch/evolve/release on successive steps, control restored and all 600 party bytes unchanged. Route103 checkpoint observes Lv100 Mewtwo replaced by Lv5 Magikarp before action selection; wins real battle, unlocks lab return, completes Pokedex handoff and walks through unlocked west exit to Route102. Intermediate checkpoint warps mean this is not a continuous new-game run. Rechecked successfully after resolving duplicate ELF static function names, so the Mewtwo action-input guard now observes the player controller rather than Safari.",
+    "remaining_progression_checks": [],
+    "starter_rescue_runtime": "Native mGBA test_opening_runtime.py --rescue 0/1/2 passed on current ROM. Each begins at Route101 rescue approach with no Pokemon, walks through rescue scene, chooses Weedle/Caterpie/Pikachu using real menu input, wins first battle and completes starter receipt in lab. Then a Petalburg Gym checkpoint runs Norman/Wally dialogue, real capture tutorial and return; Ralts caught, gym state advances to 2, original 600 party bytes restored exactly. No full walking route between checkpoints is covered.",
+    "starter_potion_death_runtime": "Native --rescue-loss passed: real Weedle selection, String Shot until low HP, one fixture Potion used via battle Bag. Observed Potion consumed and starter HP zero, followed by actual title callback. Existing party-menu death handler already handles this path; no game change required.",
+    "first_badge_runtime": "Native --first-badge passed with a prepared owned Lv25 Wingull and Water Gun. Actual Roxanne battle won; Stone Badge, gym-defeated flag, Rock Tomb reward, Rustboro chase state=1 and Norman badge count/state=3 verified. Cutter checkpoint then grants Cut; decrypted TM/HM inventory contains one Rock Tomb and one Cut. Does not test gym traversal, route journey or difficulty balance. Initial fixture failures were foreign-OT disobedience and an unaligned trainer-ID write; both fixed in test tool only.",
+    "steven_partner_runtime": "Native mGBA --steven passed on current ROM. Prepared party of 3 Lv100 Mewtwo and a benched Pikachu; actual selection UI chose order 3,1,2. Real Steven partner battle won; partner type/trainer identity observed. Full original four-member party restored in original identity order, benched Pokemon byte-identical, no partner Pokemon retained. Space Center cleared and Stevens house state advanced naturally. House checkpoint gave Dive, verified one HM08 in decrypted inventory, and player exited normally. This complements compiled death/bench/wipe tests; this native scenario covers victory with living selected Pokemon, not balance or a full journey.",
+    "new_game_runtime": "Native mGBA --new-game passed from a fresh ROM/title without save-state, callback, map or event-state injection: default male selection, real name entry and confirmation, truck arrival and exit, moving into house, upstairs movement, clock UI with Yes confirmation, Mom follow-up, downstairs scare and TV scene through intro state 7. This closes the pre-clock setup gap for the male path; existing post-clock tests cover both households.",
+    "remaining_gyms_runtime": "Native mGBA --gym 2/3/4/5/6/7/8 all passed on current ROM with a prepared owned two-Mewtwo Lv100 team and SET battle style. Real Brawly, Wattson, Flannery, Norman, Winona, Tate/Liza double battle and Juan victories; each badge, matching TM flag, one matching TM in decrypted inventory, winning outcome and resumed field control verified. Mossdeep victory additionally unlocks city/Space Center raid states. Combined with separate Roxanne test, all eight gym battle/reward endpoints are covered. These are adjacent-leader checkpoints, not gym puzzle/traversal or balance tests.",
+    "norman_surf_runtime": "Native --gym 5 continues through the complete real Wallys-dad escort after Norman: gym exit, Petalburg movement, arrival in Wallys house and Surf handoff. Balance Badge, Facade and one Surf HM in inventory verified; control restored. No intermediate teleport or state write after the initial Norman checkpoint.",
+    "early_villain_runtime": "Native --early-story passed Museum\u2192Meteor Falls\u2192Mt Chimney with the same prepared party and event state. Actual Museum two-battle sequence removes fixture Devon Goods from Bag, sets delivery flag and clears Route110 Aqua blockade. Meteor Falls theft scene completes and clears Route112 Magma blockade. Maxie battle won, both teams removed from Chimney and defeat flag set. Checkpoint map loads skip connecting routes; no party refill/state resets between scenes beyond actual script effects.",
+    "legendary_crisis_runtime": "Native mGBA --awakening passed on current published ROM with one prepared owned two-Mewtwo Lv100 party. Actual Groudon awakening and Maxie battle unlock Slateport; actual Archie battle and Kyogre awakening naturally warp to Route128 and finish Steven departure with weather/crisis flags set. Subsequent checkpoints preserve event state: Sootopolis fight cutscene, Steven escort and natural Cave of Origin warp, actual Wallace multichoice selecting Sky Pillar, outside-pillar scene, Rayquaza awakening and Sootopolis resolution. Weather-control and legendary-presence flags clear; real Maxie/Archie conversations remove leaders, Wallace gives one Waterfall HM verified in inventory, player walks through reopened gym door. Checkpoint warps skip connecting journeys, cave travel and Sky Pillar climb; not a continuous whole-game or balance proof.",
+    "fortree_handoffs_runtime": "Native mGBA --fortree passed on current ROM with a shared prepared owned two-Mewtwo Lv100 party. Actual Shelly battle, Aqua retreat, Castform gift with nickname declined, three-member party with new Lv25 gift and Route119 blockade removal verified. Route119 real rival trigger/battle awards one Fly HM in decrypted inventory, completes Scott departure and advances institute/route states. Route120 actual Kecleon battle awards Devon Scope and Steven leaves. Fortree real item-check/Yes dialogue reveals and removes Kecleon, sets fled/hide flags; player walks onto previously blocked tile. Checkpoint loads skip connecting journeys; not a difficulty or complete route traversal test.",
+    "mt_pyre_submarine_runtime": "Expanded native --awakening passed on current ROM: Mt Pyre theft/grandmother sequence awards Magma Emblem, clears Jagged Pass guard, and actual Jagged Pass checkitem arms/open-entrance script. Player enters actual Magma Hideout door. Following real Groudon/Maxie sequence, Stern interview naturally warps into harbor; player walks to theft trigger, submarine departs, harbor state becomes 2 and both Aqua Hideout entrance blockers clear. Actual Matt battle won; submarine escapes and Lilycove sea-route unlock/grunt-hide flags set. Same prepared party/event state continues through previously covered Archie/Kyogre, Route128, Wallace, Rayquaza, Waterfall and reopened gym entrance without injected recovery. Map checkpoints skip connecting travel and interior dungeon traversal. Log /tmp/pokemon-expanded-villain-runtime.log.",
+    "remaining_hms_runtime": "Native --hms passed on current ROM: actual Flash and Rock Smash NPC handoffs put each HM in inventory. Prepared living Rock Smash user then performs real Rusturf Tunnel field animation; broken rock disappears, reunion completes, Strength enters inventory, tunnel-open flag and state 6 set. Player walks through the broken rock and vacated boyfriend tile. First test incorrectly required the untouched second rock to disappear too; source inspection corrected that assertion, with no game change. Combined native scenarios now cover all eight HM handoffs.",
+    "traversal_audit": "audit_traversal.py confirms existing map IDs/layout definitions preserved, all geometry changes confined to Littleroot/Oldale/new volcano, and fieldmap/player avatar/field task puzzles/metatile behavior/bike/Cut/Rock Smash/Strength engines byte-identical to HEAD. Non-dialogue map script inventory isolates modifications to opening scenes, shops, loot and Steven party restoration, all separately exercised. Reviewed global step/warp/follower additions are map-gated to opening areas. This is differential regression evidence for unchanged later routes and puzzles, not a continuous new-game playthrough or balance test.",
+    "graphics_audit": "All 45 raw volcano graphics tiles compare byte-for-byte to existing Petalburg/Lavaridge graphics; no newly drawn graphics. Existing Gengar/Birch/old-lady assets supply custom scenes.",
+    "completion_audit": "tools/story/completion_audit.json",
+    "pointless_route101_flight": "Added one-time silent normal Fly takeoff/landing at first Route101 rescue threshold. Uses no Pokemon and lands exactly one tile north, then resumes rescue with three rather than four walking steps so the original scene endpoints remain intact. Dedicated save flag 0x2D; route state 4 queues rescue after landing. Native --rescue 0 and --rescue 1 passed: 115 fly-out frames, 106 fly-in frames, actual (10,19)->(10,18) landing with zero party, real starter victory/lab and Wally capture tutorial; second run revisits threshold and verifies no repeat. Build and 2441-block layout audit pass. Prior main-story completion audit applies to the preceding build; this is the targeted post-completion regression.",
+    "pointless_flight_report_investigation": "User reported no trigger. Added --threshold test walking from Littleroot with route state zero, completing twin NPC dialogue, crossing actual map connection, and observing flight before rescue. Passed both genders with 115 out/105 in frames and landing (11,18). Public ROM bytes match local cfbd8a8e build. Failure not reproduced; awaiting user ROM/save-loading details. Distinct verified download: https://inform-gasoline-reservation-concentrate.trycloudflare.com/emerald-pointless-fly-cfbd8a8e.gba . No production-code change made during investigation.",
+    "health_insurance_runtime": "Native --insurance passed from actual Oldale door entry for 3000/8000/0 money. Aide approaches automatically, duplicate Yes menu cannot be dismissed by B, both selections covered. Custom terms task scrolls 24 lines without button input in 129 emulated frames (~2.15 sec), visual screenshot inspected. Charge yields 0/4000/0, purchase flag persists across exit/reentry, no repeat charge, nurse refusal observed in actual message buffer and interaction returns control. All nurses use common conditional refusal while existing billing remains unchanged. Log tools/story/evidence/pokemon-insurance-runtime.log.",
+    "route102_policy_reader": "Superseded by user correction: Route102 old lady reads all three verses of Away in a Manger, not insurance. Native conversation completes, pauses for input and leaves adjacent path clear; build/layout checks passed. Insurance scam retains original fast terms. Source for public-domain carol attribution: https://hymnary.org/text/away_in_a_manger_no_crib_for_a_bed",
+    "soulbond_tracker": {
+      "feature": "Start menu SOULBOND: per-area first wild species, persistent catch marker, party/PC/Day Care browsing and confirmed permanent linked death. Last living party death uses existing run reset. Informational house-rule tracker; throws are not blocked.",
+      "save_compatibility": "324 bytes in unused 384-byte SaveBlock1 region; existing save offsets unchanged. Existing owned locations imported; historical first species remains unknown. Gifts appear as received locations.",
+      "checks": [
+        "Build and font audit",
+        "ARM ledger contracts: excluded battle types, first species across retries, catch flag, independent areas, legacy unknown, late Hoenn and special locations, save bounds",
+        "Native mGBA: nine-entry Start menu, cancel, selected party/PC death, field controls restored, final party death returns to title"
+      ],
+      "evidence": [
+        "tools/story/evidence/pokemon-soulbond-build.log",
+        "tools/story/evidence/pokemon-soulbond-ledger.log",
+        "tools/story/evidence/pokemon-soulbond-runtime.log"
+      ]
+    },
+    "eeveelution_starters": {
+      "starters": [
+        "Flareon",
+        "Leafeon",
+        "Vaporeon"
+      ],
+      "save_compatibility": "Leafeon reuses unused old-Unown slot 252; original species IDs, egg ID and save layout unchanged. Existing chosen starters are not replaced.",
+      "leafeon": "Imported front/back/icon/footprint/normal/shiny assets from rh-hideout/pokeemerald-expansion commit c460a8661dfa0598ae25d42a968c690ecbf489c6; permission for imported sprites explicitly granted. Standard stats, Grass type, Chlorophyll, Gen-4-style learnset using existing Emerald moves (Take Down replaces unavailable Last Resort), Eevee cry. National dex uses bonus slot 387.",
+      "checks": [
+        "Native mGBA rescue and Wally tutorial for all three starters",
+        "Leafeon front and battle back sprites visually inspected",
+        "ROM-level starter creation, level-five moves, typing, dex round trips, Leafeon stats/Grass learnset and death checks",
+        "Build and dialogue width audit"
+      ],
+      "evidence": [
+        "tools/story/evidence/pokemon-flareon-starter.log",
+        "tools/story/evidence/pokemon-vaporeon-starter.log",
+        "tools/story/evidence/pokemon-leafeon-runtime.log",
+        "tools/story/evidence/pokemon-eevee-data.log",
+        "tools/story/evidence/pokemon-leafeon-final-build.log"
+      ]
+    },
+    "dynamite_ten_percent_refund": {
+      "behavior": "Exactly 10% unbiased roll. Dynamite refunds the same ball type already spent by selection; Safari counter refunded too. Normal throws still consume a ball. Trainer/tutorial exclusions and instant enemy death remain unchanged.",
+      "checks": "Compiled-ROM 100 equally weighted RNG outcomes: 10 explosions, 90 normal catches; real bag removal/refund for last ball and full stack, several ball types, last Safari ball, exclusions, enemy death/player isolation. Core permanent-death regression suite also passes.",
+      "evidence": [
+        "tools/story/evidence/pokemon-dynamite-refund-test.log",
+        "tools/story/evidence/pokemon-dynamite-refund-build.log"
+      ]
+    },
+    "pokemon_center_area_pricing": {
+      "rates": {
+        "rural": {
+          "consultation": 25,
+          "per_missing_hp": 5,
+          "per_status": 100
+        },
+        "small_city": {
+          "consultation": 50,
+          "per_missing_hp": 10,
+          "per_status": 200
+        },
+        "major_city": {
+          "consultation": 100,
+          "per_missing_hp": 15,
+          "per_status": 300
+        }
+      },
+      "rural": "Oldale, Dewford, Lavaridge, Fallarbor, Verdanturf, Pacifidlog, Fortree",
+      "small_city": "Petalburg, Mossdeep, Sootopolis; Trainer Hill/default facilities",
+      "major_city": "Rustboro, Slateport, Mauville, Lilycove, Ever Grande (both Centers), Battle Frontier",
+      "behavior": "Quote displays actual local consultation and treatment charges before payment; dead/egg patients remain excluded. Insurance rejection unchanged.",
+      "checks": "Build, text width audit, compiled-ROM quote/payment and exact/insufficient balance checks in all 18 nurse interior maps, plus existing permanent-death and healthcare regressions.",
+      "evidence": [
+        "tools/story/evidence/pokemon-area-pricing-build.log",
+        "tools/story/evidence/pokemon-area-pricing-test.log"
+      ]
+    },
+    "bend_map_paths": {
+      "tool": "Bend 2.0.39, installed in /home/simon/.local/share/pokemon-bend; --verdict kernel check enabled",
+      "model": "tools/story/bend/Model.bend",
+      "exporter": "tools/story/prove_map_path.py",
+      "certificate": "tools/story/bend/certificates/OldaleTown",
+      "scope": "Finite witness: current Oldale south entrance (10,19) to Center approach (6,17); every cell in bounds, collision-free, elevation 3, normal/grass behavior, not initially occupied by an NPC; every step cardinal and adjacent. Not a proof of the C engine, moving NPCs, scripts or whole-world reachability.",
+      "freshness": "Certificate records map blocks, map metadata, layout and behavior hashes plus local-script context hash. Modified inputs/certificates rejected.",
+      "evidence": "tools/story/evidence/bend-map-proof-tests.log"
+    },
+    "oldale_map_redesign": {
+      "status": "First playable region change; rest of main-story world pending",
+      "design": "Clinic square, northwest house and eastern house; 139 of 400 blocks changed. Existing tiles only. Door warp indices retained; signs and two NPC starting positions relocated. Shopkeeper corridor and south story triggers retained.",
+      "recipe": "tools/story/designs/oldale/build.py",
+      "proofs": "Six Bend --verdict certificates under tools/story/bend/certificates/OldaleTown*: south entry to clinic, both houses, mart, north and west approaches. Static conservative paths only.",
+      "runtime": "Both relocated door round trips, both-gender opening/Birch/rival/Pokedex/west-route progression, and insurance 3 balance cases passed native mGBA.",
+      "evidence": [
+        "tools/story/evidence/oldale-opening-runtime.log",
+        "tools/story/evidence/oldale-insurance-runtime.log",
+        "tools/story/evidence/oldale-door-runtime.log",
+        "tools/story/evidence/oldale-redesign-build.log"
+      ]
+    },
+    "fresh_hometown_and_story_boundary": {
+      "status": "Fresh opening implemented; complete main-world redesign remains pending",
+      "authored_content": "content/opening: blank-grid layout, extracted existing-art prefabs, new actor/door metadata and new opening script. tools/story/build_opening.py regenerates assets through Makefile dependencies.",
+      "engine_boundary": "include/story.h and src/story.c own initial map/spawn, startup callback, campaign step scenes, warp detour policy, follower availability and the pointless-flight request. Generic field effect accepts a displacement. This is an opening/campaign boundary, not a claim every inherited Emerald story dependency has been extracted.",
+      "opening": "Start in square at (9,11); registration conversation sends player north to investigate Birch missing from his emergency bag. No mandatory truck, clock or neighbour-introduction sequence. Fresh houses at (3,6)/(14,7), lab (6,16), packing house (14,17). Existing interior IDs and later-campaign rescue handoff preserved.",
+      "tests": [
+        "Real title/name entry reaches fresh introduction and player control",
+        "Both genders: all four building enter/exit round trips and connected Route101 rescue",
+        "Leafeon rescue battle/lab handoff and Wally tutorial",
+        "Five Bend --verdict static-path certificates",
+        "Permanent-death, Potion and 10% ball-refund regression suite",
+        "Build, generated-map validator and dialogue width checks"
+      ],
+      "new_game_required": "Use a new game for this rewritten opening; old saves are not migrated into its narrative state.",
+      "evidence": [
+        "tools/story/evidence/pokemon-fresh-title-runtime.log",
+        "tools/story/evidence/pokemon-fresh-opening-all-doors.log",
+        "tools/story/evidence/pokemon-fresh-rescue-runtime.log",
+        "tools/story/evidence/pokemon-fresh-rules.log",
+        "tools/story/evidence/pokemon-fresh-opening-final-build.log"
+      ]
+    },
+    "hometown_tile_adjacency": {
+      "status": "passed",
+      "vanilla_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+      "learned_layouts": 421,
+      "tileset_pairs": 76,
+      "before_unseen_pairs": 93,
+      "after_unseen_pairs": 0,
+      "dimensions": [
+        28,
+        24
+      ],
+      "checks": [
+        "Actual title and new game",
+        "Both player characters: four doors and Route101 connection",
+        "Follower: expanded-map movement, reversals, obstacle escape, sprite safety, doors and menus",
+        "Five Bend static walking-path certificates",
+        "Tile-neighbour missing-cap/cropped-building regressions",
+        "Map workshop editing guards"
+      ],
+      "art_scope": "Internal N/E/S/W metatile adjacency within exact tileset pairs; no guarantee of whole-structure correctness or connection seams",
+      "evidence": "tools/story/evidence/tile-neighbor-validation.json",
+      "certificates": "tools/story/bend/certificates/NeighborCheckedTown"
+    },
+    "hometown_pond_rework": {
+      "status": "passed",
+      "dimensions": [
+        32,
+        30
+      ],
+      "features": [
+        "Wooded pond with northern inlet",
+        "Homes in western clearings and lab across the pond",
+        "Optional flower queue and tree resident using existing sprites"
+      ],
+      "start": [
+        9,
+        16
+      ],
+      "unseen_tile_pairs": 0,
+      "runtime": [
+        "Both characters: every exterior door and both shores, then Route101 rescue",
+        "Follower spacing, reversal, obstacle escape, menus, sprite safety and all doors",
+        "Actual title, naming and fresh new-game flow"
+      ],
+      "bend_certificates": "tools/story/bend/certificates/PondTown",
+      "static_paths": 6,
+      "preview": "tools/story/evidence/hometown-pond.png"
+    },
+    "irregular_hometown": {
+      "status": "passed",
+      "canvas": [
+        32,
+        30
+      ],
+      "playable_shape": "Irregular clearing with north forest inlets, western bulge and southern wooded divider",
+      "unseen_tile_pairs": 0,
+      "runtime": [
+        "Both player characters: all four doors, detour around southern forest, Route101 rescue",
+        "Follower reversals, retreat, obstacle escape, menus, doors and expanded-map movement"
+      ],
+      "bend_certificates": "tools/story/bend/certificates/IrregularTown",
+      "static_paths": 6,
+      "preview": "tools/story/evidence/hometown-irregular.png"
+    },
+    "soft_nuzlocke_capture_enforcement": {
+      "status": "passed",
+      "rules": [
+        "First eligible wild species locks each map-section area",
+        "Retries allowed for that species until one successful capture",
+        "Successful party or PC delivery closes area permanently",
+        "Starters, gifts and trades do not consume new catch allowances",
+        "Normal bag and Safari selection block ineligible attempts without spending balls",
+        "Authoritative throw recheck runs before RNG/dynamite and refunds pre-spent balls"
+      ],
+      "legacy_limit": "Existing ledger CAUGHT bits are preserved. Old ownership-imported gift flags cannot be distinguished from old wild catches; unrecorded legacy history cannot be reconstructed.",
+      "tests": [
+        "Compiled-ROM ledger and capture tests",
+        "Bag and Safari denial selection tests",
+        "Failed throws, dynamite refunds, exclusions and capture commit",
+        "Full-party PC delivery, release/death and full-storage failure",
+        "Native SOULBOND menu gift exemption and linked-death regression",
+        "Build and dialogue width checks"
+      ]
+    },
+    "route101_intro_exclusion": {
+      "status": "passed",
+      "changes": [
+        "Starter receipt is Littleroot rather than Route101",
+        "Tracker migrates identifiable old Route101 starters in party, PC or daycare to Littleroot",
+        "Pre-rescue Route101 encounters explicitly ignored even without tutorial battle flag",
+        "Confirmed Route101-only repair action for ambiguous old intro ledger records"
+      ],
+      "tests": [
+        "Actual Leafeon starter selection, rescue, untouched Route101 ledger, lab receipt and Wally tutorial",
+        "Native SOULBOND repair cancellation/confirmation preserves Pokemon",
+        "Ledger, capture and dynamite regression suites",
+        "Build and text widths"
+      ],
+      "old_save_repair": "Open SOULBOND, choose Route101, press SELECT and confirm only if its record came from the old intro bug."
+    },
+    "wally_tutorial_removed": {
+      "status": "passed",
+      "scope": "Petalburg first-meeting Wally introduction, escorted catching tutorial and return cutscene",
+      "replacement": "Norman introduction directly advances to Rustboro/badge directions",
+      "compatibility": "Normal saves at old departure/return states advance without party substitution",
+      "tests": [
+        "Native starter rescue followed by first Norman conversation without leaving gym or changing party",
+        "Native old tutorial-boundary save recovery",
+        "Native fifth gym battle, badge/TM and Surf reward",
+        "Build and dialogue widths"
+      ]
+    },
+    "soulbond_visit_order": {
+      "status": "passed",
+      "behavior": [
+        "Only visited Hoenn areas appear",
+        "First-visit order persists in save; revisits and interiors do not duplicate or reorder",
+        "Map warps, connected route crossings and save loads record current area",
+        "Menu starts at first entry and wraps through visit order"
+      ],
+      "legacy": "Earlier saves recover confirmed town visits and encounter-ledger areas with unknown historical ordering explicitly labelled; new visits append chronologically. Owned/traded Pokemon do not imply a visit.",
+      "storage": "Existing capture ledger offsets preserved; visit order uses remaining ledger padding plus 64 appended SaveBlock1 bytes within existing flash sector allocation",
+      "tests": [
+        "All authored map areas fit and round-trip across both storage halves",
+        "Old zero-padded save checksums remain valid",
+        "Native visited-only menu order, wraps, repair and linked-death checks",
+        "Both character openings: real connected Route101 transition and interior deduplication",
+        "Capture/dynamite/permadeath regression suite",
+        "Build, menu text widths and whitespace"
+      ]
+    },
+    "spent_route_ball_menu": {
+      "status": "passed",
+      "behavior": "Pokeball battle context offers Cancel only once area catch allowance is spent; compact absurd explanation replaces selected-item text",
+      "message": "Caught one here. The grass needs a lie-down.",
+      "tests": [
+        "Real compiled bag context: six ball types omit Use and retain inventory",
+        "Eligible balls and Potions retain Use",
+        "Authoritative catch and Safari refusal regression",
+        "Permadeath, dynamite and PC delivery suite",
+        "Build, text window widths, whitespace"
+      ]
+    },
+    "birch_pokemon": {
+      "species": 253,
+      "gift": "Oldale hatch; level 5; retained; legacy stages 0-3 eligible; stage 4 prevents repeat",
+      "checks": [
+        "Native mGBA hatch and retention for both genders",
+        "ARM party/PC/full-storage and untouched catch ledger",
+        "Dialogue widths",
+        "ROM build"
+      ],
+      "evidence": [
+        "tools/story/evidence/birch-gift-native.log",
+        "tools/story/evidence/birch-gift-unit.log"
+      ]
+    },
+    "infections": {
+      "mechanics": "1% after eligible battle; chlamydia 1HP/32 steps; AIDS 2HP/32 steps; permanent death; paid center treatment clears/suppresses",
+      "save": "two formerly-unused boxed-mon bits; no structure growth",
+      "checks": [
+        "Compiled ARM acquisition, step cadence, persistence, death, wipe and billing",
+        "Native mGBA nurse payment and refusal for both genders",
+        "Existing healthcare and permadeath regression suite"
+      ],
+      "evidence": [
+        "tools/story/evidence/infections-test.log",
+        "tools/story/evidence/infections-native.log",
+        "tools/story/evidence/infections-healthcare.log"
+      ]
+    },
+    "death_notices": {
+      "behavior": "Player death reminder names recorded met area, asks player to tell others, and waits for acknowledgement; battle, field damage, lethal field Potion and Soulbond paths",
+      "checks": [
+        "ARM text routing for attack/target/doubles and field deaths",
+        "Native Soulbond party/PC notices and last-party reset",
+        "Native lethal Potion rescue-loss reset",
+        "Infection regression suite"
+      ],
+      "evidence": [
+        "tools/story/evidence/death-notice-test.log",
+        "tools/story/evidence/death-notice-native.log",
+        "tools/story/evidence/death-notice-wipe.log"
+      ]
+    },
+    "stats_qol": {
+      "controls": "A on Skills cycles stats/IVs/EVs; R in move selection opens read-only information; A/B/R closes",
+      "features": [
+        "Nature + and - indicators",
+        "Six IVs/EVs, 31 IV cap, vanilla 255 per-stat EV and total out of 510",
+        "Power, accuracy, category, STAB and both opponent matchups",
+        "Dual types, ability immunities, fixed damage, Hidden Power and Weather Ball"
+      ],
+      "checks": [
+        "Compiled ROM read-only calculations and stat field mapping",
+        "Native summary navigation for both genders; Pokemon byte-for-byte unchanged",
+        "Native battle R panel; no attack committed on close; rescue and Norman regression",
+        "Visual inspection of summary and battle captures"
+      ],
+      "evidence": [
+        "tools/story/evidence/qol-test.log",
+        "tools/story/evidence/qol-native-summary.log",
+        "tools/story/evidence/qol-native-battle.log"
+      ]
+    },
+    "radical_red_qol": {
+      "user_reference": "Pokemon Radical Red",
+      "changes": [
+        "Red/blue nature modifiers in stats, IV and EV views",
+        "Green/orange/red effectiveness colours on move names and types",
+        "Neutral colours for mixed opponent matchups; R retains per-opponent multipliers"
+      ],
+      "checks": [
+        "ARM matchup and actual colour formatter cases including mixed doubles",
+        "Native summary cycling for both genders",
+        "Native battle info toggle plus rescue/Norman regression",
+        "Visual inspection of coloured stat rendering"
+      ],
+      "evidence": [
+        "tools/story/evidence/radical-qol-test.log",
+        "tools/story/evidence/radical-qol-native.log",
+        "tools/story/evidence/radical-qol-battle.log"
+      ]
+    },
+    "browser_multiplayer": {
+      "url": "https://inform-gasoline-reservation-concentrate.trycloudflare.com/",
+      "sha256": "5d375d9ab6799895c3f8da8443b62e782c29d44c1b98ebd11ac53144a8f294e4",
+      "capacity": 4,
+      "tested": [
+        "Native ROM: three avatars, non-blocking movement, heartbeat expiry, map hiding and disable",
+        "Public HTTPS: two actual WASM clients, imported battery save, movement relay, ROM heartbeat acknowledgment, save persistence after reload and leaving room",
+        "Room protocol: build mismatch, capacity, death deduplication, invalid positions and resume tokens",
+        "PWA: actual game starts offline after installation",
+        "Permanent death ARM checks and native Soulbond party/PC death notifications"
+      ],
+      "limitations": [
+        "No physical iPhone test",
+        "Battles and story progress remain independent",
+        "Soulbond deaths require manual application",
+        "Temporary tunnel requires host machine and tunnel to stay running"
+      ]
+    },
+    "browser_ui_ux": {
+      "iterations": [
+        "Simplified onboarding and separate Room/Saves/Help panels",
+        "Connected-room actions prioritize sharing; clear failures and loading stages",
+        "Larger controls, sliding D-pad, preserved pixel aspect ratio; fixed 568x320 landscape overlap"
+      ],
+      "checks": [
+        "Public HTTPS UI journeys: invalid save and room recovery, invite auto-join, menu panels and touch feedback",
+        "320x640, 390x844, 568x320, 844x390, 1280x800 layouts",
+        "Offline boot after UI changes"
+      ],
+      "physical_iphone_tested": false
+    },
+    "delta_skins_and_download": {
+      "skins": [
+        "Atomic Advance WaveBlue",
+        "Atomic Advance FireRed"
+      ],
+      "features": [
+        "GBA PNG .deltaskin import with local IndexedDB persistence",
+        "Portrait/landscape artwork, authored screen frames and extended hit regions",
+        "Multitouch, directional sliding and held 2x fast-forward",
+        "Save/load artwork shortcuts open the battery-save menu",
+        "Streamed ROM download progress in MB and percentage, recoverable failed downloads"
+      ],
+      "tests": [
+        "Both attached archives in a real WASM browser over public HTTPS",
+        "Actual game movement, multitouch releases, rotation resets fast-forward, import persistence and invalid-archive recovery",
+        "Throttled HTTP ROM transfer with initial 503 followed by successful retry and visible incremental progress",
+        "Two-client multiplayer and battery-save reload persistence",
+        "Offline WASM startup"
+      ],
+      "limits": [
+        "PDF-only skins and cropped/multiple screens are not supported",
+        "Delta save states are not imported or created",
+        "No physical iPhone test"
+      ]
+    },
+    "browser_touch_refinement": {
+      "changes": [
+        "Selection and context-menu suppression on controller shell and top-layer dialog, with editable fields and selectable room-code exceptions",
+        "Sticky Resume and menu navigation",
+        "One-tap room-code copying with manual fallback",
+        "Sound control available in Help when skins hide the normal toolbar",
+        "Notifications above controls with pointer events disabled",
+        "Release controls on pointer exit and rotation, keyboard activation of original buttons",
+        "Larger skin Menu hit target and distinct success/error messages"
+      ],
+      "tested": [
+        "Public HTTPS UI flow at five viewport sizes, actual text selection/editability, context-menu cancellation, keyboard activation, copy-to-clipboard and sound toggling",
+        "Both Delta skins: actual ROM movement, multi-touch, pointer-exit release, fast-forward reset and persistence",
+        "Offline startup and room/archive contract tests"
+      ],
+      "physical_iphone_tested": false
+    },
+    "rom_cache": {
+      "behavior": "Load a verified local ROM first; download only when no matching build is cached. Keep current and previous ROM cache entries.",
+      "migration": "Reuse matching ROMs from existing emulator filesystem or legacy offline cache.",
+      "checks": [
+        "Measured zero ROM requests on repeat launch",
+        "Measured one ROM request when build SHA changes, then zero repeats",
+        "Offline startup after first online play",
+        "Legacy cache migration without another download",
+        "Download progress and failed-download retry preserved"
+      ]
+    },
+    "skin_viewport_fix": {
+      "changes": [
+        "Observe settled host dimensions with ResizeObserver and queued orientation/visual-viewport updates",
+        "Remove safe-area inset from skin artwork; retain safe-area toolbar placement",
+        "Paint the root background to remove green bars around standalone skin"
+      ],
+      "regression": "Delayed host size change after window resize fails before fix and passes after fix",
+      "checked": [
+        "Public HTTPS viewport regression with simulated iPhone safe-area values",
+        "Both skins, actual movement, multitouch, rotation and import persistence"
+      ],
+      "physical_iphone_tested": false
+    },
+    "pwa_install_prompt": {
+      "behavior": [
+        "Dismissible startup suggestion in browser mode",
+        "iPhone/iPad manual Home Screen steps; native install prompt when browser supplies beforeinstallprompt",
+        "No suggestion in standalone mode or after installation; dismissal lasts for current tab session",
+        "Install action remains accessible through Help"
+      ],
+      "checks": [
+        "Public HTTPS browser UI, dismissal and Help re-entry",
+        "Simulated native install event and installed event lifecycle",
+        "iPhone user-agent instructions and navigator.standalone suppression",
+        "Existing UI journeys and offline startup"
+      ],
+      "limits": [
+        "Native OS installation and physical iPhone not automated"
+      ]
+    }
+  },
+  "story_direction": {
+    "authorized": "User explicitly permits rewriting plot, motives and story events",
+    "arc": "Archie wants to bring the cold sea indoors. Maxie insists on drying it first. Their escalating attempts with Groudon and Kyogre cause the weather disaster. Rayquaza is the upstairs neighbour they wake.",
+    "implemented": [
+      "Archie introduces plan at Oceanic Museum",
+      "Meteor Falls theft obtains a power source for a sea dryer",
+      "Mt Chimney becomes prototype dryer; Maxie switches to seeking Groudon; Archie decides to find Kyogre",
+      "Weather Institute raid seeks a test cloud for indoor weather",
+      "Groudon activation fails as Maxie misunderstands orb controls",
+      "Kyogre activation floods all of Hoenn rather than a chosen indoors",
+      "Route128 reaction and Sootopolis crisis dialogue follow sea-moving disaster",
+      "Wallace sends player to wake upstairs neighbour Rayquaza",
+      "Sootopolis residents and leaders acknowledge resolution; clear Juan and League directions retained",
+      "Mt Pyre theft, legend and orb return rewritten around keeping the weather settled",
+      "Space Center raid attempts to lure Groudon with a rocket-fuel-heated volcano",
+      "League and Hall of Fame ending pay off indoor-sea plot, David and rival book callbacks"
+    ],
+    "planned_not_implemented": []
+  },
+  "automatic_soulbond": {
+    "status": "implemented and published",
+    "behavior": [
+      "Room deaths automatically kill living owned Pokemon from the matching met area, including party, PC and daycare",
+      "Eggs and special/unknown met areas excluded",
+      "Commands apply in free overworld; menus, scripts and battles defer them",
+      "Linked deaths do not emit new death events; party wipe returns to title",
+      "Dead areas persisted server-side and replayed on reconnect; per-run browser ledger prevents stale-save resurrection"
+    ],
+    "validation": [
+      "ARM ownership, exclusion, permanence and no-echo checks passed",
+      "Native mGBA both genders: menu deferral, incomplete/wrong-run rejection, no echo, repeat delivery and party wipe passed",
+      "WebSocket protocol and persisted restart/rejoin tests passed",
+      "Two real WASM clients: game-menu death propagates, different-area survivor lives, PC/daycare die, stale-save reconnect catches up passed",
+      "Same two-client automatic death and stale-save reconnect test passed over the public Cloudflare URL"
+    ],
+    "rom_sha256": "705144433a016ecf8c20ab515272a8fc186f931bae3975c04fc32e2df7fa61a1",
+    "limits": [
+      "Apply after battle/menu exit, not mid-battle",
+      "Requires players to join the same browser room; Delta cannot connect",
+      "Create a new room for a new shared run"
+    ]
+  },
+  "mobile_ux_refinement": {
+    "status": "implemented; served live",
+    "changes": [
+      "Play precedes install suggestion; optional name and accurate one-time-download copy",
+      "Compact pause menu, scroll reset between panels and visible player roster with skins",
+      "Live room count and reconnection state on Menu",
+      "Paste full invite links or room codes",
+      "Dismissible six-second notifications, cleared when opening menu",
+      "Timestamped save exports and storage confirmation triggered by actual save updates"
+    ],
+    "checks": [
+      "UI flows and viewport layouts from 320px to desktop passed",
+      "Pasted invite rejoin, notification dismissal and roster visible with Delta skin passed",
+      "Both bundled skins, both orientations, multi-touch and release checks passed",
+      "PWA installation flow checks passed"
+    ],
+    "limitations": [
+      "Physical iPhone feel and Safari long-press behavior still need device confirmation; no objective 9/10 rating claimed"
+    ]
+  },
+  "cached_startup": {
+    "status": "live",
+    "behavior": [
+      "Content-addressed app shell, emulator loader, WASM, styles, scripts and bundled skins served cache-first",
+      "Service worker verifies all fingerprints before activation; unchanged runtime reused across app releases",
+      "ROM metadata request runs alongside emulator initialization and falls back to cache after 800ms on slow connections",
+      "ROM cache, automatic version changes and legacy cached ROM migration preserved"
+    ],
+    "validation": [
+      "Warm local reload through running game: 608ms; zero shell/runtime/skin/ROM requests",
+      "Atomic CSS shell update adopted while emulator loader and WASM remain cached",
+      "New ROM downloaded once; repeat and offline starts do not download",
+      "Delayed metadata response does not block cached play",
+      "Public Cloudflare URL: actual WASM ROM starts offline"
+    ],
+    "maintenance": "Run python tools/build_web.py after every web/public asset edit; edit web/sw-template.mjs rather than generated sw.mjs",
+    "limits": [
+      "Timing measured in local desktop Chromium, not an iPhone",
+      "The emulator must still initialize on each launch; cached downloads do not preserve a running WASM instance"
+    ]
+  },
+  "runtime_brotli": {
+    "status": "build and origin delivery implemented; current public tunnel removes compression",
+    "sizes_bytes": {
+      "wasm_original": 1852041,
+      "wasm_brotli": 463184,
+      "loader_original": 248882,
+      "loader_brotli": 48792
+    },
+    "implementation": [
+      "Build-time Brotli quality 11 for WASM, loader and fflate",
+      "Negotiated streamed delivery, application/wasm MIME, Vary Accept-Encoding, no-transform",
+      "Existing streaming instantiation and SHA256 asset cache retained"
+    ],
+    "validation": [
+      "HTTP Brotli decode matches original bytes; br;q=0 fallback and HEAD pass",
+      "Full cache/update/offline suite passes; warm launch 595ms locally",
+      "Public actual WASM offline launch passes",
+      "Public curl confirms 1852041 uncompressed bytes despite origin compressed response, including tested explicit Brotli origin response"
+    ],
+    "limits": [
+      "Do not claim 75% public transfer reduction on trycloudflare.com",
+      "Compression cannot remove per-launch device-side WASM/emulator initialization"
+    ]
+  },
+  "startup_feedback": {
+    "status": "implemented; served live",
+    "stages": [
+      "Loading emulator files",
+      "Compiling emulator for this device",
+      "Starting emulator runtime",
+      "Restoring saved data",
+      "Opening cached game or downloading with byte/percentage progress",
+      "Verifying game files",
+      "Starting Emerald"
+    ],
+    "behavior": [
+      "Runtime stages emitted at actual streaming compilation boundaries; no artificial stage delays or invented percentages",
+      "Short per-stage explanations plus total elapsed seconds",
+      "Timer and feedback cleared on success or failure; retry preserved"
+    ],
+    "validation": [
+      "Real emulator stage events observed in browser",
+      "Slow streamed ROM byte progress, elapsed label and cached-download explanation verified",
+      "Failed ROM request recovers on retry",
+      "Phone-sized screenshot inspected"
+    ]
+  },
+  "tailwind_ui": {
+    "status": "live",
+    "version": "4.3.4",
+    "source": [
+      "web/styles/app.css",
+      "web/styles/components.css"
+    ],
+    "build": "npm run build:css --prefix web; full offline release via python tools/build_web.py",
+    "behavior": [
+      "Local minified CSS, no browser compiler or CDN",
+      "Shared theme tokens, utility markup and Tailwind component primitives",
+      "Custom Delta skin geometry retained; preflight omitted to preserve native emulator controls"
+    ],
+    "validation": [
+      "Phone screenshot inspected",
+      "UI layouts 320px through desktop and room flows passed",
+      "Both bundled skins, rotation and multi-touch passed",
+      "Cache/update/offline tests passed, warm launch 563ms locally",
+      "Public stylesheet fingerprint verified against generated service worker"
+    ]
+  },
+  "production_ui_hill_climb": {
+    "status": "implemented; live",
+    "evaluation": [
+      "Hierarchy: one clear primary action, secondary install and utility actions",
+      "Typography: readable at narrow phone widths without oversized wrapping",
+      "Spacing: launcher fits 390x844; Play visible at 320x640",
+      "Consistency: shared dark emerald surfaces, mint actions and stable pause-panel height",
+      "Usability: keyboard, touch, multiplayer, saves, skins and offline flows retained"
+    ],
+    "iterations": [
+      {
+        "pass": 1,
+        "kept": [
+          "Emerald-charcoal palette and gem brand mark",
+          "Consistent input/button/status treatments",
+          "Stable pause-menu frame"
+        ],
+        "rejected": [
+          "Four-line launch headline pushed Play too far down"
+        ]
+      },
+      {
+        "pass": 2,
+        "kept": [
+          "Two-line headline",
+          "Task-based save steps",
+          "Collapsed skin compatibility help"
+        ],
+        "remaining": "Install card and footer still overflowed 390px launcher"
+      },
+      {
+        "pass": 3,
+        "kept": [
+          "Compact launch copy and spacing",
+          "Secondary install treatment",
+          "No launch overflow at 390x844; Play visible at 320x640"
+        ]
+      }
+    ],
+    "validation": [
+      "Screenshots inspected before and after each pass",
+      "UX suite across 320/390/568/844/1280 viewports passed",
+      "Both skins and multitouch passed",
+      "PWA install flow passed"
+    ],
+    "limitations": [
+      "Visual judgement is qualitative, not a measured 9/10 score",
+      "Physical iPhone interaction still needs user feedback"
+    ]
+  },
+  "returns_poc": {
+    "package": "content/returns",
+    "scope": "New isolated Chapter 1: Hushwell, Lost Property, Store, Exit Road. Prior main-story completion target is superseded by incremental campaign authoring.",
+    "runtime_boundary": "Generic StoryDefinition and save identity; independent appearance/name entry. Legacy story remains compiled but unconnected and uninitialized.",
+    "verification": {
+      "native": "All 3 partners, both appearance choices, closed gate, duplicate starter prevention, parcel battle, quest completion, building exits, normal save/reload, foreign-save rejection",
+      "maps": "4 maps; immutable vanilla tile-edge validation, event geometry, scene/state isolation, measured text widths",
+      "bend": "make prove-campaign: 8 path certificates plus closed-map-boundary certificate, all --verdict pass; actual kernel rejects wall and foreign-map mutations",
+      "proofs": "tools/story/bend/certificates/Returns"
+    },
+    "save": "Start NEW GAME; no automatic migration or deletion of old saves",
+    "sha256": "3c2ae806a6a34c4dbb5a4a63a6fbee120cb62686fd0caaaebb56afbf7a263466",
+    "play_url": "https://inform-gasoline-reservation-concentrate.trycloudflare.com/"
+  },
+  "returns_chapter2": {
+    "status": "implemented and built locally; server remains stopped",
+    "scope": "Exit Road address office, recoverable postcode battle, Absentia arrival and return",
+    "maps": 6,
+    "state": "Existing campaign identity retained; stages 6=requested, 7=recovered, 8=registered",
+    "save_compatibility": "Explicit append-only map_order; existing layout and region slots retained. Published Chapter 1 save loaded in native mGBA and walked into new Registry.",
+    "verification": [
+      "Scene namespace, owned state, all tile neighbours, event geometry, measured dialogue widths",
+      "Bend: 13 paths and closed campaign graph; kernel rejects blocked-cell and foreign-map mutations",
+      "Native new-game playthrough with all three partners; both quests, prerequisite, living-party rest, repeat interaction, city return, no NPC state rollback, save/reload and foreign-save rejection"
+    ],
+    "rom_sha256": "19ea9f8f1abd2cc5eed707d9a7d6b1b700ec814db161ba9b68c14f153c6020b1",
+    "artifact": "/tmp/emerald-returns-chapter2.gba",
+    "limits": [
+      "Story currently ends in Absentia; no new Champion arc yet",
+      "No publication or PWA changes in this pass"
+    ]
+  },
+  "lowwater": {
+    "status": "playable opening complete; publishing as active PWA ROM",
+    "direction": "Serious survival after a flood; patrol rescue and evidence of early floodgate opening",
+    "scope": "Five maps: Haven, Station, Clinic, North Track, Shelter; opening ends after report to Mara",
+    "mechanics": "Permanent death, Soulbond, first-species retries and one successful wild catch per area; normal Potions and Pokeballs; no drug item labels or random infections",
+    "verification": [
+      "Native clean boot through report/save/reload with all three starters and both appearances",
+      "10 Bend path certificates and active campaign graph; blocked-path and foreign-map negative proofs",
+      "Compiled ARM death/wipe, normal Potions, capture outcomes, infection exclusion, item names, catch ledger, linked death and IV/EV/matchup tests"
+    ],
+    "save_policy": "New campaign identity 2; NEW GAME required; old saves rejected without automatic deletion",
+    "rom_sha256": "2bd1f667e0601737a66855d979d845b9ce3b134b53a80a557d7f11ea8c8dbbf5"
+  },
+  "room_story_checkpoints": {
+    "checkpoints": [
+      "Departure from Haven",
+      "Patrol briefing with Mara"
+    ],
+    "policy": "All room members, including disconnected ones, must reach checkpoint; explicit leave removes requirement; released gates stay open for late joins",
+    "persistence": "Room release and per-player run/progress stored server-side; local arrival stored in campaign variable",
+    "validation": [
+      "Native gate denial, wrong-run rejection, both granted gates and save/reload",
+      "WebSocket delay/disconnect/reconnect/server restart/explicit leave/late join",
+      "Bridge version3 wire fields",
+      "Compiled survival/Soulbond death regressions and Bend proofs"
+    ],
+    "limitations": [
+      "Gate arrivals are reported by trusted clients, not anti-cheat attestation",
+      "An offline member must reconnect to send Leave; otherwise the group can start a new room"
+    ]
+  },
+  "map_composition": {
+    "reference": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+    "samples": 43,
+    "maps": [
+      "Lowwater_Haven",
+      "Lowwater_NorthTrack"
+    ],
+    "tool": "tools/story/map_composition.py",
+    "report": "content/generated/composition.json",
+    "geometry_revision": 1,
+    "validation": [
+      "Four composition regressions including valid-but-empty art and obstacle-aware path distances",
+      "Three tile-neighbor regressions; all five campaign maps valid",
+      "Native opening, both room checkpoints, old terrain-cache migration, obsolete coordinate recovery, save/reload",
+      "Bend route and campaign boundary proofs with negative controls"
+    ],
+    "scope": "Advisory spatial heuristics; not proof of aesthetics; Haven plaza and southern buffer warnings remain visible"
+  },
+  "human_visual_review": {
+    "review": "tools/story/designs/lowwater-human-review/review.json",
+    "geometry_revision": 2,
+    "verdict": "Outdoor readability improved; distinct interiors and flood environmental storytelling remain the main design weaknesses."
+  },
+  "compact_haven": {
+    "geometry_revision": 3,
+    "buildings": 5,
+    "new_maps": [
+      "Lowwater_WestHouse",
+      "Lowwater_Lodging"
+    ],
+    "entry_preserved": [
+      18,
+      27
+    ],
+    "station_door": [
+      14,
+      26
+    ],
+    "clinic_door": [
+      23,
+      26
+    ],
+    "validation": [
+      "Native full opening and multiplayer gates",
+      "Both new house entry/return pairs",
+      "Revision-2 scenery and blocked-coordinate migration",
+      "Bend path and boundary proofs with negative controls"
+    ],
+    "visual_evidence": "tools/story/designs/lowwater-compact-centre/player-view.png"
+  }
+}

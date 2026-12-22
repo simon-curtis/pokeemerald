@@ -1,0 +1,43 @@
+{
+  "Route119": {
+    "Route119_Text_ScottWayToGoBeSeeingYou": "SCOTT: {PLAYER}! I just passed your rival on a BIKE.\n\nLooked like someone who'd lost a battle and remembered another errand.\n\nFORTREE GYM next? Keep going. You're doing well.\n\nI'll stop appearing in front of you for a bit.",
+    "Route119_Text_ScottYouWonAtFortreeGym": "SCOTT: Heard you beat WINONA. Good work.\n\nI said I'd keep my distance, so I'm doing the appearing over the phone.\n\nKeep going, {PLAYER}.\n\nClick.",
+    "Route119_Text_StayAwayFromWeatherInstitute": "Stay away from the WEATHER INSTITUTE.\n\nWe're collecting a cloud for indoors. Nobody's agreed how to hold it.",
+    "Route119_Text_DontGoNearWeatherInstitute": "Lookout duty. Very dull.\n\nDon't go into the WEATHER INSTITUTE. We've got the weather cornered.",
+    "Route119_Text_ThoughtFlyByCatchingBirdMons": "You only need one POK\u00e9MON with FLY to travel by air. And the FORTREE BADGE.\n\nI caught twelve birds and bought some string.\n\nNobody told me there was a move.",
+    "Route119_Text_TallGrassSnaresBikeTires": "Can't cycle through this tall grass. The tires get caught.\n\nI'll walk. The grass hasn't learnt to hold shoes yet.",
+    "Route119_Text_CanYourMonMakeSecretBase": "SECRET POWER can make a SECRET BASE in certain trees, caves, and big clumps of grass.\n\nA bedroom is just outside that's given up.",
+    "Route119_Text_WeatherInstitute": "WEATHER INSTITUTE\n\nPlease report rain that appears to know your name.",
+    "Route119_Text_TrainerTipsDecoration": "TRAINER TIPS\n\nPlace up to sixteen decorations in a SECRET BASE.\n\nSeventeen is apparently a warehouse."
+  },
+  "Route119_WeatherInstitute_1F": {
+    "Route119_WeatherInstitute_1F_Text_Grunt1Intro": "ARCHIE wants a test cloud for the indoor sea.\n\nSmall enough to fit through a door. Angry enough to be weather.",
+    "Route119_WeatherInstitute_1F_Text_Grunt1Defeat": "That's put rain in my plans.",
+    "Route119_WeatherInstitute_1F_Text_Grunt1PostBattle": "We asked for a cloud. They showed us a POK\u00e9MON.\n\nScience is getting very difficult to steal.",
+    "Route119_WeatherInstitute_1F_Text_Grunt4Intro": "Stop.\n\nAre you carrying any unlicensed drizzle?",
+    "Route119_WeatherInstitute_1F_Text_Grunt4Defeat": "I'll take that as no.",
+    "Route119_WeatherInstitute_1F_Text_Grunt4PostBattle": "I'm going to lie down in that bed.\n\nSomeone else can be in charge of damp.",
+    "Route119_WeatherInstitute_1F_Text_EveryoneWentUpstairs": "Everyone went upstairs while I was asleep.\n\nI woke up and the whole day had moved one floor.",
+    "Route119_WeatherInstitute_1F_Text_WowYoureStrong": "You beat them.\n\nI tried telling them we were closed. They stole the OPEN sign.",
+    "Route119_WeatherInstitute_1F_Text_ProfStudyingRain": "The PROFESSOR studies rain.\n\nHe can tell whether it's been raining before it hits the ground.\n\nYears of training.",
+    "Route119_WeatherInstitute_1F_Text_NoticingAbnormalWeather": "We study HOENN's weather upstairs.\n\nLately we've measured sudden droughts and downpours.\n\nSomeone keeps writing indoor trial next to the readings. None of us wrote it.",
+    "Route119_WeatherInstitute_1F_Text_WhatWereAquasUpTo": "Thank you for stopping AQUA.\n\nThey asked whether CASTFORM could rain politely on a carpet.\n\nWe don't test that.",
+    "Route119_WeatherInstitute_1F_Text_TakeRestInBed": "A bed.\n\nFor a moment, the weather can happen to someone else."
+  },
+  "Route119_House": {
+    "Route119_House_Text_RumorAboutCaveOfOrigin": "There's a CAVE OF ORIGIN in SOOTOPOLIS.\n\nPeople argue about what began there.\n\nMy brother says trousers. He says that about most caves."
+  },
+  "Route121": {
+    "Route121_Text_OkayMoveOutToMtPyre": "MT. PYRE next. ARCHIE wants the ORB.\n\nBring the quiet shoes. We're stealing near a funeral.",
+    "Route121_Text_AheadLoomsMtPyre": "MT. PYRE is across the water. People go there to remember departed POK\u00e9MON.\n\nEven the loud people lower their voices. Mostly.",
+    "Route121_Text_MtPyrePierSign": "MT. PYRE PIER\n\nThe sign has weathered almost completely away.\n\nSomeone has refreshed the arrow.",
+    "Route121_Text_SafariZoneSign": "SAFARI ZONE\n\nRare POK\u00e9MON. Common grass."
+  },
+  "Route123": {
+    "Route123_Text_LoveGrassMonsHaveAny": "I love GRASS-type POK\u00e9MON.\n\nDo you have one? I like a plant that can come over here by itself.",
+    "Route123_Text_YouLikeGrassMonsTooHaveThis": "You do! Take this.\n\nFor understanding the benefits of mobile gardening.",
+    "Route123_Text_CheckTreesWithMyGrassMon": "I check trees with my GRASS POK\u00e9MON.\n\nIt knows when they're lying about their height.",
+    "Route123_Text_RouteSignMtPyre": "{UP_ARROW} MT. PYRE\n\nQuiet visitors welcome.",
+    "Route123_Text_BerryMastersHouse": "BERRY MASTER'S HOUSE\n\nHe has authority over fruit."
+  }
+}

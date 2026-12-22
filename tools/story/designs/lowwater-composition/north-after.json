@@ -1,0 +1,359 @@
+{
+  "metrics": {
+    "open_clearance_p90": 4,
+    "feature_distance_p90": 2,
+    "longest_bare_run": 18,
+    "view_bare_fraction_p90": 0.473,
+    "door_path_steps_max": 2
+  },
+  "land_fraction": 0.398,
+  "entrances": [
+    {
+      "door": [
+        17,
+        9
+      ],
+      "approach": [
+        17,
+        10
+      ],
+      "path_steps": 2
+    }
+  ],
+  "distance_patterns": {
+    "ground": {
+      "2": 0.526,
+      "4": 0.447,
+      "8": 0.407
+    },
+    "path": {
+      "2": 0.623,
+      "4": 0.391,
+      "8": 0.227
+    },
+    "tree": {
+      "2": 0.841,
+      "4": 0.751,
+      "8": 0.613
+    },
+    "tall_grass": {
+      "2": 0.167,
+      "4": 0.024,
+      "8": 0.141
+    }
+  },
+  "open_clearings": [
+    {
+      "center": [
+        8,
+        13
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        9,
+        13
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        9,
+        14
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        10,
+        14
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        10,
+        15
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        10,
+        16
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        10,
+        24
+      ],
+      "radius": 5
+    },
+    {
+      "center": [
+        11,
+        14
+      ],
+      "radius": 5
+    }
+  ],
+  "bare_runs": [
+    {
+      "start": [
+        6,
+        11
+      ],
+      "direction": "E",
+      "length": 18
+    },
+    {
+      "start": [
+        22,
+        2
+      ],
+      "direction": "S",
+      "length": 15
+    },
+    {
+      "start": [
+        23,
+        2
+      ],
+      "direction": "S",
+      "length": 15
+    },
+    {
+      "start": [
+        11,
+        15
+      ],
+      "direction": "S",
+      "length": 14
+    },
+    {
+      "start": [
+        6,
+        15
+      ],
+      "direction": "S",
+      "length": 12
+    },
+    {
+      "start": [
+        6,
+        10
+      ],
+      "direction": "E",
+      "length": 11
+    },
+    {
+      "start": [
+        14,
+        2
+      ],
+      "direction": "E",
+      "length": 10
+    },
+    {
+      "start": [
+        14,
+        3
+      ],
+      "direction": "E",
+      "length": 10
+    }
+  ],
+  "empty_views": [
+    {
+      "center": [
+        21,
+        6
+      ],
+      "bare_fraction": 0.6
+    },
+    {
+      "center": [
+        22,
+        6
+      ],
+      "bare_fraction": 0.564
+    },
+    {
+      "center": [
+        21,
+        7
+      ],
+      "bare_fraction": 0.558
+    },
+    {
+      "center": [
+        23,
+        6
+      ],
+      "bare_fraction": 0.53
+    },
+    {
+      "center": [
+        22,
+        7
+      ],
+      "bare_fraction": 0.527
+    },
+    {
+      "center": [
+        15,
+        6
+      ],
+      "bare_fraction": 0.52
+    },
+    {
+      "center": [
+        21,
+        5
+      ],
+      "bare_fraction": 0.517
+    },
+    {
+      "center": [
+        21,
+        8
+      ],
+      "bare_fraction": 0.517
+    }
+  ],
+  "reference_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+  "reference_maps": [
+    "BattleFrontier_OutsideEast",
+    "JaggedPass",
+    "MtChimney",
+    "MtPyre_Exterior",
+    "MtPyre_Summit",
+    "PetalburgWoods",
+    "Route101",
+    "Route102",
+    "Route103",
+    "Route104",
+    "Route109",
+    "Route110",
+    "Route111",
+    "Route112",
+    "Route113",
+    "Route115",
+    "Route116",
+    "Route117",
+    "Route118",
+    "Route119",
+    "Route120",
+    "Route121",
+    "Route123",
+    "SafariZone_North",
+    "SafariZone_Northeast",
+    "SafariZone_Northwest",
+    "SafariZone_South",
+    "SafariZone_Southeast",
+    "SafariZone_Southwest",
+    "SkyPillar_Top"
+  ],
+  "ranges": {
+    "open_clearance_p90": {
+      "p10": 2,
+      "median": 3,
+      "p90": 5
+    },
+    "feature_distance_p90": {
+      "p10": 0,
+      "median": 1,
+      "p90": 2
+    },
+    "longest_bare_run": {
+      "p10": 0,
+      "median": 16,
+      "p90": 23
+    },
+    "view_bare_fraction_p90": {
+      "p10": 0.0,
+      "median": 0.369,
+      "p90": 0.507
+    },
+    "door_path_steps_max": {
+      "p10": 0,
+      "median": 5,
+      "p90": 72
+    }
+  },
+  "pattern_ranges": {
+    "ground": {
+      "2": {
+        "p10": 0.353,
+        "median": 0.49,
+        "p90": 0.575
+      },
+      "4": {
+        "p10": 0.25,
+        "median": 0.326,
+        "p90": 0.435
+      },
+      "8": {
+        "p10": 0.13,
+        "median": 0.24,
+        "p90": 0.339
+      }
+    },
+    "path": {
+      "2": {
+        "p10": 0.167,
+        "median": 0.388,
+        "p90": 0.524
+      },
+      "4": {
+        "p10": 0.0,
+        "median": 0.181,
+        "p90": 0.361
+      },
+      "8": {
+        "p10": 0.0,
+        "median": 0.056,
+        "p90": 0.25
+      }
+    },
+    "tree": {
+      "2": {
+        "p10": 0.486,
+        "median": 0.762,
+        "p90": 0.81
+      },
+      "4": {
+        "p10": 0.361,
+        "median": 0.594,
+        "p90": 0.663
+      },
+      "8": {
+        "p10": 0.122,
+        "median": 0.404,
+        "p90": 0.572
+      }
+    },
+    "tall_grass": {
+      "2": {
+        "p10": 0.396,
+        "median": 0.504,
+        "p90": 0.561
+      },
+      "4": {
+        "p10": 0.125,
+        "median": 0.212,
+        "p90": 0.328
+      },
+      "8": {
+        "p10": 0.006,
+        "median": 0.091,
+        "p90": 0.198
+      }
+    }
+  },
+  "warnings": [],
+  "map": "Lowwater_NorthTrack"
+}

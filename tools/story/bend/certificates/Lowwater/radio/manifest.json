@@ -1,0 +1,59 @@
+{
+  "map": "Lowwater_Shelter",
+  "start": [
+    3,
+    6
+  ],
+  "goal": [
+    8,
+    4
+  ],
+  "path": [
+    [
+      3,
+      6
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      6,
+      6
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      8,
+      4
+    ]
+  ],
+  "context": "6453c04f59a66a6f03799d3c634bb13006ee76c521b81da1704806384922f531",
+  "inputs": {
+    "data/layouts/Lowwater_Shelter/map.bin": "abbbb3ae0dde23f48f41faac137e9533b6095a9f3c69ce2817f459d4dad0fe50",
+    "data/layouts/layouts.json": "329625e2122884b72b4ca6b460a1bea65c6925b86c8c9ac84a459f4e63e1b942",
+    "data/maps/Lowwater_Shelter/map.json": "d546aac1363679642c6a5a77a514e285e5436e5224d04ce948e1805ef6318ec0",
+    "data/tilesets/primary/building/metatile_attributes.bin": "7a153a1748dc4bd03e621acad6c6b7e90c2d3acfc467a928ad23d21f34e73128",
+    "data/tilesets/secondary/generic_building/metatile_attributes.bin": "eb3e942c013770224ffc7d99c469cdaf9cd31243f71ce3fb05a70b278dc5a509"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "5f4bb77bdce6ac79248de7160800512dc3add708068125100a175bd38a475b55",
+    "PROOF.bend": "3b5cc39b6ed106564174cead06c24cd981352039588041048e98f81a4736c3b0"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

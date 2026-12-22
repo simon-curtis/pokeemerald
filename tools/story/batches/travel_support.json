@@ -1,0 +1,24 @@
+{
+  "Route118": {
+    "Route118_Text_StevenQuestions": "STEVEN: {PLAYER}. From the cave in DEWFORD.\n\nHave you been raising different POK\u00e9MON? It's worth knowing what your team can do.\n\nI've been looking for stones. One of them had a man asleep on it. I'll come back.\n\nHead north onto ROUTE 119 if you're going to FORTREE. I'll see you further along.",
+    "Route118_Text_YouAgreeGoodRodIsGood": "A GOOD ROD is good.\n\nThat's not an opinion. It's printed on it. Do you agree?",
+    "Route118_Text_IdenticalMindsTakeThis": "Then take this GOOD ROD.\n\nI like a customer who can read the evidence.",
+    "Route118_Text_TryYourLuckFishing": "Try fishing in different waters.\n\nThe fish haven't all agreed where to live.",
+    "Route118_Text_DontYouLikeToFish": "You disagree?\n\nI'll write to the rod company.",
+    "Route118_Text_TryCatchingMonWithGoodRod": "A GOOD ROD can find POK\u00e9MON your OLD ROD couldn't.\n\nSame water. More convincing string.",
+    "Route118_Text_CanCrossRiversWithSurf": "A POK\u00e9MON with SURF can carry you over water once you have the BALANCE BADGE.\n\nI prefer a boat, but mine won't fit in a ball."
+  },
+  "Route114_LanettesHouse": {
+    "Route114_LanettesHouse_Text_EverythingClutteredKeepThis": "LANETTE: {PLAYER}! Mind the floor. There's only a little of it showing.\n\nI design storage systems. This room isn't one of them.\n\nTake this. Now there's slightly more floor.",
+    "Route114_LanettesHouse_Text_OrganizeYourBoxes": "Name your BOXES so you know where your POK\u00e9MON are.\n\nBOX 1 is a position. It tells you very little about who's angry in it.",
+    "Route114_LanettesHouse_Text_ResearchNotesPage1": "LANETTE's notes.\n\nThirty POK\u00e9MON per BOX. Four hundred and twenty in total.\n\nDo not tell the BOXES how many are in the other BOXES.\n\nKeep reading?",
+    "Route114_LanettesHouse_Text_ResearchNotesPage2": "Add markings to help organise POK\u00e9MON. Allow BOX names and wallpaper to be changed.\n\nSomeone has requested wallpaper with less eye contact.\n\nKeep reading?",
+    "Route114_LanettesHouse_Text_ResearchNotesPage3": "Newly stored POK\u00e9MON go to the last BOX inspected. If full, they go to the next BOX with space.\n\nThis is more reliable than asking them to remember an address.",
+    "Route114_LanettesHouse_Text_EmailFromBill": "An e-mail from BILL.\n\nLANETTE, the Storage System works beautifully.\n\nI put a POK\u00e9MON in and it was still there later.\n\nPlease continue doing whatever prevents it becoming a chair.\n\nBILL"
+  },
+  "FallarborTown_PokemonCenter_1F": {
+    "FallarborTown_PokemonCenter_1F_Text_LanetteGreeting": "LANETTE: Hello. {PLAYER}, is it?\n\nI made the POK\u00e9MON Storage System. Sorry, I'm standing in front of it.\n\nThe computer has more room inside than the room it's in. That took a while.\n\nVisit my house on ROUTE 114 sometime. It's the one with less space.",
+    "FallarborTown_PokemonCenter_1F_Text_FossilManiacEdgeOfTown": "What did POK\u00e9MON look like long ago?\n\nThe FOSSIL MANIAC near town might know. He spends a lot of time beside earlier things.",
+    "FallarborTown_PokemonCenter_1F_Text_PlantHardyTrees": "Our trees grow in volcanic ash.\n\nThey've stopped asking where it comes from."
+  }
+}

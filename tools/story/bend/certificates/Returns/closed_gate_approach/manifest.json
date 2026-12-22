@@ -1,0 +1,155 @@
+{
+  "map": "Returns_Hushwell",
+  "start": [
+    9,
+    20
+  ],
+  "goal": [
+    29,
+    11
+  ],
+  "path": [
+    [
+      9,
+      20
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      11,
+      20
+    ],
+    [
+      12,
+      20
+    ],
+    [
+      13,
+      20
+    ],
+    [
+      13,
+      19
+    ],
+    [
+      13,
+      18
+    ],
+    [
+      13,
+      17
+    ],
+    [
+      13,
+      16
+    ],
+    [
+      13,
+      15
+    ],
+    [
+      13,
+      14
+    ],
+    [
+      13,
+      13
+    ],
+    [
+      13,
+      12
+    ],
+    [
+      13,
+      11
+    ],
+    [
+      13,
+      10
+    ],
+    [
+      14,
+      10
+    ],
+    [
+      15,
+      10
+    ],
+    [
+      16,
+      10
+    ],
+    [
+      17,
+      10
+    ],
+    [
+      18,
+      10
+    ],
+    [
+      19,
+      10
+    ],
+    [
+      20,
+      10
+    ],
+    [
+      21,
+      10
+    ],
+    [
+      22,
+      10
+    ],
+    [
+      23,
+      10
+    ],
+    [
+      24,
+      10
+    ],
+    [
+      25,
+      10
+    ],
+    [
+      26,
+      10
+    ],
+    [
+      27,
+      10
+    ],
+    [
+      28,
+      10
+    ],
+    [
+      28,
+      11
+    ],
+    [
+      29,
+      11
+    ]
+  ],
+  "context": "b0d055ce68e9dabc7d02fa89f9ae33a0c6ff7b9700645e13e1d8ff6129fb419d",
+  "inputs": {
+    "data/layouts/Returns_Hushwell/map.bin": "4b046fb1c448d577204caffa0626c12b4851f7c0911a7d96ac51f7ee10e937db",
+    "data/layouts/layouts.json": "eab4624d94489487ea8ed3a1c121542d1971a39d0f296f92a14a84cfe8a81c1b",
+    "data/maps/Returns_Hushwell/map.json": "95b864e4d21fa6d1346eea78511bfb6c52a1f6171229b473b0891f1a304bf250",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "ebd4e3da5711d628e127cb02cfdd5a82b5f8b49a33db4ad2deaa68021c7554c4",
+    "PROOF.bend": "72a126ef0b7c37d1a16eda61b12a796009b63a48cbe31ca1341421036f52e1c9"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

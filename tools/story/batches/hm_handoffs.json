@@ -1,0 +1,12 @@
+{
+  "RustboroCity_CuttersHouse": {
+    "RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse": "I used to cut down trees for a living.\n\nYou can tell how old a tree is by asking it. The rings are private.\n\nHere. You can have CUT.",
+    "RustboroCity_CuttersHouse_Text_ExplainCut": "Teach CUT to a POKéMON. With the STONE BADGE, you can cut the small trees blocking paths.\n\nHMs can be used more than once.\n\nTrees can't.",
+    "RustboroCity_CuttersHouse_Text_DadHelpedClearLandOfTrees": "Dad cleared the trees when they built RUSTBORO.\n\nOne of them was the mayor. They kept paying it for six months."
+  },
+  "MauvilleCity_House1": {
+    "MauvilleCity_House1_Text_ImRockSmashDudeTakeThis": "Rocks are soft inside.\n\nThe hard bit goes all the way through, so it's difficult to check.\n\nTake this HM. It's ROCK SMASH.",
+    "MauvilleCity_House1_Text_ExplainRockSmash": "Teach ROCK SMASH to a POKéMON. With the DYNAMO BADGE, you can break cracked rocks blocking your path.\n\nThe pieces are still rocks. You haven't reduced the number of rocks at all.",
+    "MauvilleCity_House1_Text_MonCanFlyOutOfSmashedRock": "Sometimes a POKéMON comes out when you smash a rock.\n\nThey don't get their deposit back."
+  }
+}

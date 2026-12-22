@@ -47,3 +47,4 @@ prefabs.json
 .porydaw/
 __pycache__/
 /content/generated/campaign.mk
+/tools/story/**/*.log

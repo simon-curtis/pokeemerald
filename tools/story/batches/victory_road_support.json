@@ -1,0 +1,61 @@
+{
+  "VictoryRoad_1F": {
+    "VictoryRoad_1F_Text_EdgarIntro": "I've reached this bit three times.\n\nI recognise the wet on the wall. That's my wet.",
+    "VictoryRoad_1F_Text_EdgarDefeat": "I'll add some more.",
+    "VictoryRoad_1F_Text_EdgarPostBattle": "Keep going. The LEAGUE's at the far end.\n\nIf you become CHAMPION, mention EDGAR. They'll know which wet.",
+    "VictoryRoad_1F_Text_AlbertIntro": "I've told everyone at home I'm CHAMPION already.\n\nThey've iced the cake.",
+    "VictoryRoad_1F_Text_AlbertDefeat": "It's going to say ALBERT for nothing.",
+    "VictoryRoad_1F_Text_AlbertPostBattle": "I could scrape it off.\n\nBut they've done my face in marzipan. Mum's eaten one ear.",
+    "VictoryRoad_1F_Text_HopeIntro": "They call this VICTORY ROAD.\n\nThere's no pavement. It's a hole with ambition.",
+    "VictoryRoad_1F_Text_HopeDefeat": "You can go further.",
+    "VictoryRoad_1F_Text_HopePostBattle": "The exit leads to the LEAGUE.\n\nIt has a floor. I've seen pictures.",
+    "VictoryRoad_1F_Text_QuincyIntro": "The LEAGUE put this cave here to test us.\n\nThe bats were already in the delivery.",
+    "VictoryRoad_1F_Text_QuincyDefeat": "You're getting through.",
+    "VictoryRoad_1F_Text_QuincyPostBattle": "Get through VICTORY ROAD and you're nearly there.\n\nRemember which way you came. The cave doesn't keep a copy.",
+    "VictoryRoad_1F_Text_KatelynnIntro": "Don't talk.\n\nI've got enough words in my head to get me out and yours might push one off.",
+    "VictoryRoad_1F_Text_KatelynnDefeat": "There goes left.",
+    "VictoryRoad_1F_Text_KatelynnPostBattle": "Go on ahead.\n\nI'll manage with right. Three rights is nearly a left."
+  },
+  "VictoryRoad_B1F": {
+    "VictoryRoad_B1F_Text_SamuelIntro": "I'm practising introducing myself to the ELITE FOUR.\n\nHello. I'm a cave.\n\nNo.",
+    "VictoryRoad_B1F_Text_SamuelDefeat": "I've said it wrong again.",
+    "VictoryRoad_B1F_Text_SamuelPostBattle": "I'm SAMUEL. This is the cave.\n\nOne of us has to remember.",
+    "VictoryRoad_B1F_Text_ShannonIntro": "You need to trust your POK\u00e9MON.\n\nI let mine carry the map. It's eaten the north.",
+    "VictoryRoad_B1F_Text_ShannonDefeat": "We're south of something.",
+    "VictoryRoad_B1F_Text_ShannonPostBattle": "We've been together a long time.\n\nIt still looks at me before eating important paper. That's trust.",
+    "VictoryRoad_B1F_Text_MichelleIntro": "The LEAGUE's further on.\n\nThis is just the underneath of getting there.",
+    "VictoryRoad_B1F_Text_MichelleDefeat": "You've got somewhere to be.",
+    "VictoryRoad_B1F_Text_MichellePostBattle": "Keep going.\n\nYour shoes can rest when you stop wearing them.",
+    "VictoryRoad_B1F_Text_MitchellIntro": "My POK\u00e9MON came to me in a dream.\n\nThen I woke up and bought the same one.",
+    "VictoryRoad_B1F_Text_MitchellDefeat": "It was better in the dream.",
+    "VictoryRoad_B1F_Text_MitchellPostBattle": "In the dream it could also drive.\n\nI've stopped letting this one try.",
+    "VictoryRoad_B1F_Text_HalleIntro": "Relax your shoulders.\n\nThey're nearly ears.",
+    "VictoryRoad_B1F_Text_HalleDefeat": "There. Much better.",
+    "VictoryRoad_B1F_Text_HallePostBattle": "It's still just you and your POK\u00e9MON.\n\nThe LEAGUE hasn't got a special kind of Tuesday. You'll be all right."
+  },
+  "VictoryRoad_B2F": {
+    "VictoryRoad_B2F_Text_VitoIntro": "I've beaten everyone in my family.\n\nIncluding the portrait in the hall. That was a difficult afternoon.",
+    "VictoryRoad_B2F_Text_VitoDefeat": "Grandad would have enjoyed that.",
+    "VictoryRoad_B2F_Text_VitoPostBattle": "I'll go home and train some more.\n\nThe portrait's been asking for a rematch.",
+    "VictoryRoad_B2F_Text_OwenIntro": "Someone from PETALBURG's been getting through here.\n\nWALLY, I think. Very polite. Asked a rock to excuse him.",
+    "VictoryRoad_B2F_Text_OwenDefeat": "You're another one.",
+    "VictoryRoad_B2F_Text_OwenPostBattle": "How many of you are coming?\n\nI'll need more chairs.\n\nI'll need a first chair.",
+    "VictoryRoad_B2F_Text_CarolineIntro": "You look tired.\n\nSit down in your mind. Keep the rest of you standing.",
+    "VictoryRoad_B2F_Text_CarolineDefeat": "I sat down in the wrong bit.",
+    "VictoryRoad_B2F_Text_CarolinePostBattle": "Check your team before the LEAGUE. It's a long challenge.\n\nDon't let excitement do your counting.",
+    "VictoryRoad_B2F_Text_JulieIntro": "Eight BADGES doesn't make you CHAMPION.\n\nI've got eight buttons. They barely make me dressed.",
+    "VictoryRoad_B2F_Text_JulieDefeat": "One's come off.",
+    "VictoryRoad_B2F_Text_JuliePostBattle": "Look at your BADGES. Remember who you beat.\n\nThen stop looking at them. There's a wall there.",
+    "VictoryRoad_B2F_Text_FelixIntro": "My stomach thinks we're already at the LEAGUE.\n\nI'm trying to explain the stairs.",
+    "VictoryRoad_B2F_Text_FelixDefeat": "It's not listening.",
+    "VictoryRoad_B2F_Text_FelixPostBattle": "I've got nerves in places I didn't know I had places.\n\nOne of my socks feels worried.",
+    "VictoryRoad_B2F_Text_DianneIntro": "Everyone in this cave wants to be CHAMPION.\n\nExcept that rock. It wants to be nearer the water.",
+    "VictoryRoad_B2F_Text_DianneDefeat": "You've got a chance.",
+    "VictoryRoad_B2F_Text_DiannePostBattle": "Keep going. I'll stay here a bit.\n\nI want to see if the rock manages it."
+  },
+  "EverGrandeCity_PokemonLeague_1F": {
+    "EverGrandeCity_PokemonLeague_1F_Text_MustHaveAllGymBadges": "All eight GYM BADGES are required beyond this point.\n\nLet me check yours.\n\nPlease don't breathe on the counting finger.",
+    "EverGrandeCity_PokemonLeague_1F_Text_HaventObtainedAllBadges": "You're missing BADGES. Come back when you have all eight.\n\nI can't count the same one twice. They remember.",
+    "EverGrandeCity_PokemonLeague_1F_Text_GoForth": "Eight BADGES. You're ready.\n\nThe ELITE FOUR and the CHAMPION are ahead. Prepare your team before you enter.\n\nGood luck. You've come a long way to be indoors."
+  }
+}

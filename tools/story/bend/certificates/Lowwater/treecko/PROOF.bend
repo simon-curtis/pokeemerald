@@ -1,0 +1,53 @@
+import Base
+import ./LAWS.bend as Laws
+
+def Laws.cell_0():
+  {==}
+
+def Laws.cell_1():
+  {==}
+
+def Laws.step_1():
+  {==}
+
+def Laws.cell_2():
+  {==}
+
+def Laws.step_2():
+  {==}
+
+def Laws.cell_3():
+  {==}
+
+def Laws.step_3():
+  {==}
+
+def Laws.cell_4():
+  {==}
+
+def Laws.step_4():
+  {==}
+
+def Laws.cell_5():
+  {==}
+
+def Laws.step_5():
+  {==}
+
+def Laws.cell_6():
+  {==}
+
+def Laws.step_6():
+  {==}
+
+def Laws.cell_7():
+  {==}
+
+def Laws.step_7():
+  {==}
+
+def Laws.cell_8():
+  {==}
+
+def Laws.step_8():
+  {==}

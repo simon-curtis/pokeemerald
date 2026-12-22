@@ -1,0 +1,33 @@
+{
+  "@trainers": {
+    "Route118_Text_RoseIntro": "Flowers clean the soul.\n\nI've had this bunch near mine all morning. The water's gone brown.",
+    "Route118_Text_RoseDefeat": "There's more soul than I expected.",
+    "Route118_Text_RosePostBattle": "I like things that smell nice.\n\nMy nose has very expensive opinions.",
+    "Route118_Text_PerryIntro": "Birds look elegant in the sky.\n\nOn the ground they're mostly knees and suspicion.",
+    "Route118_Text_PerryDefeat": "Too much ground in that battle.",
+    "Route118_Text_PerryPostBattle": "I'll train mine more.\n\nThey're spending too long admiring their access to above.",
+    "Route118_Text_ChesterIntro": "Take flight!\n\nThat's the bit of sky I booked for us.",
+    "Route118_Text_ChesterDefeat": "We've come down early.",
+    "Route118_Text_ChesterPostBattle": "They need more training.\n\nAt the moment they think being higher means winning.",
+    "Route118_Text_BarnyIntro": "I train the POK\u00e9MON I catch.\n\nFirst lesson is that I'm not food attached to string.",
+    "Route118_Text_BarnyDefeat": "They've remembered the string part.",
+    "Route118_Text_BarnyPostBattle": "I keep trying to fish and train at once.\n\nMy POK\u00e9MON thinks I'm replacing it in front of it.",
+    "Route118_Text_WadeIntro": "Good equipment matters in fishing.\n\nYou can't stare a fish onto land. I've tried.",
+    "Route118_Text_WadeDefeat": "You can nearly stare me off it.",
+    "Route118_Text_WadePostBattle": "Fishing's a battle too.\n\nThe fish gets water. I get this hat. Not entirely balanced.",
+    "Route118_Text_DaltonIntro": "Listen to this melody.\n\nI've taken all the corners off it.",
+    "Route118_Text_DaltonDefeat": "One corner left.",
+    "Route118_Text_DaltonPostBattle": "An electric guitar can be quiet.\n\nI show mine the bill and it calms down.",
+    "Route118_Text_DeandreIntro": "POK\u00e9MON ONE! TWO! THREE!\n\nNames take too long. I'm managing a team.",
+    "Route118_Text_DeandreDefeat": "ONE? TWO?\n\nI'll count properly in a minute.",
+    "Route118_Text_DeandrePostBattle": "I've got a battle team.\n\nWe're still deciding who takes the minutes.",
+    "Route118_Text_RoseRegister": "I can smell your POK\u00e9NAV.\n\nLet's exchange numbers before it goes stale.",
+    "Route118_Text_RoseRematchIntro": "Followed the flowers back here?\n\nThey're being particularly persuasive today.",
+    "Route118_Text_RoseRematchDefeat": "Lovely smell. Terrible result.",
+    "Route118_Text_RosePostRematch": "SWEET SCENT can attract wild POK\u00e9MON.\n\nIt also attracts opinions about the smell.",
+    "Route118_Text_DaltonRegister": "Register me. I'll call when I've written something new.\n\nYou can hold the phone further away if it's not finished.",
+    "Route118_Text_DaltonRematchIntro": "New melody.\n\nMy POK\u00e9MON helped. Mostly by standing on the cable.",
+    "Route118_Text_DaltonRematchDefeat": "That's the wrong ending.",
+    "Route118_Text_DaltonPostRematch": "The guitar expresses my feelings.\n\nAt present it would like to lie face down in the grass."
+  }
+}

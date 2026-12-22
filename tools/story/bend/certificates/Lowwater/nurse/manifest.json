@@ -1,0 +1,47 @@
+{
+  "map": "Lowwater_Clinic",
+  "start": [
+    3,
+    6
+  ],
+  "goal": [
+    1,
+    4
+  ],
+  "path": [
+    [
+      3,
+      6
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      4
+    ]
+  ],
+  "context": "61d491303a73da8c38dab6291d5b2881a7a3db46b11295ca01b87702cf8ae15e",
+  "inputs": {
+    "data/layouts/Lowwater_Clinic/map.bin": "abbbb3ae0dde23f48f41faac137e9533b6095a9f3c69ce2817f459d4dad0fe50",
+    "data/layouts/layouts.json": "329625e2122884b72b4ca6b460a1bea65c6925b86c8c9ac84a459f4e63e1b942",
+    "data/maps/Lowwater_Clinic/map.json": "93e4620f0f7df567933a5afeed4c052b95a4a108c12ea9e269aefb45efb10d67",
+    "data/tilesets/primary/building/metatile_attributes.bin": "7a153a1748dc4bd03e621acad6c6b7e90c2d3acfc467a928ad23d21f34e73128",
+    "data/tilesets/secondary/generic_building/metatile_attributes.bin": "eb3e942c013770224ffc7d99c469cdaf9cd31243f71ce3fb05a70b278dc5a509"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "ab8d3bfb8527a01f1792c1f07602d3c23f25df9a781540a7742912ac4171a81c",
+    "PROOF.bend": "7e4b8000c342332731d550e21c5cd2197b5736b42af7ff82a1aa55677a484f19"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

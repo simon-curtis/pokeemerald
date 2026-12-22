@@ -1,0 +1,29 @@
+{
+  "DewfordTown": {
+    "DewfordTown_Text_TownSign": "DEWFORD TOWN\n\nPlease distribute your weight evenly across the island.",
+    "DewfordTown_Text_GymSign": "DEWFORD POK\u00e9MON GYM\nLEADER: BRAWLY\n\nKnock with your hands. He'll know if you use your head.",
+    "DewfordTown_Text_HallSign": "DEWFORD HALL\n\nNew opinions arrive on the morning boat.",
+    "DewfordTown_Text_SetSailBackToPetalburg": "MR. BRINEY: Delivered STEVEN's LETTER yet?\n\nOr are we heading back to PETALBURG? PEEKO's facing that way already.",
+    "DewfordTown_Text_PetalburgWereSettingSail2": "MR. BRINEY: PETALBURG it is.\n\nPEEKO! Turn the sea round!",
+    "DewfordTown_Text_GoDeliverIllBeWaiting": "MR. BRINEY: Go deliver the LETTER. STEVEN's in GRANITE CAVE.\n\nI'll keep the boat boat-shaped.",
+    "DewfordTown_Text_BrineyLandedInDewford": "MR. BRINEY: DEWFORD. Everybody out of the moving bit.\n\nTell me when you're ready to sail again.",
+    "DewfordTown_Text_WhereAreWeBound": "MR. BRINEY: Where to?\n\nI've got enough sea for either direction.",
+    "DewfordTown_Text_PetalburgWereSettingSail": "MR. BRINEY: Back to PETALBURG.\n\nPEEKO, count the waves. We don't want to miss our turning.",
+    "DewfordTown_Text_SlateportWereSettingSail": "MR. BRINEY: SLATEPORT.\n\nPEEKO, wake the front of the boat.",
+    "DewfordTown_Text_JustTellMeWhenYouNeedToSetSail": "MR. BRINEY: I'll be here when you need the boat.\n\nIf I'm not, that's the tide. Look slightly left.",
+    "DewfordTown_Text_GettingItchToFish": "The fish are just under there.\n\nDo you fancy bothering one?",
+    "DewfordTown_Text_GiveYouOneOfMyRods": "Take this OLD ROD.\n\nIt's got the correct amount of string for reaching a fish.",
+    "DewfordTown_Text_ThrowInFishingAdvice": "Face the water and use the ROD from your BAG.\n\nPress A when you get a bite. With some catches, you'll need to respond more than once.\n\nThe fish gets the wet end. Keep the other end.",
+    "DewfordTown_Text_ThatsTooBadThen": "Fair enough.\n\nThe fish can have a quiet afternoon.",
+    "DewfordTown_Text_HowsYourFishing": "How's the fishing?\n\nAre they still down there?",
+    "DewfordTown_Text_GreatHaulInSomeBigOnes": "Good.\n\nI was worried they'd moved into the sand.",
+    "DewfordTown_Text_FishingAdvice": "Face the water, use the ROD, then press A when you get a bite.\n\nWatch for another prompt. Some catches need more than one pull.\n\nDon't pull before anything happens. You'll just annoy the string.",
+    "DewfordTown_Text_XIsTheBiggestHappeningThingRight": "Everyone here is into {STR_VAR_1}.\n\nI've put some by the bed.\n\nIt's popular where you're from too, right?",
+    "DewfordTown_Text_TellMeWhatsNewAndIn": "It isn't?\n\nWhat should I be putting by the bed?",
+    "DewfordTown_Text_OfCourseIKnowAboutThat": "{STR_VAR_2}. Yes.\n\nI knew that. I've got an uncle made of it.\n\nI'll move the old stuff into the shed.",
+    "DewfordTown_Text_XHuhIThinkYIsCool": "{STR_VAR_2}?\n\nI think I'll stick with {STR_VAR_1}.\n\nIt's already got a coaster.",
+    "DewfordTown_Text_HearOfAnyTrendsComeShareWithMe": "Let me know if anything else becomes popular.\n\nI've got a spare shelf.",
+    "DewfordTown_Text_YeahDefinitionOfInRightNow": "Exactly. {STR_VAR_1}.\n\nI've told my wife it's structural. We can't take it down.",
+    "Route104_Text_LandedInDewfordDeliverLetter": "MR. BRINEY: DEWFORD. We've stopped moving relative to the houses.\n\nSTEVEN's LETTER next. Try GRANITE CAVE, northwest of town."
+  }
+}

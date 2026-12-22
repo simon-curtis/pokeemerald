@@ -1,0 +1,67 @@
+{
+  "scope": "Static differential evidence, not runtime traversal or balance proof",
+  "base_commit": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+  "rom_sha256": "a743c9de53e2206c504baa81d38ef869ef8e70c382ab135383d3016bf90c5b4d",
+  "existing_map_ids_preserved": true,
+  "existing_layout_definitions_preserved": true,
+  "changed_or_new_geometry": [
+    "data/layouts/LittlerootTown/map.bin",
+    "data/layouts/OldaleTown/map.bin",
+    "data/layouts/VolcanoHouse/border.bin",
+    "data/layouts/VolcanoHouse/map.bin",
+    "data/tilesets/secondary/volcano_house/metatile_attributes.bin",
+    "data/tilesets/secondary/volcano_house/metatiles.bin"
+  ],
+  "changed_or_new_map_metadata": [
+    "data/maps/LittlerootTown/map.json",
+    "data/maps/LittlerootTown_BrendansHouse_1F/map.json",
+    "data/maps/LittlerootTown_BrendansHouse_2F/map.json",
+    "data/maps/LittlerootTown_MaysHouse_1F/map.json",
+    "data/maps/LittlerootTown_MaysHouse_2F/map.json",
+    "data/maps/LittlerootTown_PackingHouse/map.json",
+    "data/maps/OldaleTown/map.json",
+    "data/maps/OldaleTown_House1/map.json",
+    "data/maps/OldaleTown_House2/map.json",
+    "data/maps/OldaleTown_PokemonCenter_1F/map.json",
+    "data/maps/PetalburgCity_House1/map.json",
+    "data/maps/PetalburgCity_House2/map.json",
+    "data/maps/Route101/map.json",
+    "data/maps/Route102/map.json",
+    "data/maps/Route103/map.json",
+    "data/maps/VolcanoHouse/map.json"
+  ],
+  "traversal_engines": {
+    "src/fieldmap.c": {
+      "identical_to_HEAD": true,
+      "sha256": "0776631c5f8a2751ceaa6197667d637dd1339ab88446dc8d84a3a586575a8e51"
+    },
+    "src/field_player_avatar.c": {
+      "identical_to_HEAD": true,
+      "sha256": "70db5bd30ce875189e9bc7bfed9e0d712d1d6da3f78931f16b9526521dea78af"
+    },
+    "src/field_tasks.c": {
+      "identical_to_HEAD": true,
+      "sha256": "16fd11b62af7b5ecfdc6412d084742689076cad9990bc60a0bf4fa2a35041659"
+    },
+    "src/metatile_behavior.c": {
+      "identical_to_HEAD": true,
+      "sha256": "0c770f6cc5876b87f893a415df5d2b001c1d3530d9542cd6a9a311b0ec9e82d8"
+    },
+    "src/bike.c": {
+      "identical_to_HEAD": true,
+      "sha256": "830e562a7155b53b7fcc54ccb77f0e78437924b7b016419c82a5b76b2a64cb0d"
+    },
+    "src/fldeff_cut.c": {
+      "identical_to_HEAD": true,
+      "sha256": "4f054e0f14084708ad4c599cca19ddb416b2dbbf592e59acff77ac1ee1a24551"
+    },
+    "src/fldeff_rocksmash.c": {
+      "identical_to_HEAD": true,
+      "sha256": "dd5fe9c836b8a20d08fe7d2dbc3ddae6ce7f8e00f5af4ed1e0d130a6404d2cfb"
+    },
+    "src/fldeff_strength.c": {
+      "identical_to_HEAD": true,
+      "sha256": "2d9971c84e3d3392ad11094d6acd5f7ab9b50df436b2350a428cb5c072fd3acb"
+    }
+  }
+}

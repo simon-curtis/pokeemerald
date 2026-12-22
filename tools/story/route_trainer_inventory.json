@@ -1,0 +1,377 @@
+{
+  "Route102": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route102_Text_CalvinIntro",
+      "Route102_Text_CalvinDefeated",
+      "Route102_Text_CalvinPostBattle",
+      "Route102_Text_CalvinRegister",
+      "Route102_Text_CalvinRegisterShort",
+      "Route102_Text_CalvinRematchIntro",
+      "Route102_Text_CalvinRematchDefeated",
+      "Route102_Text_CalvinRematchPostBattle",
+      "Route102_Text_AllenIntro",
+      "Route102_Text_AllenDefeated",
+      "Route102_Text_AllenPostBattle",
+      "Route102_Text_RickIntro",
+      "Route102_Text_RickDefeated",
+      "Route102_Text_RickPostBattle",
+      "Route102_Text_TianaIntro",
+      "Route102_Text_TianaDefeated",
+      "Route102_Text_TianaPostBattle"
+    ]
+  },
+  "Route103": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route103_Text_DaisyIntro",
+      "Route103_Text_DaisyDefeated",
+      "Route103_Text_DaisyPostBattle",
+      "Route103_Text_AmyIntro",
+      "Route103_Text_AmyDefeated",
+      "Route103_Text_AmyPostBattle",
+      "Route103_Text_AmyNotEnoughPokemon",
+      "Route103_Text_LivIntro",
+      "Route103_Text_LivDefeated",
+      "Route103_Text_LivPostBattle",
+      "Route103_Text_AmyLivRegister",
+      "Route103_Text_LivNotEnoughPokemon",
+      "Route103_Text_AmyRematchIntro",
+      "Route103_Text_AmyRematchDefeated",
+      "Route103_Text_AmyRematchPostBattle",
+      "Route103_Text_AmyRematchNotEnoughPokemon",
+      "Route103_Text_LivRematchIntro",
+      "Route103_Text_LivRematchDefeated",
+      "Route103_Text_LivRematchPostBattle",
+      "Route103_Text_LivRematchNotEnoughPokemon",
+      "Route103_Text_AndrewIntro",
+      "Route103_Text_AndrewDefeated",
+      "Route103_Text_AndrewPostBattle",
+      "Route103_Text_MiguelIntro",
+      "Route103_Text_MiguelDefeated",
+      "Route103_Text_MiguelPostBattle",
+      "Route103_Text_MiguelRegister",
+      "Route103_Text_MiguelRematchIntro",
+      "Route103_Text_MiguelRematchDefeated",
+      "Route103_Text_MiguelRematchPostBattle",
+      "Route103_Text_PeteIntro",
+      "Route103_Text_PeteDefeated",
+      "Route103_Text_PetePostBattle",
+      "Route103_Text_IsabelleIntro",
+      "Route103_Text_IsabelleDefeated",
+      "Route103_Text_IsabellePostBattle",
+      "Route103_Text_RhettIntro",
+      "Route103_Text_RhettDefeated",
+      "Route103_Text_RhettPostBattle",
+      "Route103_Text_MarcosIntro",
+      "Route103_Text_MarcosDefeated",
+      "Route103_Text_MarcosPostBattle"
+    ]
+  },
+  "Route104": {
+    "rewritten": 41,
+    "unchanged_labels": []
+  },
+  "Route105": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route105_Text_FosterIntro",
+      "Route105_Text_FosterDefeated",
+      "Route105_Text_FosterPostBattle",
+      "Route105_Text_LuisIntro",
+      "Route105_Text_LuisDefeated",
+      "Route105_Text_LuisPostBattle",
+      "Route105_Text_DominikIntro",
+      "Route105_Text_DominikDefeated",
+      "Route105_Text_DominikPostBattle",
+      "Route105_Text_BeverlyIntro",
+      "Route105_Text_BeverlyDefeated",
+      "Route105_Text_PostBattle",
+      "Route105_Text_ImaniIntro",
+      "Route105_Text_ImaniDefeated",
+      "Route105_Text_ImaniPostBattle",
+      "Route105_Text_AndresIntro",
+      "Route105_Text_AndresDefeated",
+      "Route105_Text_AndresPostBattle",
+      "Route105_Text_AndresRegister",
+      "Route105_Text_AndresRematchIntro",
+      "Route105_Text_AndresRematchDefeated",
+      "Route105_Text_AndresRematchPostBattle",
+      "Route105_Text_JosueIntro",
+      "Route105_Text_JosueDefeated",
+      "Route105_Text_JosuePostBattle"
+    ]
+  },
+  "Route106": {
+    "rewritten": 16,
+    "unchanged_labels": []
+  },
+  "Route107": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route107_Text_DarrinIntro",
+      "Route107_Text_DarrinDefeated",
+      "Route107_Text_DarrinPostBattle",
+      "Route107_Text_TonyIntro",
+      "Route107_Text_TonyDefeated",
+      "Route107_Text_TonyPostBattle",
+      "Route107_Text_TonyRegister",
+      "Route107_Text_TonyRematchIntro",
+      "Route107_Text_TonyRematchDefeated",
+      "Route107_Text_TonyRematchPostBattle",
+      "Route107_Text_DeniseIntro",
+      "Route107_Text_DeniseDefeated",
+      "Route107_Text_DenisePostBattle",
+      "Route107_Text_BethIntro",
+      "Route107_Text_BethDefeated",
+      "Route107_Text_BethPostBattle",
+      "Route107_Text_LisaIntro",
+      "Route107_Text_LisaDefeated",
+      "Route107_Text_LisaPostBattle",
+      "Route107_Text_LisaNotEnoughPokemon",
+      "Route107_Text_RayIntro",
+      "Route107_Text_RayDefeated",
+      "Route107_Text_RayPostBattle",
+      "Route107_Text_RayNotEnoughPokemon",
+      "Route107_Text_CamronIntro",
+      "Route107_Text_CamronDefeated",
+      "Route107_Text_CamronPostBattle"
+    ]
+  },
+  "Route108": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route108_Text_JeromeIntro",
+      "Route108_Text_JeromeDefeated",
+      "Route108_Text_JeromePostBattle",
+      "Route108_Text_MatthewIntro",
+      "Route108_Text_MatthewDefeated",
+      "Route108_Text_MatthewPostBattle",
+      "Route108_Text_TaraIntro",
+      "Route108_Text_TaraDefeated",
+      "Route108_Text_TaraPostBattle",
+      "Route108_Text_MissyIntro",
+      "Route108_Text_MissyDefeated",
+      "Route108_Text_MissyPostBattle",
+      "Route108_Text_CoryIntro",
+      "Route108_Text_CoryDefeated",
+      "Route108_Text_CoryPostBattle",
+      "Route108_Text_CoryRegister",
+      "Route108_Text_CoryRematchIntro",
+      "Route108_Text_CoryRematchDefeated",
+      "Route108_Text_CoryRematchPostBattle",
+      "Route108_Text_CarolinaIntro",
+      "Route108_Text_CarolinaDefeated",
+      "Route108_Text_CarolinaPostBattle"
+    ]
+  },
+  "Route109": {
+    "rewritten": 52,
+    "unchanged_labels": []
+  },
+  "Route110": {
+    "rewritten": 58,
+    "unchanged_labels": []
+  },
+  "Route111": {
+    "rewritten": 63,
+    "unchanged_labels": []
+  },
+  "Route112": {
+    "rewritten": 22,
+    "unchanged_labels": []
+  },
+  "Route113": {
+    "rewritten": 43,
+    "unchanged_labels": []
+  },
+  "Route114": {
+    "rewritten": 49,
+    "unchanged_labels": []
+  },
+  "Route115": {
+    "rewritten": 42,
+    "unchanged_labels": []
+  },
+  "Route116": {
+    "rewritten": 40,
+    "unchanged_labels": []
+  },
+  "Route117": {
+    "rewritten": 57,
+    "unchanged_labels": []
+  },
+  "Route118": {
+    "rewritten": 29,
+    "unchanged_labels": []
+  },
+  "Route119": {
+    "rewritten": 59,
+    "unchanged_labels": []
+  },
+  "Route120": {
+    "rewritten": 47,
+    "unchanged_labels": []
+  },
+  "Route121": {
+    "rewritten": 47,
+    "unchanged_labels": []
+  },
+  "Route123": {
+    "rewritten": 62,
+    "unchanged_labels": []
+  },
+  "Route124": {
+    "rewritten": 42,
+    "unchanged_labels": []
+  },
+  "Route125": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route125_Text_NolenIntro",
+      "Route125_Text_NolenDefeat",
+      "Route125_Text_NolenPostBattle",
+      "Route125_Text_StanIntro",
+      "Route125_Text_StanDefeat",
+      "Route125_Text_StanPostBattle",
+      "Route125_Text_TanyaIntro",
+      "Route125_Text_TanyaDefeat",
+      "Route125_Text_TanyaPostBattle",
+      "Route125_Text_SharonIntro",
+      "Route125_Text_SharonDefeat",
+      "Route125_Text_SharonPostBattle",
+      "Route125_Text_ErnestIntro",
+      "Route125_Text_ErnestDefeat",
+      "Route125_Text_ErnestPostBattle",
+      "Route125_Text_ErnestRegister",
+      "Route125_Text_ErnestRematchIntro",
+      "Route125_Text_ErnestRematchDefeat",
+      "Route125_Text_ErnestRematchPostBattle",
+      "Route125_Text_KimIntro",
+      "Route125_Text_KimDefeat",
+      "Route125_Text_KimPostBattle",
+      "Route125_Text_KimNotEnoughMons",
+      "Route125_Text_IrisIntro",
+      "Route125_Text_IrisDefeat",
+      "Route125_Text_IrisPostBattle",
+      "Route125_Text_IrisNotEnoughMons",
+      "Route125_Text_PresleyIntro",
+      "Route125_Text_PresleyDefeat",
+      "Route125_Text_PresleyPostBattle",
+      "Route125_Text_AuronIntro",
+      "Route125_Text_AuronDefeat",
+      "Route125_Text_AuronPostBattle"
+    ]
+  },
+  "Route126": {
+    "rewritten": 28,
+    "unchanged_labels": []
+  },
+  "Route127": {
+    "rewritten": 28,
+    "unchanged_labels": []
+  },
+  "Route128": {
+    "rewritten": 29,
+    "unchanged_labels": []
+  },
+  "Route129": {
+    "rewritten": 15,
+    "unchanged_labels": []
+  },
+  "Route130": {
+    "rewritten": 9,
+    "unchanged_labels": []
+  },
+  "Route131": {
+    "rewritten": 26,
+    "unchanged_labels": []
+  },
+  "Route132": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route132_Text_GilbertIntro",
+      "Route132_Text_GilbertDefeat",
+      "Route132_Text_GilbertPostBattle",
+      "Route132_Text_DanaIntro",
+      "Route132_Text_DanaDefeat",
+      "Route132_Text_DanaPostBattle",
+      "Route132_Text_RonaldIntro",
+      "Route132_Text_RonaldDefeat",
+      "Route132_Text_RonaldPostBattle",
+      "Route132_Text_KiyoIntro",
+      "Route132_Text_KiyoDefeat",
+      "Route132_Text_KiyoPostBattle",
+      "Route132_Text_MakaylaIntro",
+      "Route132_Text_MakaylaDefeat",
+      "Route132_Text_MakaylaPostBattle",
+      "Route132_Text_JonathanIntro",
+      "Route132_Text_JonathanDefeat",
+      "Route132_Text_JonathanPostBattle",
+      "Route132_Text_PaxtonIntro",
+      "Route132_Text_PaxtonDefeat",
+      "Route132_Text_PaxtonPostBattle",
+      "Route132_Text_DarcyIntro",
+      "Route132_Text_DarcyDefeat",
+      "Route132_Text_DarcyPostBattle"
+    ]
+  },
+  "Route133": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route133_Text_FranklinIntro",
+      "Route133_Text_FranklinDefeat",
+      "Route133_Text_FranklinPostBattle",
+      "Route133_Text_DebraIntro",
+      "Route133_Text_DebraDefeat",
+      "Route133_Text_DebraPostBattle",
+      "Route133_Text_LindaIntro",
+      "Route133_Text_LindaDefeat",
+      "Route133_Text_LindaPostBattle",
+      "Route133_Text_WarrenIntro",
+      "Route133_Text_WarrenDefeat",
+      "Route133_Text_WarrenPostBattle",
+      "Route133_Text_BeckIntro",
+      "Route133_Text_BeckDefeat",
+      "Route133_Text_BeckPostBattle",
+      "Route133_Text_MollieIntro",
+      "Route133_Text_MollieDefeat",
+      "Route133_Text_MolliePostBattle",
+      "Route133_Text_ConorIntro",
+      "Route133_Text_ConorDefeat",
+      "Route133_Text_ConorPostBattle"
+    ]
+  },
+  "Route134": {
+    "rewritten": 0,
+    "unchanged_labels": [
+      "Route134_Text_JackIntro",
+      "Route134_Text_JackDefeat",
+      "Route134_Text_JackPostBattle",
+      "Route134_Text_LaurelIntro",
+      "Route134_Text_LaurelDefeat",
+      "Route134_Text_LaurelPostBattle",
+      "Route134_Text_AlexIntro",
+      "Route134_Text_AlexDefeat",
+      "Route134_Text_AlexPostBattle",
+      "Route134_Text_HitoshiIntro",
+      "Route134_Text_HitoshiDefeat",
+      "Route134_Text_HitoshiPostBattle",
+      "Route134_Text_AaronIntro",
+      "Route134_Text_AaronDefeat",
+      "Route134_Text_AaronPostBattle",
+      "Route134_Text_KelvinIntro",
+      "Route134_Text_KelvinDefeat",
+      "Route134_Text_KelvinPostBattle",
+      "Route134_Text_MarleyIntro",
+      "Route134_Text_MarleyDefeat",
+      "Route134_Text_MarleyPostBattle",
+      "Route134_Text_ReynaIntro",
+      "Route134_Text_ReynaDefeat",
+      "Route134_Text_ReynaPostBattle",
+      "Route134_Text_HudsonIntro",
+      "Route134_Text_HudsonDefeat",
+      "Route134_Text_HudsonPostBattle"
+    ]
+  }
+}

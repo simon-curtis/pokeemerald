@@ -1,0 +1,63 @@
+{
+  "map": "LittlerootTown",
+  "start": [
+    9,
+    11
+  ],
+  "goal": [
+    14,
+    8
+  ],
+  "path": [
+    [
+      9,
+      11
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      11,
+      11
+    ],
+    [
+      12,
+      11
+    ],
+    [
+      13,
+      11
+    ],
+    [
+      14,
+      11
+    ],
+    [
+      14,
+      10
+    ],
+    [
+      14,
+      9
+    ],
+    [
+      14,
+      8
+    ]
+  ],
+  "context": "876edaee7fef2d7a48ee3e4d7f9e2dd3138b45014de3d2eba3a8bb3f6ee44098",
+  "inputs": {
+    "data/layouts/LittlerootTown/map.bin": "19a09f3288803ad2b20fdcfa5916c379879773dcb5bcf1fa979071d6bdae4f0b",
+    "data/layouts/layouts.json": "b5409e581d5b457345063ad831b1f483d8c490b1e943d4ee72b0fa7f21a0b8a1",
+    "data/maps/LittlerootTown/map.json": "d2b80bf191f38c76d1020fa0906cc19fb694c7348c346675225975ae83ebda11",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "695e6dd915880178e09427e03d4bb28e35b158517d92f51d9d29cc416c4bf631",
+    "PROOF.bend": "d0aba5842ace360f6e6e5b4c81b0c81fdcd824fd477f0719d3e4c532827052f1"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

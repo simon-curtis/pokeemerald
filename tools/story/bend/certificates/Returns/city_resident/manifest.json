@@ -1,0 +1,83 @@
+{
+  "map": "Returns_Absentia",
+  "start": [
+    9,
+    20
+  ],
+  "goal": [
+    10,
+    8
+  ],
+  "path": [
+    [
+      9,
+      20
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      10,
+      19
+    ],
+    [
+      10,
+      18
+    ],
+    [
+      10,
+      17
+    ],
+    [
+      10,
+      16
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      10,
+      14
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      10,
+      9
+    ],
+    [
+      10,
+      8
+    ]
+  ],
+  "context": "b7cda9b23285e39b81f2643e1749fc732b0b92b851728cfa686e1fc4e982ea55",
+  "inputs": {
+    "data/layouts/Returns_Absentia/map.bin": "20f7a4455db18db16d4f9cf1979660ed24b416cb133a5a751828269ca1a42197",
+    "data/layouts/layouts.json": "eab4624d94489487ea8ed3a1c121542d1971a39d0f296f92a14a84cfe8a81c1b",
+    "data/maps/Returns_Absentia/map.json": "55c1cc9694144b7937e40f3d03bad4880f1ae094fd988cf70b043446054cde90",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "97895e946d5a9dcaabec740adcb1f87cee6a62ed1c554925f6cef31c9cf13037",
+    "PROOF.bend": "c281833f90f398e71a9bf7cae9c89652718884f3e0f68b461d8356cd66c61b97"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

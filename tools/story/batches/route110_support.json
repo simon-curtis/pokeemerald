@@ -1,0 +1,31 @@
+{
+  "Route110": {
+    "Route110_Text_WeCantTalkAboutAquaActivities": "We're not allowed to discuss the plan yet.\n\nBut if you own an indoor sea, put something over it.",
+    "Route110_Text_KickUpARuckus": "I want to get to SLATEPORT.\n\nARCHIE says there's a MUSEUM full of sea information. I've only seen it from the top.",
+    "Route110_Text_MyFirstJobInAqua": "First day in AQUA.\n\nThey've given me a uniform and a width to remember.\n\nI think I've forgotten the width.",
+    "Route110_Text_AquaActionsBringSmiles": "We're going to improve everyone's lives.\n\nI've already told my mum to lift the sofa.",
+    "Route110_Text_RideBikeAtFullSpeed": "I want to ride down CYCLING ROAD at full speed.\n\nGet there before the wind notices.",
+    "Route110_Text_HairStreamsBehindMe": "I grew my hair for cycling.\n\nHalf of it's still near MAUVILLE.",
+    "Route110_Text_YouGotBikeFromRydel": "That's a RYDEL BIKE.\n\nHis name's on every part. Even the bell says RYDEL if you listen too hard.\n\nRide it everywhere. That's how he advertises.",
+    "Route110_Text_TwoRoads": "One road above, one below.\n\nSomeone built the second one before the first had finished being here.",
+    "Route110_Text_WalkOnTheLowRoad": "No BIKE, so I'm taking the lower path.\n\nSame destination. More of my legs involved.",
+    "Route110_Text_BikeTechniques": "MACH BIKES climb sandy slopes. ACRO BIKES hop over certain gaps and ledges.\n\nThe handbooks at RYDEL'S explain the controls.\n\nI learnt by landing incorrectly.",
+    "Route110_Text_WhichShouldIChoose": "CYCLING ROAD to MAUVILLE, or the lower path for wild POK\u00e9MON?\n\nI keep choosing standing here. Very accessible.",
+    "Route110_Text_ChallengeReactionBest": "Excellent time. Barely touched anything.\n\nThe road didn't have time to recognise you.",
+    "Route110_Text_ChallengeReactionGood": "Good technique. Try going faster while avoiding collisions.\n\nYour arrival could be earlier in the day.",
+    "Route110_Text_ChallengeReactionOk": "Room for improvement.\n\nMostly the room between you and the obstacles.",
+    "Route110_Text_ChallengeReactionBad": "You hit quite a lot of things.\n\nSeveral of them have requested different jobs.",
+    "Route110_Text_ChallengeReactionWorst": "Have you considered walking?\n\nThe BIKE has. I could see it trying.",
+    "Route110_Text_RatedForNumberOfCollisions": "Ride a MACH BIKE from MAUVILLE to SLATEPORT for the CYCLING ROAD challenge.\n\nWe count your time and collisions.\n\nTry to keep both numbers small.",
+    "Route110_Text_AlwaysAimHigher": "Try again whenever you like.\n\nThe road forgets eventually.",
+    "Route110_Text_AcroBikesDoNotQualify": "Only MACH BIKES qualify for time and collision ratings. ACRO BIKES aren't eligible.\n\nThey're doing a different sort of arriving.",
+    "Route110_Text_CyclingRoadSign": "SEASIDE CYCLING ROAD\n\nWheels must remain attached to something.",
+    "Route110_Text_AquaWasHere": "TEAM AQUA WAS HERE.\n\nUnderneath: TEAM MAGMA IS HERE NOW.\n\nUnder that: BOTH OF YOU GO HOME.",
+    "Route110_Text_SeasideParkingSign": "SEASIDE PARKING\n\nDo not park the sea. It needs access.",
+    "Route110_Text_TrainerTipsPrlzSleep": "TRAINER TIPS\n\nSleep and paralysis can stop an opponent from acting.\n\nTry it on POK\u00e9MON. Asking the TRAINER to lie down rarely works.",
+    "Route110_Text_TrainerTipsRegisterItems": "TRAINER TIPS\n\nPress SELECT to reorganize items in your BAG.\n\nThe BAG won't do it because you look disappointed.",
+    "Route110_Text_ImagineSeeingYouHere": "BIRCH: {PLAYER}!\n\nI'm outside again. It keeps happening.\n\nHave you seen {RIVAL}?",
+    "Route110_Text_HeardYouInstallMatchCall": "BIRCH: Travelling separately? Sensible. Twice as much looking.\n\nI'll register you in MATCH CALL. Then I can rate your POK\u00e9DEX over the phone.\n\nDon't hold it up to your ear. Hold the POK\u00e9NAV up to your ear.",
+    "Route110_Text_KeepAnEyeOutForRival": "BIRCH: Keep an eye out for {RIVAL}.\n\nIf you see me as well, tell me to come home.\n\nOne of us needs to feed the lab."
+  }
+}

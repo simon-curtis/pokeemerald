@@ -1,0 +1,79 @@
+{
+  "map": "Returns_ExitRoad",
+  "start": [
+    9,
+    20
+  ],
+  "goal": [
+    9,
+    8
+  ],
+  "path": [
+    [
+      9,
+      20
+    ],
+    [
+      9,
+      19
+    ],
+    [
+      9,
+      18
+    ],
+    [
+      9,
+      17
+    ],
+    [
+      9,
+      16
+    ],
+    [
+      9,
+      15
+    ],
+    [
+      9,
+      14
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      9,
+      11
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      9,
+      9
+    ],
+    [
+      9,
+      8
+    ]
+  ],
+  "context": "974589e6f3281e29f727c7e3b075c408c1ad2792cbe7fabb947970085cf60e47",
+  "inputs": {
+    "data/layouts/Returns_ExitRoad/map.bin": "4c5a81ae537534ef46a70020e1f11037a499b69b60f78057142941032d51bcc5",
+    "data/layouts/layouts.json": "eab4624d94489487ea8ed3a1c121542d1971a39d0f296f92a14a84cfe8a81c1b",
+    "data/maps/Returns_ExitRoad/map.json": "47c78eb2aa1738f346190add67be60c7a9429977526e033e65cb759ffaaf785d",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "850d789332073eb5b840dc74e1474242c4d8d442a4e408afb9cc079104702708",
+    "PROOF.bend": "9c636bc0978fcff205b5e8be829b6f1d3e369a03901c8752ca3a1762856e5d4c"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

@@ -1,0 +1,33 @@
+{
+  "method": "Visual review of all five full maps and native mGBA camera views; walk-through from new game through the patrol report. Spatial metrics advisory only.",
+  "fixed": [
+    "Three identical town houses replaced with distinct lab station, red-roof clinic and checkpoint house; existing art only",
+    "Town dirt streets distinct from pale woodland trail; trail bends through terrain instead of a single L-shaped forecourt",
+    "Pond-side trees clustered into woodland; removed unattached flower strips",
+    "Visible station, clinic, checkpoint and shelter signs now readable"
+  ],
+  "remaining": [
+    {
+      "priority": "high",
+      "finding": "Clinic and shelter use identical domestic kitchen/dining-room interiors. The clinic exterior now promises a medical space its interior does not yet deliver.",
+      "next": "Design separate treatment and patrol-working interiors with existing furniture, clear circulation and a distinct focal interaction."
+    },
+    {
+      "priority": "high",
+      "finding": "The water remains a neat contained pond; the landscape does not communicate the flood crisis in the dialogue.",
+      "next": "Author an inundated route edge and visible interruption to everyday use, while preserving safe traversal."
+    },
+    {
+      "priority": "medium",
+      "finding": "Arrival meeting space is readable but still visually plain.",
+      "next": "Give it a clear evacuation function through purposeful props/people and interactions; avoid decorative filler."
+    }
+  ],
+  "validation": [
+    "Native opening and both shared checkpoints pass",
+    "Old scenery migration and invalid-position recovery pass",
+    "Four tile-neighbor and four spatial-diagnostic tests pass",
+    "Bend traversal and map-boundary proofs pass with negative controls"
+  ],
+  "geometry_revision": 2
+}

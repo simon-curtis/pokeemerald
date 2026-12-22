@@ -1,0 +1,69 @@
+{
+  "scope": "Closed exported map graph and explicit script map references; not arbitrary C/script semantics",
+  "edges": [
+    [
+      "MAP_RETURNS_ABSENTIA",
+      "MAP_RETURNS_EXITROAD"
+    ],
+    [
+      "MAP_RETURNS_DEPOT",
+      "MAP_RETURNS_HUSHWELL"
+    ],
+    [
+      "MAP_RETURNS_DEPOT",
+      "MAP_RETURNS_HUSHWELL"
+    ],
+    [
+      "MAP_RETURNS_EXITROAD",
+      "MAP_RETURNS_HUSHWELL"
+    ],
+    [
+      "MAP_RETURNS_EXITROAD",
+      "MAP_RETURNS_REGISTRY"
+    ],
+    [
+      "MAP_RETURNS_HUSHWELL",
+      "MAP_RETURNS_DEPOT"
+    ],
+    [
+      "MAP_RETURNS_HUSHWELL",
+      "MAP_RETURNS_STORE"
+    ],
+    [
+      "MAP_RETURNS_HUSHWELL",
+      "MAP_RETURNS_EXITROAD"
+    ],
+    [
+      "MAP_RETURNS_REGISTRY",
+      "MAP_RETURNS_EXITROAD"
+    ],
+    [
+      "MAP_RETURNS_REGISTRY",
+      "MAP_RETURNS_EXITROAD"
+    ],
+    [
+      "MAP_RETURNS_STORE",
+      "MAP_RETURNS_HUSHWELL"
+    ],
+    [
+      "MAP_RETURNS_STORE",
+      "MAP_RETURNS_HUSHWELL"
+    ]
+  ],
+  "certificates": {
+    "Model.bend": "b813b5e210a5cec2a83b59ed6e37b3537a8ebe10e0e75cf5ff7b02eabc857e47",
+    "LAWS.bend": "41e77bcd4845e2cf17ec7f33f29584afe63f1e3e7ad7d906d35f05d4d90cb898",
+    "PROOF.bend": "5faaf1866ed3a97a61568b92969119722749f4069aca5e2a8341051031e0d009"
+  },
+  "inputs": {
+    "content/returns/campaign.json": "eec98733458a2be7bbfbd10e7a047f4578cd173050479208ee46ce3c4107ff44",
+    "content/generated/scripts.inc": "9b30bbd184f1c35aa3aa0244d3e9060dd364545a643bd30bbf288d7ee78cc6ec",
+    "include/constants/map_groups.h": "4832cd1c56f38985157cdd48dfdbb62f19b5e6f6d5b0a4656446b1d56c4e1409",
+    "data/maps/Returns_Absentia/map.json": "55c1cc9694144b7937e40f3d03bad4880f1ae094fd988cf70b043446054cde90",
+    "data/maps/Returns_Depot/map.json": "9bcc264ca84006332523ad8014fd730b4b9b99e0bd353e44805e7d16c7376575",
+    "data/maps/Returns_ExitRoad/map.json": "47c78eb2aa1738f346190add67be60c7a9429977526e033e65cb759ffaaf785d",
+    "data/maps/Returns_Hushwell/map.json": "95b864e4d21fa6d1346eea78511bfb6c52a1f6171229b473b0891f1a304bf250",
+    "data/maps/Returns_Registry/map.json": "6fe7ca17219fbc3c1e4dea92f9cc410a34ab13ddae54da24df52ebbb9e11d2d5",
+    "data/maps/Returns_Store/map.json": "dd16912704ee40fb2268d45d24a04094dd13670489d4fa72972535f6f56e58ec"
+  }
+}

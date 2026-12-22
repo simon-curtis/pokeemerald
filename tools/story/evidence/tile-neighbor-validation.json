@@ -1,0 +1,90 @@
+{
+  "source_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+  "learned_layouts": 421,
+  "tileset_pairs": 76,
+  "skipped_layouts": [
+    {
+      "layout": "LAYOUT_UNUSED_CONTEST_ROOM1",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CONTEST_ROOM2",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CONTEST_ROOM3",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE1",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE2",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE3",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE4",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE5",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE6",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE7",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE8",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE9",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE10",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE11",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE12",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE13",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_UNUSED_CAVE14",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_CAVE_OF_ORIGIN_UNUSED_B4F_LAVA",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_UNUSED",
+      "reason": "block count differs from dimensions"
+    },
+    {
+      "layout": "LAYOUT_LITTLEROOT_TOWN_PROFESSOR_BIRCHS_LAB_WITH_TABLE",
+      "reason": "block count differs from dimensions"
+    }
+  ],
+  "previous_hometown_unseen_pairs": 93,
+  "new_hometown_unseen_pairs": [],
+  "scope": "Internal metatile art adjacency, exact primary/secondary tileset pair. Counts ignore collision/elevation. Does not prove large structures, map connection seams, events or movement."
+}

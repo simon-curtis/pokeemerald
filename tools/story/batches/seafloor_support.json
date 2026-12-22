@@ -1,0 +1,30 @@
+{
+  "SeafloorCavern_Entrance": {
+    "SeafloorCavern_Entrance_Text_HearMagmaNearMossdeep": "You again.\n\nMAGMA was spotted near MOSSDEEP. Go bother them.\n\nWe are busy measuring KYOGRE. It is wider than the submarine, which has raised questions.",
+    "SeafloorCavern_Entrance_Text_HearMagmaNearMossdeepShort": "Try MOSSDEEP. MAGMA is there.\n\nWe have enough problems without you standing in the measurements."
+  },
+  "SeafloorCavern_Room1": {
+    "SeafloorCavern_Room1_Text_Grunt1Intro": "Go home.\n\nWe are bringing the sea round later. You can meet us there.",
+    "SeafloorCavern_Room1_Text_Grunt1Defeat": "Could you take me home with you?",
+    "SeafloorCavern_Room1_Text_Grunt1PostBattle": "If I get promoted, I get to stand somewhere dry.\n\nThat is the entire benefits package.",
+    "SeafloorCavern_Room1_Text_Grunt2Intro": "I spent the whole submarine ride inside a rolled carpet.\n\nBattle me before I curl back up.",
+    "SeafloorCavern_Room1_Text_Grunt2Defeat": "Too late. My knees are remembering.",
+    "SeafloorCavern_Room1_Text_Grunt2PostBattle": "ARCHIE would not leave the carpet behind.\n\nHe said KYOGRE would want to see a sample."
+  },
+  "SeafloorCavern_Room3": {
+    "SeafloorCavern_Room3_Text_ShellyIntro": "SHELLY: You got here without a submarine?\n\nWe stole one. We modified it. We spent an hour reversing out of a fish.\n\nYou just came down?\n\nI need to battle something.",
+    "SeafloorCavern_Room3_Text_ShellyDefeat": "That did not improve matters.",
+    "SeafloorCavern_Room3_Text_ShellyPostBattle": "SHELLY: ARCHIE is further in.\n\nHe says the sea can go in every house at once.\n\nI keep asking what happens to the people already in the houses.",
+    "SeafloorCavern_Room3_Text_Grunt5Intro": "We need KYOGRE to move the sea.\n\nThe bucket trial was taking too long.",
+    "SeafloorCavern_Room3_Text_Grunt5Defeat": "I would like my bucket back.",
+    "SeafloorCavern_Room3_Text_Grunt5PostBattle": "You ask a lot of questions.\n\nWe used to have someone who did that. He works in buckets now."
+  },
+  "SeafloorCavern_Room4": {
+    "SeafloorCavern_Room4_Text_Grunt3Intro": "Which way did you come in?\n\nTell me after the battle. I have to do this bit first.",
+    "SeafloorCavern_Room4_Text_Grunt3Defeat": "Right. Directions, please.",
+    "SeafloorCavern_Room4_Text_Grunt3PostBattle": "I cannot find the exit.\n\nEvery rock looks like the one I was told to turn left at.",
+    "SeafloorCavern_Room4_Text_Grunt4Intro": "Stop.\n\nMy partner is trying to remember the map. You are standing in the north.",
+    "SeafloorCavern_Room4_Text_Grunt4Defeat": "North has beaten me.",
+    "SeafloorCavern_Room4_Text_Grunt4PostBattle": "The map is still in the submarine.\n\nWe brought all eight hundred miles of carpet, though."
+  }
+}

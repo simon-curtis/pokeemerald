@@ -1,0 +1,47 @@
+{
+  "map": "Returns_Registry",
+  "start": [
+    3,
+    6
+  ],
+  "goal": [
+    1,
+    4
+  ],
+  "path": [
+    [
+      3,
+      6
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      4
+    ]
+  ],
+  "context": "9522170b83ea1bd8a7017fb3f532a16576f2cd351e554c7ea9229c20c34c0da0",
+  "inputs": {
+    "data/layouts/Returns_Registry/map.bin": "abbbb3ae0dde23f48f41faac137e9533b6095a9f3c69ce2817f459d4dad0fe50",
+    "data/layouts/layouts.json": "eab4624d94489487ea8ed3a1c121542d1971a39d0f296f92a14a84cfe8a81c1b",
+    "data/maps/Returns_Registry/map.json": "6fe7ca17219fbc3c1e4dea92f9cc410a34ab13ddae54da24df52ebbb9e11d2d5",
+    "data/tilesets/primary/building/metatile_attributes.bin": "7a153a1748dc4bd03e621acad6c6b7e90c2d3acfc467a928ad23d21f34e73128",
+    "data/tilesets/secondary/generic_building/metatile_attributes.bin": "eb3e942c013770224ffc7d99c469cdaf9cd31243f71ce3fb05a70b278dc5a509"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "ab8d3bfb8527a01f1792c1f07602d3c23f25df9a781540a7742912ac4171a81c",
+    "PROOF.bend": "7e4b8000c342332731d550e21c5cd2197b5736b42af7ff82a1aa55677a484f19"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

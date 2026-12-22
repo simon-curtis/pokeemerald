@@ -1,0 +1,90 @@
+{
+  "scope": "Closed exported map graph and explicit script map references; not arbitrary C/script semantics",
+  "edges": [
+    [
+      "MAP_LOWWATER_CLINIC",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_CLINIC",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_HAVEN",
+      "MAP_LOWWATER_STATION"
+    ],
+    [
+      "MAP_LOWWATER_HAVEN",
+      "MAP_LOWWATER_CLINIC"
+    ],
+    [
+      "MAP_LOWWATER_HAVEN",
+      "MAP_LOWWATER_NORTHTRACK"
+    ],
+    [
+      "MAP_LOWWATER_HAVEN",
+      "MAP_LOWWATER_WESTHOUSE"
+    ],
+    [
+      "MAP_LOWWATER_HAVEN",
+      "MAP_LOWWATER_LODGING"
+    ],
+    [
+      "MAP_LOWWATER_LODGING",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_LODGING",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_NORTHTRACK",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_NORTHTRACK",
+      "MAP_LOWWATER_SHELTER"
+    ],
+    [
+      "MAP_LOWWATER_SHELTER",
+      "MAP_LOWWATER_NORTHTRACK"
+    ],
+    [
+      "MAP_LOWWATER_SHELTER",
+      "MAP_LOWWATER_NORTHTRACK"
+    ],
+    [
+      "MAP_LOWWATER_STATION",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_STATION",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_WESTHOUSE",
+      "MAP_LOWWATER_HAVEN"
+    ],
+    [
+      "MAP_LOWWATER_WESTHOUSE",
+      "MAP_LOWWATER_HAVEN"
+    ]
+  ],
+  "certificates": {
+    "Model.bend": "b813b5e210a5cec2a83b59ed6e37b3537a8ebe10e0e75cf5ff7b02eabc857e47",
+    "LAWS.bend": "319d663acef3f06cfbce4323299630b0c3c8e41a98ad4465cd151672e1003150",
+    "PROOF.bend": "0a80794ed1ad00ac87da52921370b358a6e5c8aff2c7375930048914f58e30b1"
+  },
+  "inputs": {
+    "content/lowwater/campaign.json": "2b0ffd7ef51a55519511e7fc809735ebe41c9ca526643dfce163c1a8d5526707",
+    "content/lowwater/scripts.inc": "886b65e0a6a840a0f667d092e6b96675c5afde013043c601adbfe0a0d41efbb4",
+    "include/constants/map_groups.h": "0824d9f5e3134d3fcfda641c0c91961b25b8e3c2678431917c4020cc253d6e2e",
+    "data/maps/Lowwater_Clinic/map.json": "93e4620f0f7df567933a5afeed4c052b95a4a108c12ea9e269aefb45efb10d67",
+    "data/maps/Lowwater_Haven/map.json": "9b9bedcf53bb1d2e56c3695a526ea3f2006ec7d7c7157004dad4036ced1ceef2",
+    "data/maps/Lowwater_Lodging/map.json": "90fdffea15b82910a84a67354c8009ac51a6597ae53f04aa4c8f1cbc2ba7afb5",
+    "data/maps/Lowwater_NorthTrack/map.json": "6f1e2dfe902025265546204afce9c59114b2ea58df74f0c7cf54cda7b2b3fe8d",
+    "data/maps/Lowwater_Shelter/map.json": "d546aac1363679642c6a5a77a514e285e5436e5224d04ce948e1805ef6318ec0",
+    "data/maps/Lowwater_Station/map.json": "b3c956fe217fb4ba75266caabb6a599dd364faa1fddd8d2a7408cf435d03965f",
+    "data/maps/Lowwater_WestHouse/map.json": "6712dd1be172139cf56503e3f001b73caff381161780d6b00a8c7c29514318bd"
+  }
+}

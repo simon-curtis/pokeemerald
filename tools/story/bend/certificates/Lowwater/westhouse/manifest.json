@@ -1,0 +1,139 @@
+{
+  "map": "Lowwater_Haven",
+  "start": [
+    18,
+    27
+  ],
+  "goal": [
+    7,
+    11
+  ],
+  "path": [
+    [
+      18,
+      27
+    ],
+    [
+      17,
+      27
+    ],
+    [
+      17,
+      26
+    ],
+    [
+      17,
+      25
+    ],
+    [
+      17,
+      24
+    ],
+    [
+      17,
+      23
+    ],
+    [
+      17,
+      22
+    ],
+    [
+      16,
+      22
+    ],
+    [
+      15,
+      22
+    ],
+    [
+      14,
+      22
+    ],
+    [
+      13,
+      22
+    ],
+    [
+      12,
+      22
+    ],
+    [
+      11,
+      22
+    ],
+    [
+      10,
+      22
+    ],
+    [
+      9,
+      22
+    ],
+    [
+      9,
+      21
+    ],
+    [
+      9,
+      20
+    ],
+    [
+      9,
+      19
+    ],
+    [
+      9,
+      18
+    ],
+    [
+      9,
+      17
+    ],
+    [
+      9,
+      16
+    ],
+    [
+      9,
+      15
+    ],
+    [
+      9,
+      14
+    ],
+    [
+      8,
+      14
+    ],
+    [
+      7,
+      14
+    ],
+    [
+      7,
+      13
+    ],
+    [
+      7,
+      12
+    ],
+    [
+      7,
+      11
+    ]
+  ],
+  "context": "78d0b61abbaf4eb8a7e3f1b1abc7cbe412d22578d9e296210cda6f47b7a21cbe",
+  "inputs": {
+    "data/layouts/Lowwater_Haven/map.bin": "7fbea62bc4d4d9a9a4b2e3dec677b171876863f5080350f50201a0a3daff27e6",
+    "data/layouts/layouts.json": "329625e2122884b72b4ca6b460a1bea65c6925b86c8c9ac84a459f4e63e1b942",
+    "data/maps/Lowwater_Haven/map.json": "9b9bedcf53bb1d2e56c3695a526ea3f2006ec7d7c7157004dad4036ced1ceef2",
+    "data/tilesets/primary/general/metatile_attributes.bin": "06c9548a6c70d133b6d47638090f5d36f3fec92aace3d90deca758a4404cfa9b",
+    "data/tilesets/secondary/petalburg/metatile_attributes.bin": "045a3b309c661c87a7704a8ae90d01d24d4532d853b84c730460fe176702ccd7"
+  },
+  "certificates": {
+    "Model.bend": "16bc3f99aeeaf48c2b63419e69b13e6674c96c716649506d2693eef080781002",
+    "LAWS.bend": "a81ab565d6f2f264c4aa1ebd238f95a5d2035b456eebe942cebc1a8ea311bee6",
+    "PROOF.bend": "db642ff03474910f24896bac6a44790df126bd824c28dd457377bf8e8df37528"
+  },
+  "scope": "Static ordinary/grass ground at elevation 3; all initially placed NPCs treated as obstacles. No runtime-script or moving-NPC guarantee."
+}

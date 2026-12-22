@@ -1,0 +1,43 @@
+{
+  "Route112": {
+    "Route112_Text_LeaderGoingToAwakenThing": "Is MAXIE really going to wake GROUDON?\n\nI've seen the drawing. There's a lot of it.",
+    "Route112_Text_YeahWeNeedMeteorite": "Later. First we're trying the METEORITE in the volcano.\n\nSee if we can dry the sea without bothering anyone enormous.",
+    "Route112_Text_OhThatsWhyCrewWentToFallarbor": "That's why the others went to FALLARBOR.\n\nI thought they'd all forgotten the same sandwich.",
+    "Route112_Text_CantLetAnyonePassUntilTheyreBack": "We're guarding the CABLE CAR until they get back.\n\nNobody goes up. Even if they say they're the mountain's friend.",
+    "Route112_Text_NotEasyToGetBackToLavaridge": "These ledges lead down towards MAUVILLE.\n\nGetting back to LAVARIDGE takes the long way round.\n\nGravity only sells singles.",
+    "Route112_Text_MtChimneyCableCarSign": "MT. CHIMNEY CABLE CAR\n{UP_ARROW} THIS WAY\n\nThe cable is doing most of the work.",
+    "Route112_Text_MtChimneySign": "MT. CHIMNEY\n\nTake the CABLE CAR for the summit and the path down to LAVARIDGE.\n\nPlease remain smaller than the mountain."
+  },
+  "Route113": {
+    "Route113_Text_AshCanBeFashionedIntoGlass": "They make glass out of this volcanic ash.\n\nBurn a mountain enough and you can see through it.",
+    "Route113_Text_FunWalkingThroughAsh": "You can see your footprints in the ash.\n\nMine look like they've been somewhere I haven't.",
+    "Route113_Text_TrainerTipsRegisterKeyItems": "TRAINER TIPS\n\nRegister a KEY ITEM in your BAG, then press SELECT to use it quickly.\n\nVery useful when your BIKE is underneath everything else.",
+    "Route113_Text_GlassWorkshopSign": "GLASS WORKSHOP\n\nWe persuade ash to hold a shape."
+  },
+  "FallarborTown": {
+    "FallarborTown_Text_ShadyCharactersCozmosHome": "MAGMA people have been visiting COZMO.\n\nOne asked whether a meteorite needs descaling.\n\nI don't think they're here for science.",
+    "FallarborTown_Text_RegionKnownForMeteors": "A meteorite made METEOR FALLS long ago.\n\nIt came down very confidently for something that had never been here.",
+    "FallarborTown_Text_MyPreciousAzurill": "My AZURILL.\n\nSmooth on the outside. Full of private thoughts.",
+    "FallarborTown_Text_HaveYouChallengedFlannery": "FLANNERY runs the GYM in LAVARIDGE. Her grandfather was in the ELITE FOUR.\n\nShe's finding her own way.\n\nMostly by increasing the temperature.",
+    "FallarborTown_Text_BattleTentSign": "FALLARBOR BATTLE TENT\n\nStrong teams welcome. Weak teams will be noticed.",
+    "FallarborTown_Text_TownSign": "FALLARBOR TOWN\n\nThe gardens are small because the mountain keeps shedding.",
+    "FallarborTown_Text_MoveTutorSign": "MOVE TUTOR'S HOUSE\n\nYour POK\u00e9MON may have known this already."
+  },
+  "FallarborTown_CozmosHouse": {
+    "FallarborTown_CozmosHouse_Text_MeteoriteWillNeverBeMineNow": "COZMO: I told MAGMA where to find the METEORITE.\n\nThey said it was for a drying experiment. I assumed socks.\n\nNobody mentioned an ocean.",
+    "FallarborTown_CozmosHouse_Text_IsThatMeteoriteMayIHaveIt": "COZMO: The METEORITE! You got it back!\n\nMay I have it for my research? I'll trade you this TM.\n\nI won't put it in anything larger than a cupboard.",
+    "FallarborTown_CozmosHouse_Text_PleaseUseThisTM": "COZMO: Thank you. Take the TM.\n\nIt contains RETURN. Seemed appropriate when I bought it.",
+    "FallarborTown_CozmosHouse_Text_ReallyGoingToHelpMyResearch": "COZMO: Now I can study the METEORITE.\n\nFind out where it came from. What it's made of. Why it smells of warm sea.",
+    "FallarborTown_CozmosHouse_Text_CrushedWithDisappointment": "COZMO: All right. Keep it safe.\n\nDon't let anyone put a dial on it.",
+    "FallarborTown_CozmosHouse_Text_MayIHaveMeteorite": "COZMO: Would you trade that METEORITE for my TM?\n\nI've cleared a space for it. The cupboard knows.",
+    "FallarborTown_CozmosHouse_Text_CozmoWentToMeteorFalls": "COZMO went to METEOR FALLS with TEAM MAGMA. Follow ROUTE 114 west and south.\n\nHe took his good rock bag. I knew it was serious.",
+    "FallarborTown_CozmosHouse_Text_FeelSorryForCozmo": "He's very upset about the METEORITE.\n\nI've offered him an ordinary rock, but he can tell.",
+    "FallarborTown_CozmosHouse_Text_CozmoIsSoHappy": "He's happy now.\n\nHe's been showing the METEORITE where everything is."
+  },
+  "Route114": {
+    "Route114_Text_AllMyMonDoesIsRoarTakeThis": "My POK\u00e9MON keeps using ROAR. Nobody comes near me.\n\nTake this TM.\n\nAt least then it'll be happening in two places.",
+    "Route114_Text_ExplainRoar": "TM05 teaches ROAR. It drives wild POK\u00e9MON away and forces a switch in TRAINER battles.\n\nI've tried asking it to whisper the move. Doesn't count.",
+    "Route114_Text_FossilManiacsHouseSign": "FOSSIL MANIAC'S HOUSE\n\nOld things welcome. Bring evidence.",
+    "Route114_Text_LanettesHouse": "LANETTE'S HOUSE\n\nPlease don't rearrange the outside."
+  }
+}

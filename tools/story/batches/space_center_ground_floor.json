@@ -1,0 +1,32 @@
+{
+  "MossdeepCity_SpaceCenter_1F": {
+    "MossdeepCity_SpaceCenter_1F_Text_RocketLaunchImminent": "The rocket is about to leave.\n\nIt has been pointing at work all morning.",
+    "MossdeepCity_SpaceCenter_1F_Text_SuccessfulLaunchNumber": "Successful launch no. {STR_VAR_1}!\n\nStill no reply from the sky.",
+    "MossdeepCity_SpaceCenter_1F_Text_HaywireButRocketLaunchImminent": "We are being robbed, but the rocket is still leaving.\n\nIt has a very strict contract.",
+    "MossdeepCity_SpaceCenter_1F_Text_HaywireButSuccessfulLaunchNumber": "Successful launch no. {STR_VAR_1}!\n\nThe thieves applauded. Briefly.",
+    "MossdeepCity_SpaceCenter_1F_Text_RocketLaunchDemandsPerfection": "Everything has to work on a rocket.\n\nYou cannot pull over and ask a cloud what that noise was.",
+    "MossdeepCity_SpaceCenter_1F_Text_MagmaHaveSightsOnSpaceCenter": "MAGMA sent a notice saying they want our fuel.\n\nI filed it under visitors. That may have been optimistic.",
+    "MossdeepCity_SpaceCenter_1F_Text_FoundThisYouCanHaveIt": "I found this stone on the beach. You can have it.\n\nIt keeps making my compass feel unqualified.",
+    "MossdeepCity_SpaceCenter_1F_Text_HoennFamousForMeteorShowers": "HOENN gets plenty of meteor showers.\n\nSpace has been shedding for years.",
+    "MossdeepCity_SpaceCenter_1F_Text_MagmaCantStealFuelTakeThis": "They cannot take our fuel.\n\nHere, have this stone. Different theft. I am allowing this one.",
+    "MossdeepCity_SpaceCenter_1F_Text_CantStrollOnBeachWithMagma": "I cannot walk on the beach with MAGMA here.\n\nThey keep asking whether the sand is dry enough.",
+    "MossdeepCity_SpaceCenter_1F_Text_DidPokemonComeFromSpace": "Some POKéMON came from space.\n\nNone of them kept the ticket.",
+    "MossdeepCity_SpaceCenter_1F_Text_AquaShouldBeatMagma": "Could AQUA stop MAGMA?\n\nNo. They would bring buckets. We have computers.",
+    "MossdeepCity_SpaceCenter_1F_Text_RocketsBoggleMyMind": "A whole metal room goes into space.\n\nMine will not even go upstairs.",
+    "MossdeepCity_SpaceCenter_1F_Text_MagmaWantsToSpoilMyDream": "I came to watch a launch.\n\nNow there is a man trying to carry fuel in a watering can.",
+    "MossdeepCity_SpaceCenter_1F_Text_StevenMagmaCantBeAllowedToTakeFuel": "STEVEN: MAGMA wants the rocket fuel. They sent a note.\n\nMAXIE is running out of sensible things to heat.\n\nExplore MOSSDEEP for now. I will watch the SPACE CENTER.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt3Intro": "We have come for the fuel.\n\nIs there a trolley?",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt3Defeat": "I will carry it myself then.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt3PostBattle": "I have been lifting with my knees.\n\nThe barrel does not seem to care.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt1Intro": "We gave written notice.\n\nYou cannot say we crept up on you.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt1Defeat": "We should have crept.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt1PostBattle": "Next time I am writing the notice afterwards.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt4Intro": "We need all the rocket fuel.\n\nMAXIE says a volcano is bigger than a rocket. I checked. He is right.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt4Defeat": "Could we have a little fuel?\n\nFor a smaller volcano?",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt4PostBattle": "Ask MAXIE upstairs what it is for.\n\nHe has a diagram. Most of it is orange.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt2Intro": "Nobody gets past me.\n\nI include myself. I have been here since nine.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt2Defeat": "It might be lunchtime.",
+    "MossdeepCity_SpaceCenter_1F_Text_Grunt2PostBattle": "Tell MAXIE I stayed at my post.\n\nDo not mention how much of it I spent sitting down.",
+    "MossdeepCity_SpaceCenter_1F_Text_MagmaIntentToStealNotice": "TO THE SPACE CENTER\n\nWe require your rocket fuel for a domestic sea-drying project.\n\nPlease leave it somewhere we can reach.\n\nDo not preheat it. We have a mountain for that.\n\nTEAM MAGMA"
+  }
+}
