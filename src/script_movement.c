@@ -238,7 +238,7 @@ static bool8 IsWaitingOffScreen(const struct ObjectEventTemplate *template)
         && TryGetObjectEventIdByLocalIdAndMap(template->localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, &objEventId);
 }
 
-static bool8 FindObject(u8 localId, s16 *x, s16 *y)
+static bool8 FindObject(u8 localId, s16 *x, s16 *y, u8 *facing)
 {
     u8 objEventId;
     u8 i;
@@ -247,6 +247,7 @@ static bool8 FindObject(u8 localId, s16 *x, s16 *y)
     {
         *x = gObjectEvents[objEventId].currentCoords.x - MAP_OFFSET;
         *y = gObjectEvents[objEventId].currentCoords.y - MAP_OFFSET;
+        *facing = gObjectEvents[objEventId].facingDirection;
         return TRUE;
     }
     for (i = 0; i < gMapHeader.events->objectEventCount; i++)
@@ -257,12 +258,22 @@ static bool8 FindObject(u8 localId, s16 *x, s16 *y)
             continue;
         *x = template->x;
         *y = template->y;
+        *facing = gInitialMovementTypeFacingDirections[template->movementType];
         return TRUE;
     }
     return FALSE;
 }
 
-static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 stopBeside, u8 *route)
+static u8 GetStoppingSide(u8 side, u8 facing)
+{
+    if (side == WALK_TO_FRONT)
+        return facing;
+    if (side == WALK_TO_BEHIND)
+        return GetOppositeDirection(facing);
+    return side;
+}
+
+static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 stopBeside, u8 side, u8 *route)
 {
     s16 mapWidth = gMapHeader.mapLayout->width;
     s16 mapHeight = gMapHeader.mapLayout->height;
@@ -348,6 +359,8 @@ static bool8 FindRoute(struct ObjectEvent *obj, s16 targetX, s16 targetY, bool8 
             collision = GetCollisionFlagsAtCoords(obj, nextX + MAP_OFFSET, nextY + MAP_OFFSET, dir) & ROUTE_BLOCKING_COLLISION;
             if (next == target && (stopBeside || collision & ROUTE_OBJECT_COLLISION))
             {
+                if (side != WALK_TO_CLOSEST && dir != GetOppositeDirection(side))
+                    continue;
                 arrival = tile;
                 arrivalDir = dir;
                 break;
@@ -390,10 +403,16 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
     bool8 toObject = *movementScript == MOVEMENT_ACTION_WALK_TO_OBJECT;
     s16 x = movementScript[1];
     s16 y = movementScript[2];
+    u8 side = WALK_TO_CLOSEST;
+    u8 facing;
     u8 i;
 
-    if (toObject && !FindObject(movementScript[1], &x, &y))
-        return sMovementEnd;
+    if (toObject)
+    {
+        if (!FindObject(movementScript[1], &x, &y, &facing))
+            return sMovementEnd;
+        side = GetStoppingSide(movementScript[2], facing);
+    }
 
     for (i = 0; i < ARRAY_COUNT(sWalkToRoutes); i++)
     {
@@ -401,9 +420,10 @@ static const u8 *StartWalkTo(struct ObjectEvent *obj, const u8 *movementScript)
 
         if (route->resumeScript != NULL)
             continue;
-        if (!FindRoute(obj, x, y, toObject, route->steps))
+        if (!FindRoute(obj, x, y, toObject, side, route->steps)
+         && (side == WALK_TO_CLOSEST || !FindRoute(obj, x, y, toObject, WALK_TO_CLOSEST, route->steps)))
             return sMovementEnd;
-        route->resumeScript = movementScript + (toObject ? 2 : 3);
+        route->resumeScript = movementScript + 3;
         return route->steps;
     }
     return movementScript;

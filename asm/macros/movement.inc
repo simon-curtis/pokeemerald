@@ -173,10 +173,12 @@
 	.endm
 
 	@ Walks up to the object with the given local id, wherever it stands, and faces it.
+	@ The side is one of the WALK_TO_ constants. When that side cannot be reached, the closest one is used.
 	@ When the object is hidden or no route exists the movement ends here.
-	.macro walk_to_object localId:req
+	.macro walk_to_object localId:req, side=WALK_TO_CLOSEST
 	.byte MOVEMENT_ACTION_WALK_TO_OBJECT
 	.byte \localId
+	.byte \side
 	.endm
 
 	create_movement_action step_end, MOVEMENT_ACTION_STEP_END

@@ -251,6 +251,15 @@
 #define MOVEMENT_ACTION_STEP_END 0xFE
 #define MOVEMENT_ACTION_NONE     0xFF
 
+// Where walk_to_object stops. The first five are the direction from the object to the mover.
+#define WALK_TO_CLOSEST 0
+#define WALK_TO_BELOW   1
+#define WALK_TO_ABOVE   2
+#define WALK_TO_LEFT    3
+#define WALK_TO_RIGHT   4
+#define WALK_TO_FRONT   5
+#define WALK_TO_BEHIND  6
+
 #define ANIM_STD_FACE_SOUTH       0
 #define ANIM_STD_FACE_NORTH       1
 #define ANIM_STD_FACE_WEST        2
