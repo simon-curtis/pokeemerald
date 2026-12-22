@@ -247,6 +247,26 @@ bool8 CheckForTrainersWantingBattle(void)
     }
 }
 
+static bool8 PlayerHasUsableMon(void)
+{
+    s32 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        u32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
+
+        if (species != SPECIES_NONE && species != SPECIES_EGG && GetMonData(&gPlayerParty[i], MON_DATA_HP) != 0)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+void CheckPlayerHasUsableMon(void)
+{
+    gSpecialVar_Result = PlayerHasUsableMon();
+}
+
 static u8 CheckTrainer(u8 objectEventId)
 {
     const u8 *scriptPtr;
@@ -270,7 +290,7 @@ static u8 CheckTrainer(u8 objectEventId)
     }
     else
     {
-        if (gPlayerPartyCount == 0 || scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr))
+        if (scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr) || !PlayerHasUsableMon())
             return 0;
     }
 
