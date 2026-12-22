@@ -1,3 +1,25 @@
+EventScript_NurseHeal::
+	respawn_here
+	getpartysize
+	goto_if_eq VAR_RESULT, 0, EventScript_NurseHeal_NoPokemon
+	callnative IsTalkingToNurse
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_OutOfCenterPartyHeal
+	copyvar VAR_0x800B, VAR_LAST_TALKED
+	call Common_EventScript_PkmnCenterNurse
+	waitmessage
+	waitbuttonpress
+	return
+
+EventScript_NurseHeal_NoPokemon::
+	msgbox EventScript_NurseHeal_Text_NoPokemon, MSGBOX_DEFAULT
+	return
+
+EventScript_NurseHeal_Text_NoPokemon:
+	.string "Hello, and welcome to\n"
+	.string "the POKéMON CENTER.\p"
+	.string "Please come back when you have\n"
+	.string "a POKéMON to rest.$"
+
 Common_EventScript_PkmnCenterNurse::
 	lock
 	faceplayer

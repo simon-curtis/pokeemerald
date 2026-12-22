@@ -1560,6 +1560,33 @@
 .Lbeaten_\@:
 	.endm
 
+	@ The player wakes up here, on this tile, after losing a battle.
+	.macro respawn_here
+	callnative SetLastHealLocationToPlayer
+	.endm
+
+	@ Heals the party while the screen is dark and a jingle plays.
+	.macro heal_party
+	call Common_EventScript_OutOfCenterPartyHeal
+	.endm
+
+	@ The nurse of a Pokemon Center offers to heal the party, and the player wakes up here after losing a battle.
+	@ Any character without the nurse's graphics heals the party like heal_party does.
+	.macro nurse_heal
+	call EventScript_NurseHeal
+	.endm
+
+	@ Opens a shop that sells these items, and carries on when the player leaves it.
+	.macro shop items:vararg
+	goto .Lopen_\@
+	.align 1
+.Lstock_\@:
+	.2byte \items
+	.2byte ITEM_NONE
+.Lopen_\@:
+	pokemart .Lstock_\@
+	.endm
+
 	@ Evolves the first Pokemon of a species in the party into any other species, with the evolution scene.
 	@ The player cannot stop it. Goes to missing_script when the party has none. Without one the script ends there.
 	.macro evolve_mon species:req, into:req, missing_script=FALSE
