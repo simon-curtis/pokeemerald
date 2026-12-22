@@ -15,4 +15,7 @@
 #define TRAINER_BATTLE_SET_TRAINER_B                    11
 #define TRAINER_BATTLE_HILL                             12
 
+// Added to a type when the script carries on after a loss
+#define TRAINER_BATTLE_PLAY_ON                          (1 << 7)
+
 #endif // GUARD_CONSTANTS_BATTLE_SETUP_H

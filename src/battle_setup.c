@@ -86,6 +86,8 @@ static void CB2_StartFirstBattle(void);
 static void CB2_EndFirstBattle(void);
 static void CB2_EndTrainerBattle(void);
 static bool32 IsPlayerDefeated(u32 battleOutcome);
+static void ReturnToFieldAfterLoss(void);
+static const u8 *LoadTrainerBattle(const u8 *data);
 static u16 GetRematchTrainerId(u16 trainerId);
 static void RegisterTrainerInMatchCall(void);
 static void HandleRematchVarsOnBattleEnd(void);
@@ -108,6 +110,8 @@ EWRAM_DATA static u8 *sTrainerABattleScriptRetAddr = NULL;
 EWRAM_DATA static u8 *sTrainerBBattleScriptRetAddr = NULL;
 EWRAM_DATA static bool8 sShouldCheckTrainerBScript = FALSE;
 EWRAM_DATA static u8 sNoOfPossibleTrainerRetScripts = 0;
+EWRAM_DATA static bool8 sPlayOnRequested = FALSE;
+EWRAM_DATA bool8 gPlayOnAfterLoss = FALSE;
 
 // The first transition is used if the enemy Pokémon are lower level than our Pokémon.
 // Otherwise, the second transition is used.
@@ -486,8 +490,38 @@ void StartWallyTutorialBattle(void)
     CreateBattleStartTask(B_TRANSITION_SLICE, 0);
 }
 
+void ForgetPlayOnAfterLoss(void)
+{
+    sPlayOnRequested = FALSE;
+}
+
+void PlayOnAfterLoss(void)
+{
+    sPlayOnRequested = TRUE;
+}
+
+static void ApplyPlayOnRequest(void)
+{
+    gPlayOnAfterLoss = sPlayOnRequested;
+    sPlayOnRequested = FALSE;
+}
+
+static void ReturnToFieldAfterLoss(void)
+{
+    if (gPlayOnAfterLoss)
+    {
+        HealPlayerParty();
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+    }
+    else
+    {
+        SetMainCallback2(CB2_WhiteOut);
+    }
+}
+
 void BattleSetup_StartScriptedWildBattle(void)
 {
+    ApplyPlayOnRequest();
     LockPlayerFieldControls();
     gMain.savedCallback = CB2_EndScriptedWildBattle;
     gBattleTypeFlags = 0;
@@ -625,12 +659,13 @@ static void CB2_EndScriptedWildBattle(void)
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         else
-            SetMainCallback2(CB2_WhiteOut);
+            ReturnToFieldAfterLoss();
     }
     else
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
+    gPlayOnAfterLoss = FALSE;
 }
 
 u8 BattleSetup_GetEnvironmentId(void)
@@ -1102,8 +1137,18 @@ void SetMapVarsToTrainer(void)
 
 const u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data)
 {
+    const u8 *script = LoadTrainerBattle(data);
+
+    if (gApproachingTrainerId == 0)
+        sPlayOnRequested = (sTrainerBattleMode & TRAINER_BATTLE_PLAY_ON) != 0;
+    sTrainerBattleMode &= ~TRAINER_BATTLE_PLAY_ON;
+    return script;
+}
+
+static const u8 *LoadTrainerBattle(const u8 *data)
+{
     InitTrainerBattleVariables();
-    sTrainerBattleMode = TrainerBattleLoadArg8(data);
+    sTrainerBattleMode = TrainerBattleLoadArg8(data) & ~TRAINER_BATTLE_PLAY_ON;
 
     switch (sTrainerBattleMode)
     {
@@ -1271,6 +1316,7 @@ void ClearTrainerFlag(u16 trainerId)
 
 void BattleSetup_StartTrainerBattle(void)
 {
+    ApplyPlayOnRequest();
     if (gNoOfApproachingTrainers == 2)
         gBattleTypeFlags = (BATTLE_TYPE_DOUBLE | BATTLE_TYPE_TWO_OPPONENTS | BATTLE_TYPE_TRAINER);
     else
@@ -1335,7 +1381,11 @@ static void CB2_EndTrainerBattle(void)
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge())
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         else
-            SetMainCallback2(CB2_WhiteOut);
+        {
+            if (gPlayOnAfterLoss)
+                SparePlayerUntilOutOfView();
+            ReturnToFieldAfterLoss();
+        }
     }
     else
     {
@@ -1346,6 +1396,7 @@ static void CB2_EndTrainerBattle(void)
             SetBattledTrainersFlags();
         }
     }
+    gPlayOnAfterLoss = FALSE;
 }
 
 static void CB2_EndRematchBattle(void)
