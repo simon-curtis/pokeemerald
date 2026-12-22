@@ -12,6 +12,8 @@ EventScript_TryDoNormalTrainerBattle::
 	applywaitmovement VAR_LAST_TALKED, Movement_RevealTrainer
 	specialvar VAR_RESULT, GetTrainerFlag
 	goto_if_ne VAR_RESULT, FALSE, EventScript_NoNormalTrainerBattle
+	callnative CheckPlayerHasUsableMon
+	goto_if_eq VAR_RESULT, FALSE, EventScript_NoUsableMonForTrainerBattle
 	special PlayTrainerEncounterMusic
 	special SetTrainerFacingDirection
 	goto EventScript_ShowTrainerIntroMsg
@@ -43,14 +45,27 @@ EventScript_NoDoubleTrainerBattle::
 
 EventScript_DoNoIntroTrainerBattle::
 	applywaitmovement VAR_LAST_TALKED, Movement_RevealTrainer
+	callnative CheckPlayerHasUsableMon
+	goto_if_eq VAR_RESULT, FALSE, EventScript_NoUsableMonForTrainerBattle
 	special PlayTrainerEncounterMusic
 	dotrainerbattle
 	gotopostbattlescript
+
+EventScript_NoUsableMonForTrainerBattle::
+	msgbox EventScript_Text_NoUsableMonForTrainerBattle, MSGBOX_DEFAULT
+	releaseall
+	end
+
+EventScript_Text_NoUsableMonForTrainerBattle:
+	.string "You can't battle without a POKéMON!\n"
+	.string "Come back when you have one.$"
 
 EventScript_TryDoRematchBattle::
 	call EventScript_RevealTrainer
 	specialvar VAR_RESULT, IsTrainerReadyForRematch
 	goto_if_eq VAR_RESULT, FALSE, EventScript_NoRematchTrainerBattle
+	callnative CheckPlayerHasUsableMon
+	goto_if_eq VAR_RESULT, FALSE, EventScript_NoUsableMonForTrainerBattle
 	special PlayTrainerEncounterMusic
 	special SetTrainerFacingDirection
 	special ShowTrainerIntroSpeech
