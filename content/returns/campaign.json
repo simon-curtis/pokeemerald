@@ -1,0 +1,192 @@
+{
+  "id": 1,
+  "title": "RETURNS",
+  "entry": {
+    "map": "MAP_RETURNS_HUSHWELL",
+    "x": 9,
+    "y": 20
+  },
+  "state_var": "VAR_UNUSED_0x40FA",
+  "identity_var": "VAR_UNUSED_0x40FB",
+  "init_script": "Returns_Initialize",
+  "legacy_intro": false,
+  "follower": false,
+  "regions": [
+    {
+      "id": "MAPSEC_HUSHWELL",
+      "name": "HUSHWELL"
+    },
+    {
+      "id": "MAPSEC_EXIT_ROAD",
+      "name": "EXIT ROAD"
+    },
+    {
+      "id": "MAPSEC_ABSENTIA",
+      "name": "ABSENTIA"
+    }
+  ],
+  "profile": {
+    "title": "RETURNS\nChoose your appearance.",
+    "first": "LOOK 1",
+    "second": "LOOK 2",
+    "default_name": "ROWAN",
+    "wrong_save": "This save belongs to another story.\nChoose NEW GAME to begin RETURNS."
+  },
+  "namespace": "Returns",
+  "flags": [
+    "FLAG_UNUSED_0x1DE"
+  ],
+  "map_order": [
+    "Returns_Depot",
+    "Returns_ExitRoad",
+    "Returns_Hushwell",
+    "Returns_Store",
+    "Returns_Registry",
+    "Returns_Absentia"
+  ],
+  "proof_routes": {
+    "depot_approach": [
+      "Returns_Hushwell",
+      [
+        9,
+        20
+      ],
+      [
+        10,
+        10
+      ]
+    ],
+    "store_approach": [
+      "Returns_Hushwell",
+      [
+        9,
+        20
+      ],
+      [
+        29,
+        23
+      ]
+    ],
+    "closed_gate_approach": [
+      "Returns_Hushwell",
+      [
+        9,
+        20
+      ],
+      [
+        29,
+        11
+      ]
+    ],
+    "oddish": [
+      "Returns_Depot",
+      [
+        3,
+        7
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    "marill": [
+      "Returns_Depot",
+      [
+        3,
+        7
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "poochyena": [
+      "Returns_Depot",
+      [
+        3,
+        7
+      ],
+      [
+        5,
+        3
+      ]
+    ],
+    "parcel": [
+      "Returns_Store",
+      [
+        3,
+        6
+      ],
+      [
+        8,
+        4
+      ]
+    ],
+    "registry_approach": [
+      "Returns_ExitRoad",
+      [
+        9,
+        20
+      ],
+      [
+        21,
+        10
+      ]
+    ],
+    "address": [
+      "Returns_ExitRoad",
+      [
+        9,
+        20
+      ],
+      [
+        15,
+        13
+      ]
+    ],
+    "rest": [
+      "Returns_ExitRoad",
+      [
+        9,
+        20
+      ],
+      [
+        12,
+        19
+      ]
+    ],
+    "registrar": [
+      "Returns_Registry",
+      [
+        3,
+        6
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    "city_resident": [
+      "Returns_Absentia",
+      [
+        9,
+        20
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "road_end": [
+      "Returns_ExitRoad",
+      [
+        9,
+        20
+      ],
+      [
+        9,
+        8
+      ]
+    ]
+  }
+}

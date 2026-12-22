@@ -4412,6 +4412,66 @@
       "blockdata_filepath": "data/layouts/SootopolisCity_MysteryEventsHouse_1F_StairsUnblocked/map.bin"
     },
     {
+      "width": 10,
+      "height": 9,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_GenericBuilding",
+      "id": "LAYOUT_RETURNS_DEPOT",
+      "name": "Returns_Depot_Layout",
+      "border_filepath": "data/layouts/Returns_Depot/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_Depot/map.bin"
+    },
+    {
+      "width": 32,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "id": "LAYOUT_RETURNS_EXITROAD",
+      "name": "Returns_ExitRoad_Layout",
+      "border_filepath": "data/layouts/Returns_ExitRoad/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_ExitRoad/map.bin"
+    },
+    {
+      "width": 40,
+      "height": 28,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "id": "LAYOUT_RETURNS_HUSHWELL",
+      "name": "Returns_Hushwell_Layout",
+      "border_filepath": "data/layouts/Returns_Hushwell/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_Hushwell/map.bin"
+    },
+    {
+      "width": 11,
+      "height": 8,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_GenericBuilding",
+      "id": "LAYOUT_RETURNS_STORE",
+      "name": "Returns_Store_Layout",
+      "border_filepath": "data/layouts/Returns_Store/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_Store/map.bin"
+    },
+    {
+      "width": 11,
+      "height": 8,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_GenericBuilding",
+      "id": "LAYOUT_RETURNS_REGISTRY",
+      "name": "Returns_Registry_Layout",
+      "border_filepath": "data/layouts/Returns_Registry/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_Registry/map.bin"
+    },
+    {
+      "width": 32,
+      "height": 26,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "id": "LAYOUT_RETURNS_ABSENTIA",
+      "name": "Returns_Absentia_Layout",
+      "border_filepath": "data/layouts/Returns_Absentia/border.bin",
+      "blockdata_filepath": "data/layouts/Returns_Absentia/map.bin"
+    },
+    {
       "width": 40,
       "height": 36,
       "primary_tileset": "gTileset_General",
