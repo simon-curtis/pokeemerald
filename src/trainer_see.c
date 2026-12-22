@@ -17,12 +17,15 @@
 #include "constants/event_objects.h"
 #include "constants/event_object_movement.h"
 #include "constants/field_effects.h"
+#include "constants/opponents.h"
 #include "constants/trainer_types.h"
 
 #define SCR_OP_TRAINERBATTLE 0x5c
 
 // this file's functions
 static u8 CheckTrainer(u8 objectEventId);
+static void ForgetSparingTrainersOutOfView(void);
+static bool32 IsSparingPlayer(const u8 *trainerScript);
 static u8 GetTrainerApproachDistance(struct ObjectEvent *trainerObj);
 static u8 CheckPathBetweenTrainerAndPlayer(struct ObjectEvent *trainerObj, u8 approachDistance, u8 direction);
 static void InitTrainerApproachTask(struct ObjectEvent *trainerObj, u8 range);
@@ -58,6 +61,7 @@ COMMON_DATA u8 gNoOfApproachingTrainers = 0;
 COMMON_DATA bool8 gTrainerApproachedPlayer = 0;
 
 // EWRAM
+EWRAM_DATA static u16 sSparingTrainers[2] = {0};
 EWRAM_DATA u8 gApproachingTrainerId = 0;
 
 // const rom data
@@ -196,6 +200,7 @@ bool8 CheckForTrainersWantingBattle(void)
 
     gNoOfApproachingTrainers = 0;
     gApproachingTrainerId = 0;
+    ForgetSparingTrainersOutOfView();
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
@@ -247,7 +252,7 @@ bool8 CheckForTrainersWantingBattle(void)
     }
 }
 
-static bool8 PlayerHasUsableMon(void)
+bool32 PlayerHasUsableMon(void)
 {
     s32 i;
 
@@ -265,6 +270,57 @@ static bool8 PlayerHasUsableMon(void)
 void CheckPlayerHasUsableMon(void)
 {
     gSpecialVar_Result = PlayerHasUsableMon();
+}
+
+void SparePlayerUntilOutOfView(void)
+{
+    sSparingTrainers[0] = gTrainerBattleOpponent_A;
+    sSparingTrainers[1] = gTrainerBattleOpponent_B;
+}
+
+static bool32 IsTrainerScriptFor(const u8 *script, u16 trainerId)
+{
+    return script != NULL && script[0] == SCR_OP_TRAINERBATTLE && T1_READ_16(script + 2) == trainerId;
+}
+
+static bool32 IsPlayerInViewOf(u16 trainerId)
+{
+    u32 i;
+
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        if (gObjectEvents[i].active
+         && gObjectEvents[i].trainerType != TRAINER_TYPE_NONE
+         && IsTrainerScriptFor(GetObjectEventScriptPointerByObjectEventId(i), trainerId)
+         && GetTrainerApproachDistance(&gObjectEvents[i]) != 0)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static void ForgetSparingTrainersOutOfView(void)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sSparingTrainers); i++)
+    {
+        if (sSparingTrainers[i] != TRAINER_NONE && !IsPlayerInViewOf(sSparingTrainers[i]))
+            sSparingTrainers[i] = TRAINER_NONE;
+    }
+}
+
+static bool32 IsSparingPlayer(const u8 *trainerScript)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sSparingTrainers); i++)
+    {
+        if (sSparingTrainers[i] != TRAINER_NONE && IsTrainerScriptFor(trainerScript, sSparingTrainers[i]))
+            return TRUE;
+    }
+
+    return FALSE;
 }
 
 static u8 CheckTrainer(u8 objectEventId)
@@ -290,7 +346,7 @@ static u8 CheckTrainer(u8 objectEventId)
     }
     else
     {
-        if (scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr) || !PlayerHasUsableMon())
+        if (scriptPtr[0] != SCR_OP_TRAINERBATTLE || GetTrainerFlagFromScriptPointer(scriptPtr) || !PlayerHasUsableMon() || IsSparingPlayer(scriptPtr))
             return 0;
     }
 

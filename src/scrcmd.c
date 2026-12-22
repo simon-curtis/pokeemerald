@@ -15,6 +15,7 @@
 #include "field_effect.h"
 #include "event_object_lock.h"
 #include "event_object_movement.h"
+#include "event_scripts.h"
 #include "field_message_box.h"
 #include "field_player_avatar.h"
 #include "field_screen_effect.h"
@@ -1889,12 +1890,18 @@ bool8 ScrCmd_setwildbattle(struct ScriptContext *ctx)
     u8 level = ScriptReadByte(ctx);
     u16 item = ScriptReadHalfword(ctx);
 
+    ForgetPlayOnAfterLoss();
     CreateScriptedWildMon(species, level, item);
     return FALSE;
 }
 
 bool8 ScrCmd_dowildbattle(struct ScriptContext *ctx)
 {
+    if (!PlayerHasUsableMon())
+    {
+        ScriptJump(ctx, EventScript_NoUsableMonForBattle);
+        return FALSE;
+    }
     BattleSetup_StartScriptedWildBattle();
     ScriptContext_Stop();
     return TRUE;

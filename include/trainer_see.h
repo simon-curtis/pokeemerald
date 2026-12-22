@@ -17,6 +17,8 @@ extern bool8 gTrainerApproachedPlayer;
 extern u8 gApproachingTrainerId;
 
 bool8 CheckForTrainersWantingBattle(void);
+bool32 PlayerHasUsableMon(void);
+void SparePlayerUntilOutOfView(void);
 void CheckPlayerHasUsableMon(void);
 void SetBuriedTrainerMovement(struct ObjectEvent *objEvent);
 void DoTrainerApproach(void);
