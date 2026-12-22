@@ -318,7 +318,7 @@ static void BuildNormalStartMenu(void)
     {
         AddStartMenuAction(MENU_ACTION_POKEDEX);
     }
-    if (FlagGet(FLAG_SYS_POKEMON_GET) == TRUE)
+    if (CalculatePlayerPartyCount() > 0)
     {
         AddStartMenuAction(MENU_ACTION_POKEMON);
     }
