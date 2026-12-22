@@ -1,4 +1,5 @@
 #include "global.h"
+#include "story.h"
 #include "new_game.h"
 #include "random.h"
 #include "pokemon.h"
@@ -49,7 +50,6 @@
 extern const u8 EventScript_ResetAllMapFlags[];
 
 static void ClearFrontierRecord(void);
-static void WarpToTruck(void);
 static void ResetMiniGamesRecords(void);
 
 EWRAM_DATA bool8 gDifferentSaveFile = FALSE;
@@ -124,11 +124,6 @@ static void ClearFrontierRecord(void)
     gSaveBlock2Ptr->frontier.opponentNames[1][0] = EOS;
 }
 
-static void WarpToTruck(void)
-{
-    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
-    WarpIntoMap();
-}
 
 void Sav2_ClearSetDefault(void)
 {
@@ -192,8 +187,8 @@ void NewGameInitData(void)
     InitDewfordTrend();
     ResetFanClub();
     ResetLotteryCorner();
-    WarpToTruck();
-    RunScriptImmediately(EventScript_ResetAllMapFlags);
+    StoryInitializeLocation();
+    StoryInitializeFlags();
     ResetMiniGamesRecords();
     InitUnionRoomChatRegisteredTexts();
     InitLilycoveLady();

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "item_menu.h"
+#include "soulbond.h"
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_pyramid.h"
@@ -1526,13 +1527,18 @@ static void CancelItemSwap(u8 taskId)
     gTasks[taskId].func = Task_BagMenu_HandleInput;
 }
 
+static const u8 sTextRouteFull[] = _("Caught one here.\nThe grass needs\na lie-down.");
+
 static void OpenContextMenu(u8 taskId)
 {
+    bool8 catchLimitReached = FALSE;
     switch (gBagPosition.location)
     {
     case ITEMMENULOCATION_BATTLE:
     case ITEMMENULOCATION_WALLY:
-        if (GetItemBattleUsage(gSpecialVar_ItemId) != ITEM_B_USE_NONE)
+        catchLimitReached = gBagPosition.pocket == BALLS_POCKET
+            && SoulbondCheckCatch(&gEnemyParty[gBattlerPartyIndexes[BATTLE_OPPOSITE(gBattlerInMenuId)]]) == SOULBOND_AREA_CAUGHT;
+        if (!catchLimitReached && GetItemBattleUsage(gSpecialVar_ItemId) != ITEM_B_USE_NONE)
         {
             gBagMenu->contextMenuItemsPtr = sContextMenuItems_BattleUse;
             gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_BattleUse);
@@ -1649,8 +1655,13 @@ static void OpenContextMenu(u8 taskId)
     }
     else
     {
-        CopyItemName(gSpecialVar_ItemId, gStringVar1);
-        StringExpandPlaceholders(gStringVar4, gText_Var1IsSelected);
+        if (catchLimitReached)
+            StringCopy(gStringVar4, sTextRouteFull);
+        else
+        {
+            CopyItemName(gSpecialVar_ItemId, gStringVar1);
+            StringExpandPlaceholders(gStringVar4, gText_Var1IsSelected);
+        }
         FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
         BagMenu_Print(WIN_DESCRIPTION, FONT_NORMAL, gStringVar4, 3, 1, 0, 0, 0, COLORID_NORMAL);
     }

@@ -207,3 +207,6 @@ const u16 gMetatileAttributes_MysteryEventsHouse[] = INCBIN_U16("data/tilesets/s
 
 const u16 gMetatiles_UnionRoom[] = INCBIN_U16("data/tilesets/secondary/union_room/metatiles.bin");
 const u16 gMetatileAttributes_UnionRoom[] = INCBIN_U16("data/tilesets/secondary/union_room/metatile_attributes.bin");
+
+const u16 gMetatiles_VolcanoHouse[] = INCBIN_U16("data/tilesets/secondary/volcano_house/metatiles.bin");
+const u16 gMetatileAttributes_VolcanoHouse[] = INCBIN_U16("data/tilesets/secondary/volcano_house/metatile_attributes.bin");

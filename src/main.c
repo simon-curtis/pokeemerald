@@ -1,4 +1,5 @@
 #include "global.h"
+#include "web_room.h"
 #include "crt0.h"
 #include "malloc.h"
 #include "link.h"
@@ -187,6 +188,7 @@ static void InitMainCallbacks(void)
 
 static void CallCallbacks(void)
 {
+    WebRoomTick();
     if (gMain.callback1)
         gMain.callback1();
 

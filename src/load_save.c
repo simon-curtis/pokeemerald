@@ -169,10 +169,26 @@ void SavePlayerParty(void)
 
 void LoadPlayerParty(void)
 {
-    int i;
+    int i, j;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (!gPlayerParty[i].box.hasSpecies || !gPlayerParty[i].box.isDead)
+            continue;
+        for (j = 0; j < PARTY_SIZE; j++)
+        {
+            struct Pokemon *saved = &gSaveBlock1Ptr->playerParty[j];
+            if (saved->box.hasSpecies
+             && saved->box.personality == gPlayerParty[i].box.personality
+             && saved->box.otId == gPlayerParty[i].box.otId)
+            {
+                saved->box.isDead = TRUE;
+                saved->hp = 0;
+            }
+        }
+    }
 
     gPlayerPartyCount = gSaveBlock1Ptr->playerPartyCount;
-
     for (i = 0; i < PARTY_SIZE; i++)
         gPlayerParty[i] = gSaveBlock1Ptr->playerParty[i];
 }

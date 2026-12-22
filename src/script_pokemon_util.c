@@ -11,6 +11,7 @@
 #include "link_rfu.h"
 #include "main.h"
 #include "menu.h"
+#include "money.h"
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -22,10 +23,103 @@
 #include "string_util.h"
 #include "tv.h"
 #include "constants/items.h"
+#include "constants/region_map_sections.h"
 #include "constants/battle_frontier.h"
 
 static void CB2_ReturnFromChooseHalfParty(void);
 static void CB2_ReturnFromChooseBattleFrontierParty(void);
+
+struct PokemonCenterRates
+{
+    u16 consultation;
+    u16 perHP;
+    u16 perStatus;
+};
+
+static const struct PokemonCenterRates sRuralCenterRates = {25, 5, 100};
+static const struct PokemonCenterRates sTownCenterRates = {50, 10, 200};
+static const struct PokemonCenterRates sCityCenterRates = {100, 15, 300};
+static const u8 sText_CenterConsultation[] = _("Consultation: ¥");
+static const u8 sText_CenterHPCharge[] = _("\nHP treatment: ¥");
+
+static const struct PokemonCenterRates *GetPokemonCenterRates(void)
+{
+    switch (GetCurrentRegionMapSectionId())
+    {
+    case MAPSEC_LITTLEROOT_TOWN:
+    case MAPSEC_OLDALE_TOWN:
+    case MAPSEC_DEWFORD_TOWN:
+    case MAPSEC_LAVARIDGE_TOWN:
+    case MAPSEC_FALLARBOR_TOWN:
+    case MAPSEC_VERDANTURF_TOWN:
+    case MAPSEC_PACIFIDLOG_TOWN:
+    case MAPSEC_FORTREE_CITY:
+        return &sRuralCenterRates;
+    case MAPSEC_RUSTBORO_CITY:
+    case MAPSEC_SLATEPORT_CITY:
+    case MAPSEC_MAUVILLE_CITY:
+    case MAPSEC_LILYCOVE_CITY:
+    case MAPSEC_EVER_GRANDE_CITY:
+    case MAPSEC_BATTLE_FRONTIER:
+        return &sCityCenterRates;
+    default: // Petalburg, Mossdeep, Sootopolis and facilities outside towns.
+        return &sTownCenterRates;
+    }
+}
+
+// The bill only includes treatment that living, non-egg Pokemon can receive.
+// A consultation is charged even when the party only needs PP restored.
+static u32 GetPokemonCenterBill(u32 *hpCharge, u32 *statusCharge)
+{
+    u32 i;
+    const struct PokemonCenterRates *rates = GetPokemonCenterRates();
+    *hpCharge = 0;
+    *statusCharge = 0;
+    for (i = 0; i < gPlayerPartyCount; i++)
+    {
+        struct Pokemon *mon = &gPlayerParty[i];
+        u32 hp, maxHP;
+        if (!mon->box.hasSpecies || mon->box.isEgg || mon->box.isDead)
+            continue;
+        hp = GetMonData(mon, MON_DATA_HP);
+        maxHP = GetMonData(mon, MON_DATA_MAX_HP);
+        if (maxHP > hp)
+            *hpCharge += (maxHP - hp) * rates->perHP;
+        if (GetMonData(mon, MON_DATA_STATUS) != 0)
+            *statusCharge += rates->perStatus;
+        if (MonHasActiveInfection(mon))
+            *statusCharge += rates->perStatus;
+    }
+    return rates->consultation + *hpCharge + *statusCharge;
+}
+
+void BufferPokemonCenterBill(void)
+{
+    u32 hpCharge, statusCharge;
+    u32 total = GetPokemonCenterBill(&hpCharge, &statusCharge);
+    u8 *end = StringCopy(gStringVar1, sText_CenterConsultation);
+    end = ConvertIntToDecimalStringN(end, GetPokemonCenterRates()->consultation, STR_CONV_MODE_LEFT_ALIGN, 6);
+    end = StringCopy(end, sText_CenterHPCharge);
+    ConvertIntToDecimalStringN(end, hpCharge, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ConvertIntToDecimalStringN(gStringVar2, statusCharge, STR_CONV_MODE_LEFT_ALIGN, 6);
+    ConvertIntToDecimalStringN(gStringVar3, total, STR_CONV_MODE_LEFT_ALIGN, 6);
+}
+
+bool8 TryPayPokemonCenterBill(void)
+{
+    u32 hpCharge, statusCharge;
+    u32 total = GetPokemonCenterBill(&hpCharge, &statusCharge);
+    if (!IsEnoughMoney(&gSaveBlock1Ptr->money, total))
+        return FALSE;
+    RemoveMoney(&gSaveBlock1Ptr->money, total);
+    return TRUE;
+}
+
+void CheckForPartyWipe(void)
+{
+    if (IsPlayerPartyDead())
+        DoSoftReset();
+}
 
 void HealPlayerParty(void)
 {
@@ -36,7 +130,10 @@ void HealPlayerParty(void)
     // restore HP.
     for(i = 0; i < gPlayerPartyCount; i++)
     {
-        u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
+        u16 maxHP;
+        if (gPlayerParty[i].box.isDead)
+            continue;
+        maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
         arg[0] = maxHP;
         arg[1] = maxHP >> 8;
         SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);
@@ -225,4 +322,22 @@ void ReducePlayerPartyToSelectedMons(void)
         gPlayerParty[i] = party[i];
 
     CalculatePlayerPartyCount();
+}
+
+// The surprise opening egg is a gift, not a wild capture. Use ordinary storage
+// delivery so a full party can receive him in the PC without losing a member.
+void GiveBirchFromEgg(void)
+{
+    struct Pokemon mon;
+    u16 metLevel = 0;
+    u16 ball = ITEM_POKE_BALL;
+    CreateMon(&mon, SPECIES_BIRCH, EGG_HATCH_LEVEL, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    SetMonData(&mon, MON_DATA_MET_LEVEL, &metLevel);
+    SetMonData(&mon, MON_DATA_POKEBALL, &ball);
+    gSpecialVar_Result = GiveMonToPlayer(&mon);
+    if (gSpecialVar_Result != MON_CANT_GIVE)
+    {
+        GetSetPokedexFlag(SpeciesToNationalPokedexNum(SPECIES_BIRCH), FLAG_SET_SEEN);
+        GetSetPokedexFlag(SpeciesToNationalPokedexNum(SPECIES_BIRCH), FLAG_SET_CAUGHT);
+    }
 }

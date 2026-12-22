@@ -1,0 +1,1527 @@
+{
+  "version": 1,
+  "revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+  "samples": [
+    {
+      "map": "BattleFrontier_OutsideEast",
+      "cohort": "route",
+      "tileset": "gTileset_BattleFrontierOutsideEast",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 19,
+        "view_bare_fraction_p90": 0.173,
+        "door_path_steps_max": 72
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.345,
+          "4": 0.211,
+          "8": 0.13
+        },
+        "path": {
+          "2": 0.38,
+          "4": 0.34,
+          "8": 0.183
+        },
+        "tree": {
+          "2": 0.405,
+          "4": 0.361,
+          "8": 0.122
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "DewfordTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Dewford",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 0,
+        "view_bare_fraction_p90": 0.0,
+        "door_path_steps_max": 21
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "path": {
+          "2": 0.0,
+          "4": 0.0,
+          "8": 0.0
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "FallarborTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Fallarbor",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 0,
+        "view_bare_fraction_p90": 0.0,
+        "door_path_steps_max": 12
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "path": {
+          "2": 0.349,
+          "4": 0.214,
+          "8": 0.087
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "FortreeCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Fortree",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 6,
+        "view_bare_fraction_p90": 0.227,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.429,
+          "4": 0.071,
+          "8": 0.018
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "JaggedPass",
+      "cohort": "route",
+      "tileset": "gTileset_Lavaridge",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 6,
+        "view_bare_fraction_p90": 0.053,
+        "door_path_steps_max": 17
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.353,
+          "4": 0.25,
+          "8": 0.0
+        },
+        "path": {
+          "2": 0.271,
+          "4": 0.029,
+          "8": 0.0
+        },
+        "tree": {
+          "2": 0.893,
+          "4": 0.803,
+          "8": 0.572
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "LavaridgeTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Lavaridge",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 15,
+        "view_bare_fraction_p90": 0.458,
+        "door_path_steps_max": 14
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.532,
+          "4": 0.459,
+          "8": 0.303
+        },
+        "path": {
+          "2": 0.452,
+          "4": 0.274,
+          "8": 0.12
+        },
+        "tree": {
+          "2": 0.0,
+          "4": 0.0,
+          "8": 0.0
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "LilycoveCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 18,
+        "view_bare_fraction_p90": 0.48,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.55,
+          "4": 0.39,
+          "8": 0.353
+        },
+        "path": {
+          "2": 0.25,
+          "4": 0.0,
+          "8": 0.0
+        },
+        "tree": {
+          "2": 0.529,
+          "4": 0.256,
+          "8": 0.194
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "LittlerootTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 3,
+        "longest_bare_run": 20,
+        "view_bare_fraction_p90": 0.718,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.711,
+          "4": 0.595,
+          "8": 0.579
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": 0.602,
+          "4": 0.433,
+          "8": 0.333
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "MauvilleCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 17,
+        "view_bare_fraction_p90": 0.367,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.445,
+          "4": 0.385,
+          "8": 0.322
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "MtChimney",
+      "cohort": "route",
+      "tileset": "gTileset_Lavaridge",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 0,
+        "view_bare_fraction_p90": 0.0,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "MtPyre_Exterior",
+      "cohort": "route",
+      "tileset": "gTileset_Facility",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 23,
+        "view_bare_fraction_p90": 0.333,
+        "door_path_steps_max": 0
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.438,
+          "4": 0.3,
+          "8": 0.31
+        },
+        "path": {
+          "2": 0.186,
+          "4": 0.043,
+          "8": 0.03
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.42,
+          "4": 0.16,
+          "8": 0.044
+        }
+      }
+    },
+    {
+      "map": "MtPyre_Summit",
+      "cohort": "route",
+      "tileset": "gTileset_Facility",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 17,
+        "view_bare_fraction_p90": 0.54,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.503,
+          "4": 0.435,
+          "8": 0.339
+        },
+        "path": {
+          "2": 0.528,
+          "4": 0.361,
+          "8": 0.25
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.395,
+          "4": 0.105,
+          "8": 0.0
+        }
+      }
+    },
+    {
+      "map": "OldaleTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 7,
+        "view_bare_fraction_p90": 0.214,
+        "door_path_steps_max": 4
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.264,
+          "4": 0.08,
+          "8": 0.247
+        },
+        "path": {
+          "2": 0.675,
+          "4": 0.418,
+          "8": 0.304
+        },
+        "tree": {
+          "2": 0.668,
+          "4": 0.452,
+          "8": 0.319
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "PetalburgCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 10,
+        "view_bare_fraction_p90": 0.38,
+        "door_path_steps_max": 5
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.421,
+          "4": 0.313,
+          "8": 0.232
+        },
+        "path": {
+          "2": 0.483,
+          "4": 0.372,
+          "8": 0.295
+        },
+        "tree": {
+          "2": 0.715,
+          "4": 0.541,
+          "8": 0.425
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "PetalburgWoods",
+      "cohort": "route",
+      "tileset": "gTileset_Rustboro",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 17,
+        "view_bare_fraction_p90": 0.393,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.548,
+          "4": 0.326,
+          "8": 0.24
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": 0.81,
+          "4": 0.663,
+          "8": 0.658
+        },
+        "tall_grass": {
+          "2": 0.489,
+          "4": 0.221,
+          "8": 0.198
+        }
+      }
+    },
+    {
+      "map": "Route101",
+      "cohort": "route",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 8,
+        "view_bare_fraction_p90": 0.346,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.479,
+          "4": 0.314,
+          "8": 0.215
+        },
+        "path": {
+          "2": 0.4,
+          "4": 0.048,
+          "8": 0.091
+        },
+        "tree": {
+          "2": 0.634,
+          "4": 0.404,
+          "8": 0.402
+        },
+        "tall_grass": {
+          "2": 0.461,
+          "4": 0.154,
+          "8": 0.282
+        }
+      }
+    },
+    {
+      "map": "Route102",
+      "cohort": "route",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 14,
+        "view_bare_fraction_p90": 0.369,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.464,
+          "4": 0.255,
+          "8": 0.289
+        },
+        "path": {
+          "2": 0.483,
+          "4": 0.164,
+          "8": 0.022
+        },
+        "tree": {
+          "2": 0.762,
+          "4": 0.597,
+          "8": 0.53
+        },
+        "tall_grass": {
+          "2": 0.476,
+          "4": 0.135,
+          "8": 0.111
+        }
+      }
+    },
+    {
+      "map": "Route103",
+      "cohort": "route",
+      "tileset": "gTileset_Petalburg",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 11,
+        "view_bare_fraction_p90": 0.347,
+        "door_path_steps_max": 8
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.468,
+          "4": 0.29,
+          "8": 0.179
+        },
+        "path": {
+          "2": 0.447,
+          "4": 0.258,
+          "8": 0.165
+        },
+        "tree": {
+          "2": 0.808,
+          "4": 0.612,
+          "8": 0.404
+        },
+        "tall_grass": {
+          "2": 0.542,
+          "4": 0.212,
+          "8": 0.096
+        }
+      }
+    },
+    {
+      "map": "Route104",
+      "cohort": "route",
+      "tileset": "gTileset_Rustboro",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 27,
+        "view_bare_fraction_p90": 0.422,
+        "door_path_steps_max": 5
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.49,
+          "4": 0.41,
+          "8": 0.262
+        },
+        "path": {
+          "2": 0.487,
+          "4": 0.322,
+          "8": 0.175
+        },
+        "tree": {
+          "2": 0.783,
+          "4": 0.629,
+          "8": 0.424
+        },
+        "tall_grass": {
+          "2": 0.504,
+          "4": 0.337,
+          "8": 0.046
+        }
+      }
+    },
+    {
+      "map": "Route109",
+      "cohort": "route",
+      "tileset": "gTileset_Slateport",
+      "metrics": {
+        "open_clearance_p90": 6,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 0,
+        "view_bare_fraction_p90": 0.0,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "Route110",
+      "cohort": "route",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 15,
+        "view_bare_fraction_p90": 0.347,
+        "door_path_steps_max": 5
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.418,
+          "4": 0.254,
+          "8": 0.177
+        },
+        "path": {
+          "2": 0.571,
+          "4": 0.336,
+          "8": 0.183
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.531,
+          "4": 0.328,
+          "8": 0.215
+        }
+      }
+    },
+    {
+      "map": "Route111",
+      "cohort": "route",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 5,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 22,
+        "view_bare_fraction_p90": 0.387,
+        "door_path_steps_max": 4
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.448,
+          "4": 0.332,
+          "8": 0.236
+        },
+        "path": {
+          "2": 0.473,
+          "4": 0.314,
+          "8": 0.179
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "Route112",
+      "cohort": "route",
+      "tileset": "gTileset_Lavaridge",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 20,
+        "view_bare_fraction_p90": 0.36,
+        "door_path_steps_max": 24
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.471,
+          "4": 0.373,
+          "8": 0.182
+        },
+        "path": {
+          "2": 0.465,
+          "4": 0.333,
+          "8": 0.177
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.435,
+          "4": 0.151,
+          "8": 0.021
+        }
+      }
+    },
+    {
+      "map": "Route113",
+      "cohort": "route",
+      "tileset": "gTileset_Fallarbor",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 14,
+        "view_bare_fraction_p90": 0.06,
+        "door_path_steps_max": 33
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.568,
+          "4": 0.294,
+          "8": 0.163
+        },
+        "path": {
+          "2": 0.357,
+          "4": 0.289,
+          "8": 0.175
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "Route115",
+      "cohort": "route",
+      "tileset": "gTileset_Fallarbor",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 20,
+        "view_bare_fraction_p90": 0.483,
+        "door_path_steps_max": 15
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.575,
+          "4": 0.455,
+          "8": 0.285
+        },
+        "path": {
+          "2": 0.444,
+          "4": 0.389,
+          "8": 0.278
+        },
+        "tree": {
+          "2": 0.797,
+          "4": 0.646,
+          "8": 0.404
+        },
+        "tall_grass": {
+          "2": 0.5,
+          "4": 0.125,
+          "8": 0.0
+        }
+      }
+    },
+    {
+      "map": "Route116",
+      "cohort": "route",
+      "tileset": "gTileset_Rustboro",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 18,
+        "view_bare_fraction_p90": 0.489,
+        "door_path_steps_max": 9
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.581,
+          "4": 0.389,
+          "8": 0.235
+        },
+        "path": {
+          "2": 0.167,
+          "4": 0.0,
+          "8": 0.0
+        },
+        "tree": {
+          "2": 0.742,
+          "4": 0.556,
+          "8": 0.389
+        },
+        "tall_grass": {
+          "2": 0.557,
+          "4": 0.282,
+          "8": 0.157
+        }
+      }
+    },
+    {
+      "map": "Route117",
+      "cohort": "route",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 27,
+        "view_bare_fraction_p90": 0.513,
+        "door_path_steps_max": 2
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.523,
+          "4": 0.391,
+          "8": 0.283
+        },
+        "path": {
+          "2": 0.556,
+          "4": 0.344,
+          "8": 0.174
+        },
+        "tree": {
+          "2": 0.486,
+          "4": 0.25,
+          "8": 0.078
+        },
+        "tall_grass": {
+          "2": 0.347,
+          "4": 0.083,
+          "8": 0.012
+        }
+      }
+    },
+    {
+      "map": "Route118",
+      "cohort": "route",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 15,
+        "view_bare_fraction_p90": 0.36,
+        "door_path_steps_max": 17
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.553,
+          "4": 0.315,
+          "8": 0.16
+        },
+        "path": {
+          "2": 0.383,
+          "4": 0.136,
+          "8": 0.0
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.561,
+          "4": 0.283,
+          "8": 0.099
+        }
+      }
+    },
+    {
+      "map": "Route119",
+      "cohort": "route",
+      "tileset": "gTileset_Fortree",
+      "metrics": {
+        "open_clearance_p90": 5,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 9,
+        "view_bare_fraction_p90": 0.221,
+        "door_path_steps_max": 3
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.348,
+          "4": 0.189,
+          "8": 0.097
+        },
+        "path": {
+          "2": 0.517,
+          "4": 0.288,
+          "8": 0.126
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "Route120",
+      "cohort": "route",
+      "tileset": "gTileset_Fortree",
+      "metrics": {
+        "open_clearance_p90": 5,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 14,
+        "view_bare_fraction_p90": 0.383,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.428,
+          "4": 0.299,
+          "8": 0.235
+        },
+        "path": {
+          "2": 0.496,
+          "4": 0.347,
+          "8": 0.257
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "Route121",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 22,
+        "view_bare_fraction_p90": 0.44,
+        "door_path_steps_max": 29
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.519,
+          "4": 0.361,
+          "8": 0.284
+        },
+        "path": {
+          "2": 0.467,
+          "4": 0.261,
+          "8": 0.039
+        },
+        "tree": {
+          "2": 0.648,
+          "4": 0.425,
+          "8": 0.387
+        },
+        "tall_grass": {
+          "2": 0.422,
+          "4": 0.211,
+          "8": 0.091
+        }
+      }
+    },
+    {
+      "map": "Route123",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 23,
+        "view_bare_fraction_p90": 0.443,
+        "door_path_steps_max": 2
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.511,
+          "4": 0.399,
+          "8": 0.309
+        },
+        "path": {
+          "2": 0.448,
+          "4": 0.347,
+          "8": 0.282
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": 0.513,
+          "4": 0.195,
+          "8": 0.129
+        }
+      }
+    },
+    {
+      "map": "RustboroCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Rustboro",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 13,
+        "view_bare_fraction_p90": 0.16,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.434,
+          "4": 0.307,
+          "8": 0.168
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": 0.725,
+          "4": 0.593,
+          "8": 0.383
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "SafariZone_North",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 16,
+        "view_bare_fraction_p90": 0.573,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.648,
+          "4": 0.521,
+          "8": 0.361
+        },
+        "path": {
+          "2": 0.407,
+          "4": 0.185,
+          "8": 0.028
+        },
+        "tree": {
+          "2": 0.735,
+          "4": 0.603,
+          "8": 0.443
+        },
+        "tall_grass": {
+          "2": 0.628,
+          "4": 0.37,
+          "8": 0.116
+        }
+      }
+    },
+    {
+      "map": "SafariZone_Northeast",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 16,
+        "view_bare_fraction_p90": 0.507,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.542,
+          "4": 0.412,
+          "8": 0.317
+        },
+        "path": {
+          "2": 0.388,
+          "4": 0.204,
+          "8": 0.202
+        },
+        "tree": {
+          "2": 0.773,
+          "4": 0.57,
+          "8": 0.327
+        },
+        "tall_grass": {
+          "2": 0.552,
+          "4": 0.284,
+          "8": 0.069
+        }
+      }
+    },
+    {
+      "map": "SafariZone_Northwest",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 18,
+        "view_bare_fraction_p90": 0.467,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.552,
+          "4": 0.358,
+          "8": 0.324
+        },
+        "path": {
+          "2": 0.49,
+          "4": 0.172,
+          "8": 0.006
+        },
+        "tree": {
+          "2": 0.727,
+          "4": 0.511,
+          "8": 0.37
+        },
+        "tall_grass": {
+          "2": 0.561,
+          "4": 0.256,
+          "8": 0.042
+        }
+      }
+    },
+    {
+      "map": "SafariZone_South",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 11,
+        "view_bare_fraction_p90": 0.347,
+        "door_path_steps_max": 5
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.437,
+          "4": 0.257,
+          "8": 0.245
+        },
+        "path": {
+          "2": 0.519,
+          "4": 0.302,
+          "8": 0.223
+        },
+        "tree": {
+          "2": 0.77,
+          "4": 0.619,
+          "8": 0.508
+        },
+        "tall_grass": {
+          "2": 0.573,
+          "4": 0.265,
+          "8": 0.016
+        }
+      }
+    },
+    {
+      "map": "SafariZone_Southeast",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 4,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 14,
+        "view_bare_fraction_p90": 0.407,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.412,
+          "4": 0.285,
+          "8": 0.216
+        },
+        "path": {
+          "2": 0.368,
+          "4": 0.181,
+          "8": 0.099
+        },
+        "tree": {
+          "2": 0.747,
+          "4": 0.594,
+          "8": 0.423
+        },
+        "tall_grass": {
+          "2": 0.396,
+          "4": 0.157,
+          "8": 0.101
+        }
+      }
+    },
+    {
+      "map": "SafariZone_Southwest",
+      "cohort": "route",
+      "tileset": "gTileset_Lilycove",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 2,
+        "longest_bare_run": 20,
+        "view_bare_fraction_p90": 0.467,
+        "door_path_steps_max": 0
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.542,
+          "4": 0.423,
+          "8": 0.348
+        },
+        "path": {
+          "2": 0.516,
+          "4": 0.242,
+          "8": 0.106
+        },
+        "tree": {
+          "2": 0.77,
+          "4": 0.594,
+          "8": 0.466
+        },
+        "tall_grass": {
+          "2": 0.557,
+          "4": 0.216,
+          "8": 0.006
+        }
+      }
+    },
+    {
+      "map": "SkyPillar_Top",
+      "cohort": "route",
+      "tileset": "gTileset_Pacifidlog",
+      "metrics": {
+        "open_clearance_p90": 1,
+        "feature_distance_p90": 0,
+        "longest_bare_run": 0,
+        "view_bare_fraction_p90": 0.0,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "path": {
+          "2": 0.4,
+          "4": 0.286,
+          "8": 0.0
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "SlateportCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Slateport",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 22,
+        "view_bare_fraction_p90": 0.32,
+        "door_path_steps_max": 53
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.452,
+          "4": 0.287,
+          "8": 0.253
+        },
+        "path": {
+          "2": 0.0,
+          "4": 0.333,
+          "8": 0.167
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "SootopolisCity",
+      "cohort": "settlement",
+      "tileset": "gTileset_Sootopolis",
+      "metrics": {
+        "open_clearance_p90": 2,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 9,
+        "view_bare_fraction_p90": 0.24,
+        "door_path_steps_max": 40
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.562,
+          "4": 0.267,
+          "8": 0.063
+        },
+        "path": {
+          "2": 0.0,
+          "4": 0.0,
+          "8": 0.0
+        },
+        "tree": {
+          "2": 0.396,
+          "4": 0.083,
+          "8": 0.0
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    },
+    {
+      "map": "VerdanturfTown",
+      "cohort": "settlement",
+      "tileset": "gTileset_Mauville",
+      "metrics": {
+        "open_clearance_p90": 3,
+        "feature_distance_p90": 1,
+        "longest_bare_run": 14,
+        "view_bare_fraction_p90": 0.354,
+        "door_path_steps_max": null
+      },
+      "distance_patterns": {
+        "ground": {
+          "2": 0.475,
+          "4": 0.365,
+          "8": 0.211
+        },
+        "path": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tree": {
+          "2": null,
+          "4": null,
+          "8": null
+        },
+        "tall_grass": {
+          "2": null,
+          "4": null,
+          "8": null
+        }
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "map": "BattleFrontier_OutsideWest",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "EverGrandeCity",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "MossdeepCity",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "PacifidlogTown",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route104_Prototype",
+      "reason": "No ordinary walkable land"
+    },
+    {
+      "map": "Route105",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route106",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route107",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route108",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route114",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "Route122",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "SkyPillar_Outside",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "SouthernIsland_Exterior",
+      "reason": "Predominantly water; compare separately"
+    },
+    {
+      "map": "SouthernIsland_Interior",
+      "reason": "Predominantly water; compare separately"
+    }
+  ],
+  "scope": "General outdoor land maps; map-weighted reference ranges, not aesthetic proof"
+}

@@ -1,10 +1,13 @@
 #include "global.h"
+#include "campaign_rules.h"
+#include "soulbond.h"
 #include "battle.h"
 #include "battle_message.h"
 #include "battle_anim.h"
 #include "battle_ai_script_commands.h"
 #include "battle_scripts.h"
 #include "item.h"
+#include "safari_zone.h"
 #include "util.h"
 #include "pokemon.h"
 #include "random.h"
@@ -6490,6 +6493,12 @@ static void Cmd_various(void)
         else
             gBattleOutcome = B_OUTCOME_MON_TELEPORTED;
         break;
+    case VARIOUS_RIVAL_REPLACE_MEWTWO:
+        // Reuse the same party slot, so the prop cannot return or award EXP.
+        CreateMon(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], SPECIES_MAGIKARP,
+                  5, 0, FALSE, 0, OT_ID_PLAYER_ID, 0);
+        gBattleStruct->monToSwitchIntoId[gActiveBattler] = gBattlerPartyIndexes[gActiveBattler];
+        break;
     case VARIOUS_PLAY_TRAINER_DEFEATED_MUSIC:
         BtlController_EmitPlayFanfareOrBGM(B_COMM_TO_CONTROLLER, MUS_VICTORY_TRAINER, TRUE);
         MarkBattlerForControllerExec(gActiveBattler);
@@ -9905,12 +9914,27 @@ static void Cmd_removelightscreenreflect(void)
 static void Cmd_handleballthrow(void)
 {
     u8 ballMultiplier = 0;
+    u8 rule;
 
     if (gBattleControllerExecFlags)
         return;
 
     gActiveBattler = gBattlerAttacker;
     gBattlerTarget = BATTLE_OPPOSITE(gBattlerAttacker);
+
+    rule = SoulbondCheckCatch(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]]);
+    if (rule != SOULBOND_CATCH_ALLOWED)
+    {
+        // Selection normally blocks this. Recheck here before RNG/animation so
+        // alternate item paths cannot bypass the rule or turn a denial into dynamite.
+        if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+            gNumSafariBalls++;
+        else
+            AddBagItem(gLastUsedItem, 1);
+        gBattlescriptCurrInstr = rule == SOULBOND_AREA_CAUGHT
+            ? BattleScript_SoulbondAreaCaught : BattleScript_SoulbondWrongSpecies;
+        return;
+    }
 
     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
     {
@@ -9928,6 +9952,34 @@ static void Cmd_handleballthrow(void)
     {
         u32 odds;
         u8 catchRate;
+        u16 dynamiteRoll = 1;
+
+        // One of ten equally likely outcomes explodes (10%), without modulo bias.
+        // Tutorials and trainer-owned Pokemon never roll dynamite.
+        if (CAMPAIGN_PRANK_MECHANICS)
+        {
+            do
+            {
+                dynamiteRoll = Random();
+            } while (dynamiteRoll >= 65530);
+        }
+        if (dynamiteRoll % 10 == 0)
+        {
+            // Selection already spent the ball; dynamite returns that exact item.
+            if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+                gNumSafariBalls++;
+            else
+                AddBagItem(gLastUsedItem, 1);
+            gBattleMoveDamage = gBattleMons[gBattlerTarget].hp;
+            gMoveResultFlags = 0;
+            gMultiHitCounter = 0;
+            gBattleScripting.animTurn = 0;
+            gBattleScripting.animTargetsHit = 0;
+            BtlController_EmitBallThrowAnim(B_COMM_TO_CONTROLLER, BALL_NO_SHAKES);
+            MarkBattlerForControllerExec(gActiveBattler);
+            gBattlescriptCurrInstr = BattleScript_DynamiteBallThrow;
+            return;
+        }
 
         if (gLastUsedItem == ITEM_SAFARI_BALL)
             catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;
@@ -10054,7 +10106,11 @@ static void Cmd_handleballthrow(void)
 
 static void Cmd_givecaughtmon(void)
 {
-    if (GiveMonToPlayer(&gEnemyParty[gBattlerPartyIndexes[BATTLE_OPPOSITE(gBattlerAttacker)]]) != MON_GIVEN_TO_PARTY)
+    struct Pokemon *mon = &gEnemyParty[gBattlerPartyIndexes[BATTLE_OPPOSITE(gBattlerAttacker)]];
+    u8 result = GiveMonToPlayer(mon);
+    if (result != MON_CANT_GIVE)
+        SoulbondRecordCatch(mon);
+    if (result != MON_GIVEN_TO_PARTY)
     {
         if (!ShouldShowBoxWasFullMessage())
         {

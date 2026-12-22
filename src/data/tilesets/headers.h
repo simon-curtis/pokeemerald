@@ -825,3 +825,14 @@ const struct Tileset gTileset_UnionRoom =
     .metatileAttributes = gMetatileAttributes_UnionRoom,
     .callback = NULL,
 };
+
+const struct Tileset gTileset_VolcanoHouse =
+{
+    .isCompressed = FALSE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_VolcanoHouse,
+    .palettes = gTilesetPalettes_VolcanoHouse,
+    .metatiles = gMetatiles_VolcanoHouse,
+    .metatileAttributes = gMetatileAttributes_VolcanoHouse,
+    .callback = NULL,
+};

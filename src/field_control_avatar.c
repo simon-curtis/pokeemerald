@@ -1,4 +1,5 @@
 #include "global.h"
+#include "story.h"
 #include "battle_setup.h"
 #include "bike.h"
 #include "coord_event_weather.h"
@@ -32,6 +33,7 @@
 #include "constants/event_objects.h"
 #include "constants/field_poison.h"
 #include "constants/map_types.h"
+#include "constants/maps.h"
 #include "constants/songs.h"
 #include "constants/trainer_hill.h"
 
@@ -154,6 +156,7 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
         return TRUE;
     if (input->tookStep)
     {
+        RequestLittlerootFollowerReplan();
         IncrementGameStat(GAME_STAT_STEPS);
         IncrementBirthIslandRockStepCount();
         if (TryStartStepBasedScript(&position, metatileBehavior, playerDirection) == TRUE)
@@ -480,8 +483,11 @@ static bool32 TrySetupDiveEmergeScript(void)
     return FALSE;
 }
 
+
 static bool8 TryStartStepBasedScript(struct MapPosition *position, u16 metatileBehavior, u16 direction)
 {
+    if (StoryTryStartStepScene())
+        return TRUE;
     if (TryStartCoordEventScript(position) == TRUE)
         return TRUE;
     if (TryStartWarpEventScript(position, metatileBehavior) == TRUE)
@@ -642,8 +648,8 @@ static bool8 UpdatePoisonStepCounter(void)
     {
         ptr = GetVarPointer(VAR_POISON_STEP_COUNTER);
         (*ptr)++;
-        (*ptr) %= 4;
-        if (*ptr == 0)
+        (*ptr) %= 32;
+        if ((*ptr % 4) == 0)
         {
             switch (DoPoisonFieldEffect())
             {

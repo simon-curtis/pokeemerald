@@ -134,6 +134,7 @@ PlayersHouse_1F_EventScript_SetWatchedBroadcast::
 	end
 
 PlayersHouse_1F_EventScript_PetalburgGymReportMale::
+	call PlayersHouse_1F_EventScript_DownstairsScare
 	applywaitmovement VAR_0x8005, Common_Movement_WalkInPlaceFasterRight
 	call PlayersHouse_1F_EventScript_MomNoticeGymBroadcast
 	applywaitmovement LOCALID_PLAYER, PlayersHouse_1F_Movement_PlayerApproachTVForGymMale
@@ -153,6 +154,7 @@ PlayersHouse_1F_EventScript_PetalburgGymReportMale::
 	end
 
 PlayersHouse_1F_EventScript_PetalburgGymReportFemale::
+	call PlayersHouse_1F_EventScript_DownstairsScare
 	applywaitmovement VAR_0x8005, Common_Movement_WalkInPlaceFasterLeft
 	call PlayersHouse_1F_EventScript_MomNoticeGymBroadcast
 	applywaitmovement LOCALID_PLAYER, PlayersHouse_1F_Movement_PlayerApproachTVForGymFemale
@@ -622,3 +624,11 @@ PlayersHouse_1F_Movement_PlayerApproachTVForLatiFemale:
 EventScript_RunningShoesManual::
 	msgbox PlayersHouse_1F_Text_RunningShoesManual, MSGBOX_SIGN
 	end
+
+PlayersHouse_1F_EventScript_DownstairsScare::
+	goto_if_set FLAG_SEEN_DOWNSTAIRS_DEMON, PlayersHouse_1F_EventScript_ScareDone
+	setflag FLAG_SEEN_DOWNSTAIRS_DEMON
+	special DownstairsDemonScare
+	waitstate
+PlayersHouse_1F_EventScript_ScareDone:
+	return

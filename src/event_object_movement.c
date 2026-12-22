@@ -1,4 +1,5 @@
 #include "global.h"
+#include "story.h"
 #include "malloc.h"
 #include "battle_pyramid.h"
 #include "berry.h"
@@ -85,6 +86,14 @@ static u8 setup##_callback(struct ObjectEvent *objectEvent, struct Sprite *sprit
 {\
     return 0;\
 }
+
+// Position-based planning, local to Littleroot. No player footstep history.
+#define BIRCH_FOLLOW_DISTANCE 3
+#define BIRCH_MAP_CELLS 1024
+static EWRAM_DATA struct Coords16 sBirchLastPlayerCoords = {0};
+static EWRAM_DATA bool8 sBirchReplan = TRUE;
+static EWRAM_DATA u8 sBirchFirstDirection[BIRCH_MAP_CELLS] = {0};
+static EWRAM_DATA u16 sBirchQueue[BIRCH_MAP_CELLS] = {0};
 
 static EWRAM_DATA u8 sCurrentReflectionType = 0;
 static EWRAM_DATA u16 sCurrentSpecialObjectPaletteTag = 0;
@@ -224,6 +233,8 @@ static void (*const sMovementTypeCallbacks[])(struct Sprite *) =
     [MOVEMENT_TYPE_NONE] = MovementType_None,
     [MOVEMENT_TYPE_LOOK_AROUND] = MovementType_LookAround,
     [MOVEMENT_TYPE_WANDER_AROUND] = MovementType_WanderAround,
+    [MOVEMENT_TYPE_REMOTE_PLAYER] = MovementType_WanderAround,
+    [MOVEMENT_TYPE_BIRCH_FOLLOWER] = MovementType_BirchFollower,
     [MOVEMENT_TYPE_WANDER_UP_AND_DOWN] = MovementType_WanderUpAndDown,
     [MOVEMENT_TYPE_WANDER_DOWN_AND_UP] = MovementType_WanderUpAndDown,
     [MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT] = MovementType_WanderLeftAndRight,
@@ -306,6 +317,7 @@ static void (*const sMovementTypeCallbacks[])(struct Sprite *) =
 
 static const bool8 sMovementTypeHasRange[NUM_MOVEMENT_TYPES] = {
     [MOVEMENT_TYPE_WANDER_AROUND] = TRUE,
+    [MOVEMENT_TYPE_REMOTE_PLAYER] = TRUE,
     [MOVEMENT_TYPE_WANDER_UP_AND_DOWN] = TRUE,
     [MOVEMENT_TYPE_WANDER_DOWN_AND_UP] = TRUE,
     [MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT] = TRUE,
@@ -352,6 +364,8 @@ const u8 gInitialMovementTypeFacingDirections[] = {
     [MOVEMENT_TYPE_NONE] = DIR_SOUTH,
     [MOVEMENT_TYPE_LOOK_AROUND] = DIR_SOUTH,
     [MOVEMENT_TYPE_WANDER_AROUND] = DIR_SOUTH,
+    [MOVEMENT_TYPE_REMOTE_PLAYER] = DIR_SOUTH,
+    [MOVEMENT_TYPE_BIRCH_FOLLOWER] = DIR_SOUTH,
     [MOVEMENT_TYPE_WANDER_UP_AND_DOWN] = DIR_NORTH,
     [MOVEMENT_TYPE_WANDER_DOWN_AND_UP] = DIR_SOUTH,
     [MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT] = DIR_WEST,
@@ -1301,6 +1315,11 @@ static u8 InitObjectEventStateFromTemplate(const struct ObjectEventTemplate *tem
     objectEvent->triggerGroundEffectsOnMove = TRUE;
     objectEvent->graphicsId = template->graphicsId;
     objectEvent->movementType = template->movementType;
+    if (objectEvent->movementType == MOVEMENT_TYPE_BIRCH_FOLLOWER)
+    {
+        objectEvent->invisible = TRUE;
+        sBirchReplan = TRUE;
+    }
     objectEvent->localId = template->localId;
     objectEvent->mapNum = mapNum;
     objectEvent->mapGroup = mapGroup;
@@ -1667,7 +1686,8 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
             s16 npcX = template->x + MAP_OFFSET;
             s16 npcY = template->y + MAP_OFFSET;
 
-            if (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX
+            if ((template->movementType == MOVEMENT_TYPE_BIRCH_FOLLOWER
+                 || (top <= npcY && bottom >= npcY && left <= npcX && right >= npcX))
                 && !FlagGet(template->flagId))
                 TrySpawnObjectEventTemplate(template, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, cameraX, cameraY);
         }
@@ -1690,7 +1710,8 @@ void RemoveObjectEventsOutsideView(void)
         {
             struct ObjectEvent *objectEvent = &gObjectEvents[i];
 
-            if (objectEvent->active && !objectEvent->isPlayer)
+            if (objectEvent->active && !objectEvent->isPlayer
+                && objectEvent->movementType != MOVEMENT_TYPE_BIRCH_FOLLOWER)
                 RemoveObjectEventIfOutsideView(objectEvent);
         }
     }
@@ -2195,7 +2216,8 @@ u8 GetObjectEventIdByPosition(u16 x, u16 y, u8 elevation)
 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        if (gObjectEvents[i].active)
+        if (gObjectEvents[i].active
+            && !(gObjectEvents[i].movementType == MOVEMENT_TYPE_BIRCH_FOLLOWER && gObjectEvents[i].invisible))
         {
             if (gObjectEvents[i].currentCoords.x == x
              && gObjectEvents[i].currentCoords.y == y
@@ -2556,6 +2578,290 @@ u16 GetObjectPaletteTag(u8 palSlot)
     return OBJ_EVENT_PAL_TAG_NONE;
 }
 
+struct BirchFollowerRect
+{
+    s16 left, top, right, bottom;
+};
+
+static struct ObjectEvent *FindBirchFollower(void)
+{
+    u8 i;
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
+        if (gObjectEvents[i].active && gObjectEvents[i].movementType == MOVEMENT_TYPE_BIRCH_FOLLOWER)
+            return &gObjectEvents[i];
+    return NULL;
+}
+
+static bool8 BirchRectsOverlap(const struct BirchFollowerRect *a, const struct BirchFollowerRect *b)
+{
+    return a->left < b->right && b->left < a->right && a->top < b->bottom && b->top < a->bottom;
+}
+
+static void GetBirchTileRect(struct ObjectEvent *object, s16 x, s16 y, struct BirchFollowerRect *rect)
+{
+    const struct ObjectEventGraphicsInfo *info = GetObjectEventGraphicsInfo(object->graphicsId);
+    rect->left = x * 16 + 8 - info->width / 2;
+    rect->right = rect->left + info->width;
+    rect->bottom = y * 16 + 16;
+    rect->top = rect->bottom - info->height;
+}
+
+static void GetBirchSpriteRect(struct ObjectEvent *object, struct BirchFollowerRect *rect)
+{
+    struct Sprite *sprite = &gSprites[object->spriteId];
+    const struct ObjectEventGraphicsInfo *info = GetObjectEventGraphicsInfo(object->graphicsId);
+    rect->left = sprite->x + sprite->x2 + sprite->centerToCornerVecX;
+    rect->top = sprite->y + sprite->y2 + sprite->centerToCornerVecY;
+    if (sprite->coordOffsetEnabled)
+    {
+        rect->left += gSpriteCoordOffsetX;
+        rect->top += gSpriteCoordOffsetY;
+    }
+    rect->right = rect->left + info->width;
+    rect->bottom = rect->top + info->height;
+}
+
+static void HideBirchFollower(struct ObjectEvent *object)
+{
+    object->invisible = TRUE;
+    gSprites[object->spriteId].invisible = TRUE;
+    ClearObjectEventMovement(object, &gSprites[object->spriteId]);
+}
+
+static bool8 IsBirchFollowerTileSafe(s16 x, s16 y)
+{
+    u8 i;
+    if (x < MAP_OFFSET || y <= MAP_OFFSET
+        || x >= gMapHeader.mapLayout->width + MAP_OFFSET
+        || y >= gMapHeader.mapLayout->height + MAP_OFFSET
+        || MapGridGetCollisionAt(x, y))
+        return FALSE;
+    // Littleroot's buildings (including passable roof edges) are secondary
+    // metatiles. Birch's 16x32 footprint covers this tile and the one above.
+    if (MapGridGetMetatileIdAt(x, y) >= NUM_METATILES_IN_PRIMARY
+        || MapGridGetMetatileIdAt(x, y - 1) >= NUM_METATILES_IN_PRIMARY)
+        return FALSE;
+    for (i = 0; i < gMapHeader.events->warpCount; i++)
+    {
+        const struct WarpEvent *door = &gMapHeader.events->warps[i];
+        s16 dx = x - (door->x + MAP_OFFSET);
+        s16 dy = y - (door->y + MAP_OFFSET);
+        // Keep the entire sprite out of the 3x3 doorway/approach region.
+        if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+static bool8 IsBirchFollowerTileFree(struct ObjectEvent *follower, s16 x, s16 y)
+{
+    struct BirchFollowerRect candidate, occupied;
+    u8 i;
+    GetBirchTileRect(follower, x, y, &candidate);
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        struct ObjectEvent *other = &gObjectEvents[i];
+        if (!other->active || other == follower || other->invisible)
+            continue;
+        // Reserve both ends of moving NPCs, including wide/tall sprites.
+        GetBirchTileRect(other, other->currentCoords.x, other->currentCoords.y, &occupied);
+        if (BirchRectsOverlap(&candidate, &occupied))
+            return FALSE;
+        GetBirchTileRect(other, other->previousCoords.x, other->previousCoords.y, &occupied);
+        if (BirchRectsOverlap(&candidate, &occupied))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// Run after all actors and the camera have moved, immediately before OAM is
+// built. Scripted movements may bypass collision queries; they cannot bypass
+// this final visible-sprite check. Player movement never collides with Birch.
+void EnforceLittlerootFollowerSafety(void)
+{
+    struct ObjectEvent *follower = FindBirchFollower();
+    struct BirchFollowerRect birch, otherRect;
+    u8 i;
+    if (follower == NULL)
+        return;
+    if (!StoryFollowerEnabled())
+    {
+        RemoveObjectEvent(follower);
+        return;
+    }
+    if (follower->invisible)
+        return;
+    if (!IsBirchFollowerTileSafe(follower->currentCoords.x, follower->currentCoords.y)
+        || !IsBirchFollowerTileSafe(follower->previousCoords.x, follower->previousCoords.y))
+    {
+        HideBirchFollower(follower);
+        return;
+    }
+    GetBirchSpriteRect(follower, &birch);
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        struct ObjectEvent *other = &gObjectEvents[i];
+        if (!other->active || other == follower || other->invisible || gSprites[other->spriteId].invisible)
+            continue;
+        GetBirchSpriteRect(other, &otherRect);
+        if (BirchRectsOverlap(&birch, &otherRect))
+        {
+            HideBirchFollower(follower);
+            return;
+        }
+    }
+}
+
+void RequestLittlerootFollowerReplan(void)
+{
+    sBirchReplan = TRUE;
+}
+
+static s16 BirchDistanceToPlayer(s16 x, s16 y)
+{
+    struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
+    return abs(x - player->currentCoords.x) + abs(y - player->currentCoords.y);
+}
+
+// Search from Birch's own tile. The first reachable distance-three tile wins,
+// so he retreats when approached, sidesteps obstacles, and routes around walls
+// when following. Only the next move survives this search; the next step uses
+// the latest player/NPC positions rather than following a stale route.
+static u8 PlanBirchMove(struct ObjectEvent *object)
+{
+    static const s8 dx[] = {0, 0, 0, -1, 1};
+    static const s8 dy[] = {0, 1, -1, 0, 0};
+    u8 directions[4] = {DIR_SOUTH, DIR_NORTH, DIR_WEST, DIR_EAST};
+    u16 head = 0, tail = 0, index, next, i;
+    s16 x, y, nx, ny, distance, bestError, error;
+    s16 width = gMapHeader.mapLayout->width;
+    s16 height = gMapHeader.mapLayout->height;
+    s16 awayX = object->currentCoords.x - sBirchLastPlayerCoords.x;
+    s16 awayY = object->currentCoords.y - sBirchLastPlayerCoords.y;
+    u8 direction, preferred, best = DIR_NONE;
+
+    if (width <= 0 || height <= 0 || (u32)width * height > BIRCH_MAP_CELLS)
+        return DIR_NONE;
+    if (object->invisible)
+    {
+        // Initial appearance or recovery after a scripted actor relocation.
+        for (y = MAP_OFFSET + 1; y < MAP_OFFSET + height; y++)
+            for (x = MAP_OFFSET; x < MAP_OFFSET + width; x++)
+                if (BirchDistanceToPlayer(x, y) == BIRCH_FOLLOW_DISTANCE
+                    && IsBirchFollowerTileSafe(x, y) && IsBirchFollowerTileFree(object, x, y))
+                {
+                    MoveObjectEventToMapCoords(object, x, y);
+                    object->invisible = FALSE;
+                    return DIR_NONE;
+                }
+        return DIR_NONE;
+    }
+    distance = BirchDistanceToPlayer(object->currentCoords.x, object->currentCoords.y);
+    if (distance == BIRCH_FOLLOW_DISTANCE)
+        return DIR_NONE;
+    // Prefer a straight retreat before a sideways escape. When following,
+    // reverse that preference to approach the player.
+    if (distance > BIRCH_FOLLOW_DISTANCE)
+    {
+        awayX = -awayX;
+        awayY = -awayY;
+    }
+    preferred = abs(awayX) > abs(awayY) ? (awayX < 0 ? DIR_WEST : DIR_EAST)
+                                           : (awayY < 0 ? DIR_NORTH : DIR_SOUTH);
+    for (i = 0; i < 4; i++)
+        if (directions[i] == preferred)
+        {
+            directions[i] = directions[0];
+            directions[0] = preferred;
+            break;
+        }
+    memset(sBirchFirstDirection, 0, sizeof(sBirchFirstDirection));
+    index = (object->currentCoords.y - MAP_OFFSET) * width + object->currentCoords.x - MAP_OFFSET;
+    if (index >= BIRCH_MAP_CELLS)
+        return DIR_NONE;
+    sBirchQueue[tail++] = index;
+    sBirchFirstDirection[index] = 0xFF;
+    bestError = abs(distance - BIRCH_FOLLOW_DISTANCE);
+    while (head < tail)
+    {
+        index = sBirchQueue[head++];
+        x = index % width + MAP_OFFSET;
+        y = index / width + MAP_OFFSET;
+        for (i = 0; i < 4; i++)
+        {
+            direction = directions[i];
+            nx = x + dx[direction];
+            ny = y + dy[direction];
+            if (!IsBirchFollowerTileSafe(nx, ny))
+                continue;
+            next = (ny - MAP_OFFSET) * width + nx - MAP_OFFSET;
+            if (sBirchFirstDirection[next] || !IsBirchFollowerTileFree(object, nx, ny)
+                || IsElevationMismatchAt(object->currentElevation, nx, ny)
+                || gOppositeDirectionBlockedMetatileFuncs[direction - 1](MapGridGetMetatileBehaviorAt(x, y))
+                || gDirectionBlockedMetatileFuncs[direction - 1](MapGridGetMetatileBehaviorAt(nx, ny)))
+                continue;
+            // Never start an escape by stepping closer to an approaching player.
+            if (head == 1 && distance < BIRCH_FOLLOW_DISTANCE && BirchDistanceToPlayer(nx, ny) < distance)
+                continue;
+            sBirchFirstDirection[next] = head == 1 ? direction : sBirchFirstDirection[index];
+            error = abs(BirchDistanceToPlayer(nx, ny) - BIRCH_FOLLOW_DISTANCE);
+            if (error == 0)
+                return sBirchFirstDirection[next];
+            if (error < bestError)
+            {
+                bestError = error;
+                best = sBirchFirstDirection[next];
+            }
+            sBirchQueue[tail++] = next;
+        }
+    }
+    return best;
+}
+
+static bool8 MovementType_BirchFollower_Callback(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
+    s16 x, y;
+    u8 direction;
+
+    // currentCoords reserves the destination at step START, allowing Birch to
+    // retreat while the player approaches rather than after they collide.
+    if (player->currentCoords.x != sBirchLastPlayerCoords.x
+        || player->currentCoords.y != sBirchLastPlayerCoords.y)
+    {
+        sBirchLastPlayerCoords = player->currentCoords;
+        sBirchReplan = TRUE;
+    }
+    if (objectEvent->singleMovementActive)
+    {
+        if (ObjectEventExecSingleMovementAction(objectEvent, sprite))
+        {
+            objectEvent->singleMovementActive = FALSE;
+            sBirchReplan = TRUE;
+        }
+        return FALSE;
+    }
+    if (!sBirchReplan)
+        return FALSE;
+    sBirchReplan = FALSE;
+    direction = PlanBirchMove(objectEvent);
+    if (direction == DIR_NONE)
+        return FALSE;
+    x = objectEvent->currentCoords.x;
+    y = objectEvent->currentCoords.y;
+    MoveCoords(direction, &x, &y);
+    if (GetCollisionAtCoords(objectEvent, x, y, direction) != COLLISION_NONE)
+        return FALSE;
+    ObjectEventSetSingleMovement(objectEvent, sprite, GetWalkFastMovementAction(direction));
+    objectEvent->singleMovementActive = TRUE;
+    return TRUE;
+}
+
+void MovementType_BirchFollower(struct Sprite *sprite)
+{
+    UpdateObjectEventCurrentMovement(&gObjectEvents[sprite->sObjEventId], sprite, MovementType_BirchFollower_Callback);
+}
+
 movement_type_empty_callback(MovementType_None)
 movement_type_def(MovementType_WanderAround, gMovementTypeFuncs_WanderAround)
 
@@ -2577,7 +2883,11 @@ bool8 MovementType_WanderAround_Step2(struct ObjectEvent *objectEvent, struct Sp
 {
     if (!ObjectEventExecSingleMovementAction(objectEvent, sprite))
         return FALSE;
-    SetMovementDelay(sprite, sMovementDelaysMedium[Random() % ARRAY_COUNT(sMovementDelaysMedium)]);
+    // A pretend remote player alternates quick inputs with occasional AFK pauses.
+    if (objectEvent->movementType == MOVEMENT_TYPE_REMOTE_PLAYER)
+        SetMovementDelay(sprite, (Random() % 8 == 0) ? 180 : 8);
+    else
+        SetMovementDelay(sprite, sMovementDelaysMedium[Random() % ARRAY_COUNT(sMovementDelaysMedium)]);
     sprite->sTypeFuncId = 3;
     return TRUE;
 }
@@ -2599,6 +2909,8 @@ bool8 MovementType_WanderAround_Step4(struct ObjectEvent *objectEvent, struct Sp
 
     memcpy(directions, gStandardDirections, sizeof directions);
     chosenDirection = directions[Random() & 3];
+    if (objectEvent->movementType == MOVEMENT_TYPE_REMOTE_PLAYER && (Random() & 3) != 0)
+        chosenDirection = objectEvent->facingDirection;
     SetObjectEventDirection(objectEvent, chosenDirection);
     sprite->sTypeFuncId = 5;
     if (GetCollisionInDirection(objectEvent, chosenDirection))
@@ -2609,7 +2921,10 @@ bool8 MovementType_WanderAround_Step4(struct ObjectEvent *objectEvent, struct Sp
 
 bool8 MovementType_WanderAround_Step5(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
-    ObjectEventSetSingleMovement(objectEvent, sprite, GetWalkNormalMovementAction(objectEvent->movementDirection));
+    if (objectEvent->movementType == MOVEMENT_TYPE_REMOTE_PLAYER)
+        ObjectEventSetSingleMovement(objectEvent, sprite, GetWalkFastMovementAction(objectEvent->movementDirection));
+    else
+        ObjectEventSetSingleMovement(objectEvent, sprite, GetWalkNormalMovementAction(objectEvent->movementDirection));
     objectEvent->singleMovementActive = TRUE;
     sprite->sTypeFuncId = 6;
     return TRUE;
@@ -4711,7 +5026,11 @@ static bool8 DoesObjectCollideWithObjectAt(struct ObjectEvent *objectEvent, s16 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
         curObject = &gObjectEvents[i];
-        if (curObject->active && curObject != objectEvent)
+        // Birch cannot obstruct the player. The pre-draw guard makes him
+        // yield if the player's sprite enters his space. NPCs retain collision.
+        if (curObject->active && curObject != objectEvent
+            && !(curObject->movementType == MOVEMENT_TYPE_BIRCH_FOLLOWER
+                 && (curObject->invisible || objectEvent->isPlayer)))
         {
             if ((curObject->currentCoords.x == x && curObject->currentCoords.y == y) || (curObject->previousCoords.x == x && curObject->previousCoords.y == y))
             {

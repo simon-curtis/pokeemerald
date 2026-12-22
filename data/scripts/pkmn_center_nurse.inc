@@ -1,6 +1,7 @@
 Common_EventScript_PkmnCenterNurse::
 	lock
 	faceplayer
+	call_if_set FLAG_BOUGHT_HEALTH_INSURANCE, EventScript_NurseRejectInsurance
 	setvar VAR_0x8004, 0
 	specialvar VAR_RESULT, CountPlayerTrainerStars
 	goto_if_eq VAR_RESULT, 4, EventScript_PkmnCenterNurse_GoldCard
@@ -15,11 +16,17 @@ EventScript_PkmnCenterNurse_Goodbye::
 
 @ VAR_0x8004 is 1 when player has Gold Card; jumps are identical
 EventScript_PkmnCenterNurse_HealPkmn::
+	special BufferPokemonCenterBill
+	msgbox gText_PokemonCenterBill, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_PkmnCenterNurse_DeclinedBill
+	specialvar VAR_RESULT, TryPayPokemonCenterBill
+	goto_if_eq VAR_RESULT, FALSE, EventScript_PkmnCenterNurse_CannotPay
 	incrementgamestat GAME_STAT_USED_POKECENTER
 	call_if_eq VAR_0x8004, 0, EventScript_PkmnCenterNurse_IllTakeYourPkmn
 	call_if_eq VAR_0x8004, 1, EventScript_PkmnCenterNurse_IllTakeYourPkmn2
 	waitmessage
 	call EventScript_PkmnCenterNurse_TakeAndHealPkmn
+	special TreatPartyInfections
 	goto_if_unset FLAG_POKERUS_EXPLAINED, EventScript_PkmnCenterNurse_CheckPokerus
 	goto EventScript_PkmnCenterNurse_CheckTrainerHillAndUnionRoom
 	end
@@ -113,3 +120,18 @@ Movement_PkmnCenterNurse_Bow:
 	nurse_joy_bow
 	delay_4
 	step_end
+
+EventScript_PkmnCenterNurse_DeclinedBill::
+	message gText_PokemonCenterDeclinedBill
+	return
+
+EventScript_PkmnCenterNurse_CannotPay::
+	message gText_PokemonCenterCannotPay
+	return
+
+EventScript_NurseRejectInsurance::
+	msgbox Text_NurseRejectInsurance, MSGBOX_DEFAULT
+	return
+
+Text_NurseRejectInsurance:
+	.string "Sorry, we don't accept that\nhealth insurance.$"

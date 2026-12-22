@@ -410,13 +410,10 @@ static bool32 SavedMapViewIsEmpty(void)
     u16 i;
     u32 marker = 0;
 
-#ifndef UBFIX
-    for (i = 0; i < sizeof(gSaveBlock1Ptr->mapView); i++)
-        marker |= gSaveBlock1Ptr->mapView[i];
-#else
+    // mapView contains u16 entries: sizeof would read twice its length and
+    // mistake unrelated save data for a cached view after a map migration.
     for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->mapView); i++)
         marker |= gSaveBlock1Ptr->mapView[i];
-#endif
 
 
     if (marker == 0)

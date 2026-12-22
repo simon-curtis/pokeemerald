@@ -3,6 +3,7 @@
 #include "constants/battle_anim.h"
 #include "constants/battle_string_ids.h"
 #include "constants/items.h"
+#include "constants/moves.h"
 #include "constants/songs.h"
 #include "constants/game_stat.h"
 	.include "asm/macros.inc"
@@ -89,6 +90,24 @@ BattleScript_SuccessBallThrowEnd::
 BattleScript_WallyBallThrow::
 	printstring STRINGID_GOTCHAPKMNCAUGHTWALLY
 	setbyte gBattleOutcome, B_OUTCOME_CAUGHT
+	finishturn
+
+BattleScript_DynamiteBallThrow::
+	waitstate
+	printstring STRINGID_DYNAMITEBALL
+	waitmessage B_WAIT_TIME_LONG
+	sethword gCurrentMove, MOVE_SELF_DESTRUCT
+	swapattackerwithtarget
+	attackanimation
+	waitanimation
+	swapattackerwithtarget
+	orword gHitMarker, HITMARKER_IGNORE_SUBSTITUTE
+	bicword gHitMarker, HITMARKER_DESTINYBOND
+	healthbarupdate BS_TARGET
+	datahpupdate BS_TARGET
+	tryfaintmon BS_TARGET
+	waitmessage B_WAIT_TIME_LONG
+	setbyte gBattleOutcome, B_OUTCOME_WON
 	finishturn
 
 BattleScript_ShakeBallThrow::
@@ -200,3 +219,34 @@ BattleScript_ActionWallyThrow:
 	printstring STRINGID_YOUTHROWABALLNOWRIGHT
 	waitmessage B_WAIT_TIME_LONG
 	end2
+
+BattleScript_RivalOnlyJoking::
+	pause B_WAIT_TIME_LONG
+	printstring STRINGID_ONLYJOKING
+	waitmessage B_WAIT_TIME_LONG
+	returntoball BS_OPPONENT1
+	waitstate
+	various BS_OPPONENT1, VARIOUS_RIVAL_REPLACE_MEWTWO
+	getswitchedmondata BS_OPPONENT1
+	switchindataupdate BS_OPPONENT1
+	switchinanim BS_OPPONENT1, FALSE
+	waitstate
+	end2
+
+BattleScript_SoulbondWrongSpecies::
+	printstring STRINGID_SOULBOND_WRONG_SPECIES
+	waitmessage B_WAIT_TIME_LONG
+	finishaction
+
+BattleScript_SoulbondAreaCaught::
+	printstring STRINGID_SOULBOND_AREA_CAUGHT
+	waitmessage B_WAIT_TIME_LONG
+	finishaction
+
+BattleScript_SelectSoulbondWrongSpecies::
+	printselectionstring STRINGID_SOULBOND_WRONG_SPECIES
+	endselectionscript
+
+BattleScript_SelectSoulbondAreaCaught::
+	printselectionstring STRINGID_SOULBOND_AREA_CAUGHT
+	endselectionscript

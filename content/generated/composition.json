@@ -1,0 +1,750 @@
+[
+  {
+    "metrics": {
+      "open_clearance_p90": 4,
+      "feature_distance_p90": 2,
+      "longest_bare_run": 32,
+      "view_bare_fraction_p90": 0.58,
+      "door_path_steps_max": 20
+    },
+    "land_fraction": 0.478,
+    "entrances": [
+      {
+        "door": [
+          14,
+          26
+        ],
+        "approach": [
+          14,
+          27
+        ],
+        "path_steps": 2
+      },
+      {
+        "door": [
+          23,
+          26
+        ],
+        "approach": [
+          23,
+          27
+        ],
+        "path_steps": 0
+      },
+      {
+        "door": [
+          28,
+          10
+        ],
+        "approach": [
+          28,
+          11
+        ],
+        "path_steps": 2
+      },
+      {
+        "door": [
+          7,
+          10
+        ],
+        "approach": [
+          7,
+          11
+        ],
+        "path_steps": 20
+      },
+      {
+        "door": [
+          5,
+          18
+        ],
+        "approach": [
+          5,
+          19
+        ],
+        "path_steps": 14
+      }
+    ],
+    "distance_patterns": {
+      "ground": {
+        "2": 0.652,
+        "4": 0.518,
+        "8": 0.498
+      },
+      "path": {
+        "2": 0.681,
+        "4": 0.46,
+        "8": 0.35
+      },
+      "tree": {
+        "2": 0.797,
+        "4": 0.66,
+        "8": 0.571
+      },
+      "tall_grass": {
+        "2": null,
+        "4": null,
+        "8": null
+      }
+    },
+    "open_clearings": [
+      {
+        "center": [
+          27,
+          16
+        ],
+        "radius": 6
+      },
+      {
+        "center": [
+          19,
+          28
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          15
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          16
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          17
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          18
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          19
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          26,
+          20
+        ],
+        "radius": 5
+      }
+    ],
+    "bare_runs": [
+      {
+        "start": [
+          2,
+          4
+        ],
+        "direction": "E",
+        "length": 32
+      },
+      {
+        "start": [
+          6,
+          32
+        ],
+        "direction": "E",
+        "length": 28
+      },
+      {
+        "start": [
+          2,
+          20
+        ],
+        "direction": "E",
+        "length": 26
+      },
+      {
+        "start": [
+          2,
+          5
+        ],
+        "direction": "E",
+        "length": 22
+      },
+      {
+        "start": [
+          6,
+          21
+        ],
+        "direction": "E",
+        "length": 22
+      },
+      {
+        "start": [
+          31,
+          11
+        ],
+        "direction": "S",
+        "length": 22
+      },
+      {
+        "start": [
+          10,
+          4
+        ],
+        "direction": "S",
+        "length": 18
+      },
+      {
+        "start": [
+          11,
+          4
+        ],
+        "direction": "S",
+        "length": 18
+      }
+    ],
+    "empty_views": [
+      {
+        "center": [
+          9,
+          8
+        ],
+        "bare_fraction": 0.66
+      },
+      {
+        "center": [
+          20,
+          21
+        ],
+        "bare_fraction": 0.653
+      },
+      {
+        "center": [
+          13,
+          22
+        ],
+        "bare_fraction": 0.647
+      },
+      {
+        "center": [
+          20,
+          20
+        ],
+        "bare_fraction": 0.647
+      },
+      {
+        "center": [
+          20,
+          22
+        ],
+        "bare_fraction": 0.64
+      },
+      {
+        "center": [
+          21,
+          21
+        ],
+        "bare_fraction": 0.64
+      },
+      {
+        "center": [
+          14,
+          22
+        ],
+        "bare_fraction": 0.633
+      },
+      {
+        "center": [
+          16,
+          8
+        ],
+        "bare_fraction": 0.633
+      }
+    ],
+    "reference_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+    "reference_maps": [
+      "DewfordTown",
+      "FallarborTown",
+      "FortreeCity",
+      "LavaridgeTown",
+      "LilycoveCity",
+      "LittlerootTown",
+      "MauvilleCity",
+      "OldaleTown",
+      "PetalburgCity",
+      "RustboroCity",
+      "SlateportCity",
+      "SootopolisCity",
+      "VerdanturfTown"
+    ],
+    "ranges": {
+      "open_clearance_p90": {
+        "p10": 2,
+        "median": 3,
+        "p90": 4
+      },
+      "feature_distance_p90": {
+        "p10": 0,
+        "median": 1,
+        "p90": 2
+      },
+      "longest_bare_run": {
+        "p10": 0,
+        "median": 13,
+        "p90": 20
+      },
+      "view_bare_fraction_p90": {
+        "p10": 0.0,
+        "median": 0.32,
+        "p90": 0.48
+      },
+      "door_path_steps_max": {
+        "p10": 4,
+        "median": 14,
+        "p90": 53
+      }
+    },
+    "pattern_ranges": {
+      "ground": {
+        "2": {
+          "p10": 0.421,
+          "median": 0.452,
+          "p90": 0.562
+        },
+        "4": {
+          "p10": 0.08,
+          "median": 0.313,
+          "p90": 0.459
+        },
+        "8": {
+          "p10": 0.063,
+          "median": 0.247,
+          "p90": 0.353
+        }
+      },
+      "path": {
+        "2": {
+          "p10": 0.0,
+          "median": 0.25,
+          "p90": 0.675
+        },
+        "4": {
+          "p10": 0.0,
+          "median": 0.214,
+          "p90": 0.418
+        },
+        "8": {
+          "p10": 0.0,
+          "median": 0.087,
+          "p90": 0.304
+        }
+      },
+      "tree": {
+        "2": {
+          "p10": 0.0,
+          "median": 0.602,
+          "p90": 0.725
+        },
+        "4": {
+          "p10": 0.0,
+          "median": 0.433,
+          "p90": 0.593
+        },
+        "8": {
+          "p10": 0.0,
+          "median": 0.319,
+          "p90": 0.425
+        }
+      },
+      "tall_grass": {
+        "2": {
+          "p10": null,
+          "median": null,
+          "p90": null
+        },
+        "4": {
+          "p10": null,
+          "median": null,
+          "p90": null
+        },
+        "8": {
+          "p10": null,
+          "median": null,
+          "p90": null
+        }
+      }
+    },
+    "warnings": [
+      "longest_bare_run: 32 exceeds vanilla settlement p90 20",
+      "view_bare_fraction_p90: 0.58 exceeds vanilla settlement p90 0.48"
+    ],
+    "map": "Lowwater_Haven"
+  },
+  {
+    "metrics": {
+      "open_clearance_p90": 4,
+      "feature_distance_p90": 2,
+      "longest_bare_run": 19,
+      "view_bare_fraction_p90": 0.477,
+      "door_path_steps_max": 2
+    },
+    "land_fraction": 0.398,
+    "entrances": [
+      {
+        "door": [
+          17,
+          9
+        ],
+        "approach": [
+          17,
+          10
+        ],
+        "path_steps": 2
+      }
+    ],
+    "distance_patterns": {
+      "ground": {
+        "2": 0.53,
+        "4": 0.424,
+        "8": 0.383
+      },
+      "path": {
+        "2": 0.654,
+        "4": 0.417,
+        "8": 0.218
+      },
+      "tree": {
+        "2": 0.848,
+        "4": 0.751,
+        "8": 0.603
+      },
+      "tall_grass": {
+        "2": 0.231,
+        "4": 0.038,
+        "8": 0.184
+      }
+    },
+    "open_clearings": [
+      {
+        "center": [
+          11,
+          15
+        ],
+        "radius": 6
+      },
+      {
+        "center": [
+          11,
+          16
+        ],
+        "radius": 6
+      },
+      {
+        "center": [
+          12,
+          15
+        ],
+        "radius": 6
+      },
+      {
+        "center": [
+          8,
+          13
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          9,
+          13
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          9,
+          14
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          9,
+          18
+        ],
+        "radius": 5
+      },
+      {
+        "center": [
+          10,
+          14
+        ],
+        "radius": 5
+      }
+    ],
+    "bare_runs": [
+      {
+        "start": [
+          7,
+          8
+        ],
+        "direction": "S",
+        "length": 19
+      },
+      {
+        "start": [
+          6,
+          11
+        ],
+        "direction": "E",
+        "length": 18
+      },
+      {
+        "start": [
+          22,
+          2
+        ],
+        "direction": "S",
+        "length": 15
+      },
+      {
+        "start": [
+          23,
+          2
+        ],
+        "direction": "S",
+        "length": 15
+      },
+      {
+        "start": [
+          6,
+          10
+        ],
+        "direction": "E",
+        "length": 11
+      },
+      {
+        "start": [
+          14,
+          2
+        ],
+        "direction": "E",
+        "length": 10
+      },
+      {
+        "start": [
+          14,
+          3
+        ],
+        "direction": "E",
+        "length": 10
+      },
+      {
+        "start": [
+          14,
+          4
+        ],
+        "direction": "E",
+        "length": 10
+      }
+    ],
+    "empty_views": [
+      {
+        "center": [
+          21,
+          6
+        ],
+        "bare_fraction": 0.6
+      },
+      {
+        "center": [
+          21,
+          7
+        ],
+        "bare_fraction": 0.567
+      },
+      {
+        "center": [
+          22,
+          6
+        ],
+        "bare_fraction": 0.564
+      },
+      {
+        "center": [
+          23,
+          11
+        ],
+        "bare_fraction": 0.54
+      },
+      {
+        "center": [
+          22,
+          7
+        ],
+        "bare_fraction": 0.536
+      },
+      {
+        "center": [
+          21,
+          8
+        ],
+        "bare_fraction": 0.533
+      },
+      {
+        "center": [
+          23,
+          6
+        ],
+        "bare_fraction": 0.53
+      },
+      {
+        "center": [
+          22,
+          11
+        ],
+        "bare_fraction": 0.527
+      }
+    ],
+    "reference_revision": "731ad5bfd6e6f265508d0efcca0ba42f9dcf5881",
+    "reference_maps": [
+      "BattleFrontier_OutsideEast",
+      "JaggedPass",
+      "MtChimney",
+      "MtPyre_Exterior",
+      "MtPyre_Summit",
+      "PetalburgWoods",
+      "Route101",
+      "Route102",
+      "Route103",
+      "Route104",
+      "Route109",
+      "Route110",
+      "Route111",
+      "Route112",
+      "Route113",
+      "Route115",
+      "Route116",
+      "Route117",
+      "Route118",
+      "Route119",
+      "Route120",
+      "Route121",
+      "Route123",
+      "SafariZone_North",
+      "SafariZone_Northeast",
+      "SafariZone_Northwest",
+      "SafariZone_South",
+      "SafariZone_Southeast",
+      "SafariZone_Southwest",
+      "SkyPillar_Top"
+    ],
+    "ranges": {
+      "open_clearance_p90": {
+        "p10": 2,
+        "median": 3,
+        "p90": 5
+      },
+      "feature_distance_p90": {
+        "p10": 0,
+        "median": 1,
+        "p90": 2
+      },
+      "longest_bare_run": {
+        "p10": 0,
+        "median": 16,
+        "p90": 23
+      },
+      "view_bare_fraction_p90": {
+        "p10": 0.0,
+        "median": 0.369,
+        "p90": 0.507
+      },
+      "door_path_steps_max": {
+        "p10": 0,
+        "median": 5,
+        "p90": 33
+      }
+    },
+    "pattern_ranges": {
+      "ground": {
+        "2": {
+          "p10": 0.353,
+          "median": 0.49,
+          "p90": 0.575
+        },
+        "4": {
+          "p10": 0.25,
+          "median": 0.326,
+          "p90": 0.435
+        },
+        "8": {
+          "p10": 0.13,
+          "median": 0.24,
+          "p90": 0.339
+        }
+      },
+      "path": {
+        "2": {
+          "p10": 0.271,
+          "median": 0.448,
+          "p90": 0.528
+        },
+        "4": {
+          "p10": 0.043,
+          "median": 0.286,
+          "p90": 0.347
+        },
+        "8": {
+          "p10": 0.0,
+          "median": 0.165,
+          "p90": 0.257
+        }
+      },
+      "tree": {
+        "2": {
+          "p10": 0.486,
+          "median": 0.762,
+          "p90": 0.81
+        },
+        "4": {
+          "p10": 0.361,
+          "median": 0.594,
+          "p90": 0.663
+        },
+        "8": {
+          "p10": 0.122,
+          "median": 0.404,
+          "p90": 0.572
+        }
+      },
+      "tall_grass": {
+        "2": {
+          "p10": 0.396,
+          "median": 0.504,
+          "p90": 0.561
+        },
+        "4": {
+          "p10": 0.125,
+          "median": 0.212,
+          "p90": 0.328
+        },
+        "8": {
+          "p10": 0.006,
+          "median": 0.091,
+          "p90": 0.198
+        }
+      }
+    },
+    "warnings": [],
+    "map": "Lowwater_NorthTrack"
+  }
+]

@@ -45,3 +45,5 @@ prefabs.json
 /pokeemerald-*.png
 /pokeemerald_modern-*.png
 .porydaw/
+__pycache__/
+/content/generated/campaign.mk

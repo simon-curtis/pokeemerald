@@ -1,4 +1,6 @@
 #include "global.h"
+#include "story.h"
+#include "campaign_data.h"
 #include "trainer_pokemon_sprites.h"
 #include "bg.h"
 #include "constants/rgb.h"
@@ -189,6 +191,9 @@ static void Task_HandleMainMenuInput(u8);
 static void Task_HandleMainMenuAPressed(u8);
 static void Task_HandleMainMenuBPressed(u8);
 static void Task_NewGameBirchSpeech_Init(u8);
+static void Task_NewGameProfile_Init(u8);
+static void Task_NewGameProfile_Input(u8);
+static void Task_NewGameProfile_Name(u8);
 static void Task_DisplayMainMenuInvalidActionError(u8);
 static void AddBirchSpeechObjects(u8);
 static void Task_NewGameBirchSpeech_WaitToShowBirch(u8);
@@ -1059,9 +1064,16 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
             default:
                 gPlttBufferUnfaded[0] = RGB_BLACK;
                 gPlttBufferFaded[0] = RGB_BLACK;
-                gTasks[taskId].func = Task_NewGameBirchSpeech_Init;
+                gTasks[taskId].func = gStoryDefinition.legacyIntro ? Task_NewGameBirchSpeech_Init : Task_NewGameProfile_Init;
                 break;
             case ACTION_CONTINUE:
+                if (!StoryCanContinue())
+                {
+                    CreateMainMenuErrorWindow(gStoryText_WrongSave);
+                    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+                    gTasks[taskId].func = Task_WaitForSaveFileErrorWindow;
+                    break;
+                }
                 gPlttBufferUnfaded[0] = RGB_BLACK;
                 gPlttBufferFaded[0] = RGB_BLACK;
                 SetMainCallback2(CB2_ContinueSavedGame);
@@ -1261,6 +1273,77 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 #define tLotadSpriteId data[9]
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
+
+// A campaign-neutral appearance/name flow. All authored words are catalogue data.
+static void Task_NewGameProfile_Init(u8 taskId)
+{
+    static const struct MenuAction choices[] = {
+        {gStoryText_ProfileFirst, NULL}, {gStoryText_ProfileSecond, NULL}
+    };
+    SetGpuReg(REG_OFFSET_DISPCNT, 0);
+    ScanlineEffect_Stop();
+    ResetSpriteData();
+    FreeAllSpritePalettes();
+    CpuFastFill(0, (void *)VRAM, VRAM_SIZE);
+    InitBgFromTemplate(&sBirchBgTemplate);
+    LoadPalette(sMainMenuBgPal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    LoadPalette(sMainMenuTextPal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+    gPlttBufferUnfaded[0] = RGB(3, 5, 5);
+    gPlttBufferFaded[0] = RGB_BLACK;
+    SetGpuReg(REG_OFFSET_WIN0H, 0);
+    SetGpuReg(REG_OFFSET_WIN0V, 0);
+    SetGpuReg(REG_OFFSET_WININ, 0);
+    SetGpuReg(REG_OFFSET_WINOUT, 0);
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    HideBg(1);
+    HideBg(2);
+    HideBg(3);
+
+    FreeAllWindowBuffers();
+    InitWindows(sNewGameBirchSpeechTextWindows);
+    LoadMainMenuWindowFrameTiles(0, 0xF3);
+    LoadMessageBoxGfx(0, BIRCH_DLG_BASE_TILE_NUM, BG_PLTT_ID(15));
+    FillWindowPixelBuffer(0, PIXEL_FILL(1));
+    DrawMainMenuWindowBorder(&sNewGameBirchSpeechTextWindows[0], 0xF3);
+    AddTextPrinterParameterized(0, FONT_NORMAL, gStoryText_ProfileTitle, 0, 0, TEXT_SKIP_DRAW, NULL);
+    PutWindowTilemap(0);
+    CopyWindowToVram(0, COPYWIN_FULL);
+    DrawMainMenuWindowBorder(&sNewGameBirchSpeechTextWindows[1], 0xF3);
+    FillWindowPixelBuffer(1, PIXEL_FILL(1));
+    PrintMenuTable(1, ARRAY_COUNT(choices), choices);
+    InitMenuInUpperLeftCornerNormal(1, ARRAY_COUNT(choices), 0);
+    PutWindowTilemap(1);
+    CopyWindowToVram(1, COPYWIN_FULL);
+    gTasks[taskId].data[14] = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_BRENDAN), 160, 65, 0, &gDecompressionBuffer[0]);
+    gTasks[taskId].data[15] = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_MAY), 160, 65, 0, &gDecompressionBuffer[TRAINER_PIC_SIZE]);
+    gSprites[gTasks[taskId].data[15]].invisible = TRUE;
+    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+    ShowBg(0);
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+    gTasks[taskId].func = Task_NewGameProfile_Input;
+}
+static void Task_NewGameProfile_Input(u8 taskId)
+{
+    s8 choice;
+    if (gPaletteFade.active) return;
+    choice = Menu_ProcessInputNoWrap();
+    gSprites[gTasks[taskId].data[14]].invisible = Menu_GetCursorPos() != 0;
+    gSprites[gTasks[taskId].data[15]].invisible = Menu_GetCursorPos() != 1;
+    if (choice < 0) return;
+    gSaveBlock2Ptr->playerGender = choice;
+    StringCopy(gSaveBlock2Ptr->playerName, gStoryText_DefaultName);
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_NewGameProfile_Name;
+}
+static void Task_NewGameProfile_Name(u8 taskId)
+{
+    if (gPaletteFade.active) return;
+    FreeAllWindowBuffers();
+    DestroyTask(taskId);
+    DoNamingScreen(NAMING_SCREEN_PLAYER, gSaveBlock2Ptr->playerName,
+                   gSaveBlock2Ptr->playerGender, 0, 0, CB2_NewGame);
+}
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {

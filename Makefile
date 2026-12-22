@@ -403,3 +403,18 @@ $(ROM): $(ELF)
 # Symbol file (`make syms`)
 $(SYM): $(ELF)
 	$(OBJDUMP) -t $< | sort -u | grep -E "^0[2389]" | $(PERL) -p -e 's/^(\w{8}) (\w).{6} \S+\t(\w{8}) (\S+)$$/\1 \2 \3 \4/g' > $@
+
+# Remaking this included file restarts make before map-directory discovery.
+# Adding maps is therefore supported by the ordinary build, not a manual pre-step.
+CAMPAIGN_PACKAGE := $(shell python3 -c 'import json; print(json.load(open("content/campaign.json"))["package"])')
+CAMPAIGN_INPUTS := $(shell find content/$(CAMPAIGN_PACKAGE) -type f) content/campaign.json content/legacy/text.json tools/story/build_campaign.py tools/story/terrain.py tools/story/tile_neighbors.py tools/story/map_composition.py tools/story/designs/vanilla-composition.json
+include content/generated/campaign.mk
+content/generated/campaign.mk: $(CAMPAIGN_INPUTS)
+	python3 tools/story/build_campaign.py
+
+content/generated/campaign.inc content/generated/scripts.inc include/campaign_data.h: content/generated/campaign.mk
+	@test -f $@ || python3 tools/story/build_campaign.py
+
+.PHONY: prove-campaign
+prove-campaign: $(ROM)
+	uv run --with pillow python tools/story/prove_campaign.py --verify --output tools/story/bend/certificates/$(CAMPAIGN_NAMESPACE)

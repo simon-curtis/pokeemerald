@@ -43,21 +43,21 @@
 #define TEMP_FLAGS_END   FLAG_TEMP_1F
 #define NUM_TEMP_FLAGS   (TEMP_FLAGS_END - TEMP_FLAGS_START + 1)
 
-#define FLAG_UNUSED_0x020    0x20 // Unused Flag
-#define FLAG_UNUSED_0x021    0x21 // Unused Flag
-#define FLAG_UNUSED_0x022    0x22 // Unused Flag
-#define FLAG_UNUSED_0x023    0x23 // Unused Flag
-#define FLAG_UNUSED_0x024    0x24 // Unused Flag
-#define FLAG_UNUSED_0x025    0x25 // Unused Flag
-#define FLAG_UNUSED_0x026    0x26 // Unused Flag
-#define FLAG_UNUSED_0x027    0x27 // Unused Flag
-#define FLAG_UNUSED_0x028    0x28 // Unused Flag
-#define FLAG_UNUSED_0x029    0x29 // Unused Flag
-#define FLAG_UNUSED_0x02A    0x2A // Unused Flag
-#define FLAG_UNUSED_0x02B    0x2B // Unused Flag
-#define FLAG_UNUSED_0x02C    0x2C // Unused Flag
-#define FLAG_UNUSED_0x02D    0x2D // Unused Flag
-#define FLAG_UNUSED_0x02E    0x2E // Unused Flag
+#define FLAG_LOOTED_BRENDAN_CUPBOARD 0x20
+#define FLAG_LOOTED_BRENDAN_FRIDGE 0x21
+#define FLAG_LOOTED_MAY_CUPBOARD 0x22
+#define FLAG_LOOTED_MAY_FRIDGE 0x23
+#define FLAG_LOOTED_BRENDAN_MATTRESS 0x24
+#define FLAG_LOOTED_MAY_MATTRESS 0x25
+#define FLAG_LOOTED_OLDALE_DISPLAY 0x26
+#define FLAG_LOOTED_OLDALE_MEDICINE 0x27
+#define FLAG_LOOTED_PETALBURG_HOLIDAY 0x28
+#define FLAG_LOOTED_PETALBURG_BEDSIDE 0x29
+#define FLAG_SEEN_DOWNSTAIRS_DEMON    0x2A // Unused Flag
+#define FLAG_VISITED_VOLCANO_HOUSE    0x2B // Unused Flag
+#define FLAG_HEARD_MAY_READING_BOOK 0x2C
+#define FLAG_POINTLESS_ROUTE101_FLIGHT 0x2D
+#define FLAG_BOUGHT_HEALTH_INSURANCE 0x2E
 #define FLAG_UNUSED_0x02F    0x2F // Unused Flag
 #define FLAG_UNUSED_0x030    0x30 // Unused Flag
 #define FLAG_UNUSED_0x031    0x31 // Unused Flag

@@ -18,6 +18,7 @@
 #include "palette.h"
 #include "international_string_util.h"
 #include "safari_zone.h"
+#include "soulbond.h"
 #include "battle_anim.h"
 #include "data.h"
 #include "pokemon_summary_screen.h"
@@ -512,6 +513,14 @@ static const struct Subsprite sHealthBar_Subsprites_Opponent[] =
         .shape = SPRITE_SHAPE(8x8),
         .size = SPRITE_SIZE(8x8),
         .tileOffset = 8,
+        .priority = 1
+    },
+    {
+        .x = -32,
+        .y = 8,
+        .shape = SPRITE_SHAPE(8x8),
+        .size = SPRITE_SIZE(8x8),
+        .tileOffset = 9,
         .priority = 1
     }
 };
@@ -1969,25 +1978,44 @@ static void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
 
 static void TryAddPokeballIconToHealthbox(u8 healthboxSpriteId, bool8 noStatus)
 {
-    u8 battler, healthBarSpriteId;
+    u8 battler = gSprites[healthboxSpriteId].hMain_Battler;
+    u8 healthBarSpriteId;
+    u8 *tiles;
+    struct Pokemon *mon;
+    u32 gfx;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_WALLY_TUTORIAL)
-        return;
-    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-        return;
-
-    battler = gSprites[healthboxSpriteId].hMain_Battler;
     if (GetBattlerSide(battler) == B_SIDE_PLAYER)
-        return;
-    if (!GetSetPokedexFlag(SpeciesToNationalPokedexNum(GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES)), FLAG_GET_CAUGHT))
         return;
 
     healthBarSpriteId = gSprites[healthboxSpriteId].hMain_HealthBarSpriteId;
+    tiles = (u8 *)(OBJ_VRAM0 + (gSprites[healthBarSpriteId].oam.tileNum + 8) * TILE_SIZE_4BPP);
+    // Clear both markers on every refresh, including excluded battles.
+    CpuFill32(0, tiles, 2 * TILE_SIZE_4BPP);
+    if (gBattleTypeFlags & (BATTLE_TYPE_WALLY_TUTORIAL | BATTLE_TYPE_TRAINER))
+        return;
 
-    if (noStatus)
-        CpuCopy32(GetHealthboxElementGfxPtr(HEALTHBOX_GFX_STATUS_BALL_CAUGHT), (void *)(OBJ_VRAM0 + (gSprites[healthBarSpriteId].oam.tileNum + 8) * TILE_SIZE_4BPP), 32);
-    else
-        CpuFill32(0, (void *)(OBJ_VRAM0 + (gSprites[healthBarSpriteId].oam.tileNum + 8) * TILE_SIZE_4BPP), 32);
+    mon = &gEnemyParty[gBattlerPartyIndexes[battler]];
+    if (noStatus && GetSetPokedexFlag(SpeciesToNationalPokedexNum(GetMonData(mon, MON_DATA_SPECIES)), FLAG_GET_CAUGHT))
+        CpuCopy32(GetHealthboxElementGfxPtr(HEALTHBOX_GFX_STATUS_BALL_CAUGHT), tiles, TILE_SIZE_4BPP);
+
+    if (!SoulbondIsTrackedWildBattle())
+        return;
+
+    // Use the original party species, so Transform cannot change eligibility.
+    // This separate row remains visible when a status ailment covers the dex marker.
+    switch (SoulbondCheckCatch(mon))
+    {
+    case SOULBOND_AREA_CAUGHT:
+        gfx = HEALTHBOX_GFX_STATUS_BALL_FAINTED;
+        break;
+    case SOULBOND_WRONG_SPECIES:
+        gfx = HEALTHBOX_GFX_STATUS_BALL_EMPTY;
+        break;
+    default:
+        gfx = HEALTHBOX_GFX_STATUS_BALL;
+        break;
+    }
+    CpuCopy32(GetHealthboxElementGfxPtr(gfx), tiles + TILE_SIZE_4BPP, TILE_SIZE_4BPP);
 }
 
 static void UpdateStatusIconInHealthbox(u8 healthboxSpriteId)

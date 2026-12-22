@@ -1,27 +1,22 @@
 gText_WouldYouLikeToRestYourPkmn::
-	.string "Hello, and welcome to\n"
-	.string "the POKéMON CENTER.\p"
-	.string "We restore your tired POKéMON\n"
-	.string "to full health.\p"
-	.string "Would you like to rest your POKéMON?$"
+	.string "Welcome to the POKéMON CENTER.\p"
+	.string "Your insurance covers the door.\p"
+	.string "Would you like a quote?$"
 
 gText_IllTakeYourPkmn::
 	.string "Okay, I'll take your POKéMON\n"
 	.string "for a few seconds.$"
 
 gText_RestoredPkmnToFullHealth::
-	.string "Thank you for waiting.\p"
-	.string "We've restored your POKéMON\n"
-	.string "to full health.$"
+	.string "Your surviving POKéMON are healed.\p"
+	.string "We left the others as they were.$"
 
 gText_WeHopeToSeeYouAgain::
 	.string "We hope to see you again!$"
 
 gText_WelcomeCutShort::
-	.string "Hello, and welcome to\n"
-	.string "the POKéMON CENTER.\p"
-	.string "We restore your tired POKéMON\n"
-	.string "to full health.\p"
+	.string "Welcome to the POKéMON CENTER.\p"
+	.string "We heal living POKéMON.\p"
 	.string "Would you like to…$"
 
 gText_NoticesGoldCard::
@@ -49,3 +44,19 @@ gText_ThankYouForWaiting::
 
 gText_WeHopeToSeeYouAgain2::
 	.string "We hope to see you again!$"
+
+gText_PokemonCenterBill::
+	.string "{STR_VAR_1}\p"
+	.string "Status treatment: ¥{STR_VAR_2}\n"
+	.string "Total due: ¥{STR_VAR_3}\p"
+	.string "Payment is required now.\n"
+	.string "Proceed?$"
+
+gText_PokemonCenterDeclinedBill::
+	.string "Of course.\n"
+	.string "Try being injured at home.$"
+
+gText_PokemonCenterCannotPay::
+	.string "Your payment was declined.\p"
+	.string "Please remain ill until your\n"
+	.string "financial situation improves.$"

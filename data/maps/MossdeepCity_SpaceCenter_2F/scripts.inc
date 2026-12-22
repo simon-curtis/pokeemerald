@@ -238,6 +238,7 @@ MossdeepCity_SpaceCenter_2F_EventScript_DoStevenMultiBattle::
 	special DoSpecialTrainerBattle
 	frontier_saveparty
 	special LoadPlayerParty
+	special CheckForPartyWipe
 	switch VAR_RESULT
 	case 1, MossdeepCity_SpaceCenter_2F_EventScript_DefeatedMaxieTabitha
 	fadescreen FADE_TO_BLACK

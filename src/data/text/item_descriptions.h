@@ -112,15 +112,29 @@ static const u8 sFullHealDesc[] = _(
     "status problems of\n"
     "one POKéMON.");
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sReviveDesc[] = _(
+    "A small rock.\n"
+    "Cannot bring back\n"
+    "a dead POKéMON.");
+#else
 static const u8 sReviveDesc[] = _(
     "Revives a fainted\n"
     "POKéMON with half\n"
     "its HP.");
+#endif
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sMaxReviveDesc[] = _(
+    "A larger rock.\n"
+    "Death remains\n"
+    "unimpressed.");
+#else
 static const u8 sMaxReviveDesc[] = _(
     "Revives a fainted\n"
     "POKéMON with all\n"
     "its HP.");
+#endif
 
 static const u8 sFreshWaterDesc[] = _(
     "A mineral water\n"
@@ -157,10 +171,17 @@ static const u8 sHealPowderDesc[] = _(
     "that heals all\n"
     "status problems.");
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sRevivalHerbDesc[] = _(
+    "A bitter herb.\n"
+    "Cannot revive\n"
+    "a dead POKéMON.");
+#else
 static const u8 sRevivalHerbDesc[] = _(
     "A very bitter herb\n"
     "that revives a\n"
     "fainted POKéMON.");
+#endif
 
 static const u8 sEtherDesc[] = _(
     "Restores the PP\n"
@@ -215,10 +236,17 @@ static const u8 sBerryJuiceDesc[] = _(
     "that restores HP\n"
     "by 20 points.");
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sSacredAshDesc[] = _(
+    "Ashes.\n"
+    "You already have\n"
+    "enough of those.");
+#else
 static const u8 sSacredAshDesc[] = _(
     "Fully revives and\n"
     "restores all\n"
     "fainted POKéMON.");
+#endif
 
 // Collectibles
 static const u8 sShoalSaltDesc[] = _(
@@ -256,20 +284,34 @@ static const u8 sHPUpDesc[] = _(
     "Raises the base HP\n"
     "of one POKéMON.");
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sProteinDesc[] = _(
+    "Raises ATTACK.\n"
+    "The fridge looked\n"
+    "at you funny.");
+#else
 static const u8 sProteinDesc[] = _(
     "Raises the base\n"
     "ATTACK stat of one\n"
     "POKéMON.");
+#endif
 
 static const u8 sIronDesc[] = _(
     "Raises the base\n"
     "DEFENSE stat of\n"
     "one POKéMON.");
 
+#if CAMPAIGN_PRANK_MECHANICS
+static const u8 sCarbosDesc[] = _(
+    "Raises SPEED.\n"
+    "The label is\n"
+    "handwritten.");
+#else
 static const u8 sCarbosDesc[] = _(
     "Raises the base\n"
     "SPEED stat of one\n"
     "POKéMON.");
+#endif
 
 static const u8 sCalciumDesc[] = _(
     "Raises the base\n"

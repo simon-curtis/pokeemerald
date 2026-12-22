@@ -3,6 +3,12 @@
 
 #include "sprite.h"
 
+struct Pokemon;
+enum MonInfection { INFECTION_NONE, INFECTION_CHLAMYDIA, INFECTION_AIDS, INFECTION_AIDS_TREATED };
+void TryGivePartyInfection(void);
+bool8 MonHasActiveInfection(const struct Pokemon *mon);
+void TreatPartyInfections(void);
+
 // Property labels for Get(Box)MonData / Set(Box)MonData
 enum {
     MON_DATA_PERSONALITY,
@@ -203,7 +209,9 @@ struct BoxPokemon
     u8 hasSpecies:1;
     u8 isEgg:1;
     u8 blockBoxRS:1; // Unused, but Pokémon Box Ruby & Sapphire will refuse to deposit a Pokémon with this flag set
-    u8 unused:4;
+    u8 isDead:1; // Permanent death; preserved in PC storage and saves.
+    u8 infection:2; // Persistent diagnosis; saved with the boxed mon.
+    u8 unused:1;
     u8 otName[PLAYER_NAME_LENGTH];
     u8 markings;
     u16 checksum;
@@ -391,6 +399,7 @@ extern const u16 gUnionRoomFacilityClasses[];
 extern const struct SpriteTemplate gBattlerSpriteTemplates[];
 extern const s8 gNatureStatTable[][5];
 
+bool8 IsPlayerPartyDead(void);
 void ZeroBoxMonData(struct BoxPokemon *boxMon);
 void ZeroMonData(struct Pokemon *mon);
 void ZeroPlayerPartyMons(void);

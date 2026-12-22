@@ -1634,3 +1634,7 @@ const u16 gTilesetPalettes_UnionRoom[][16] =
 };
 
 const u32 gTilesetTiles_UnionRoom[] = INCGFX_U32("data/tilesets/secondary/union_room/tiles.png", ".4bpp.lz");
+
+// Repacked, unmodified tiles from Petalburg and Mt. Chimney.
+const u32 gTilesetTiles_VolcanoHouse[] = INCBIN_U32("data/tilesets/secondary/volcano_house/tiles.4bpp");
+const u16 gTilesetPalettes_VolcanoHouse[][16] = INCBIN_U16("data/tilesets/secondary/volcano_house/palettes.gbapal");

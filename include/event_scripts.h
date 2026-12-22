@@ -1,6 +1,9 @@
 #ifndef GUARD_EVENT_SCRIPTS_H
 #define GUARD_EVENT_SCRIPTS_H
 
+extern const u8 OldaleTown_EventScript_BirchEvolves[];
+extern const u8 OldaleTown_EventScript_BirchReleased[];
+
 extern const u8 EventScript_TestSignpostMsg[];
 extern const u8 EventScript_TryGetTrainerScript[];
 extern const u8 EventScript_StartTrainerApproach[];

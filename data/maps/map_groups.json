@@ -33,7 +33,9 @@
     "gMapGroup_IndoorRoute113",
     "gMapGroup_IndoorRoute123",
     "gMapGroup_IndoorRoute119",
-    "gMapGroup_IndoorRoute124"
+    "gMapGroup_IndoorRoute124",
+    "gMapGroup_Returns",
+    "gMapGroup_Lowwater"
   ],
   "gMapGroup_TownsAndRoutes": [
     "PetalburgCity",
@@ -99,7 +101,9 @@
     "LittlerootTown_BrendansHouse_2F",
     "LittlerootTown_MaysHouse_1F",
     "LittlerootTown_MaysHouse_2F",
-    "LittlerootTown_ProfessorBirchsLab"
+    "LittlerootTown_ProfessorBirchsLab",
+    "LittlerootTown_PackingHouse",
+    "VolcanoHouse"
   ],
   "gMapGroup_IndoorOldale": [
     "OldaleTown_House1",
@@ -687,5 +691,22 @@
     "SafariZone_Southeast",
     "BattleFrontier_OutsideWest",
     "BattleFrontier_OutsideEast"
+  ],
+  "gMapGroup_Returns": [
+    "Returns_Depot",
+    "Returns_ExitRoad",
+    "Returns_Hushwell",
+    "Returns_Store",
+    "Returns_Registry",
+    "Returns_Absentia"
+  ],
+  "gMapGroup_Lowwater": [
+    "Lowwater_Haven",
+    "Lowwater_Station",
+    "Lowwater_Clinic",
+    "Lowwater_NorthTrack",
+    "Lowwater_Shelter",
+    "Lowwater_WestHouse",
+    "Lowwater_Lodging"
   ]
 }

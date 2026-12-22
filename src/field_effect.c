@@ -1351,6 +1351,20 @@ static void FieldCallback_UseFly(void)
     gFieldCallback = NULL;
 }
 
+// Script-requested displacement using the normal bird and landing effect.
+void StartScriptedFlight(s8 dx, s8 dy)
+{
+    s16 x, y;
+    u8 taskId;
+    PlayerGetDestCoords(&x, &y);
+    SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum,
+                       WARP_ID_NONE, x - MAP_OFFSET + dx, y - MAP_OFFSET + dy);
+    gFieldEffectArguments[0] = PARTY_SIZE;
+    FieldEffectStart(FLDEFF_USE_FLY);
+    taskId = CreateTask(Task_UseFly, 0);
+    gTasks[taskId].data[0] = 1;
+}
+
 static void Task_UseFly(u8 taskId)
 {
     struct Task *task;
@@ -1853,8 +1867,11 @@ static bool8 WaterfallFieldEffect_ShowMon(struct Task *task, struct ObjectEvent 
     if (!ObjectEventIsMovementOverridden(objectEvent))
     {
         ObjectEventClearHeldMovementIfFinished(objectEvent);
-        gFieldEffectArguments[0] = task->tMonId;
-        FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
+        if (task->tMonId != PARTY_SIZE)
+        {
+            gFieldEffectArguments[0] = task->tMonId;
+            FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
+        }
         task->tState++;
     }
     return FALSE;
@@ -3204,8 +3221,11 @@ static void FlyOutFieldEffect_ShowMon(struct Task *task)
     if (ObjectEventClearHeldMovementIfFinished(objectEvent))
     {
         task->tState++;
-        gFieldEffectArguments[0] = task->tMonId;
-        FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
+        if (task->tMonId != PARTY_SIZE)
+        {
+            gFieldEffectArguments[0] = task->tMonId;
+            FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
+        }
     }
 }
 

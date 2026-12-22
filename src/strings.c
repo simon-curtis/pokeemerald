@@ -1,4 +1,5 @@
 #include "global.h"
+#include "campaign_rules.h"
 #include "strings.h"
 #include "battle_pyramid_bag.h"
 #include "item_menu.h"
@@ -97,7 +98,7 @@ const u8 gText_DefaultNameLillie[] = _("LILLIE");
 const u8 gText_DefaultNameTerra[] = _("TERRA");
 const u8 gText_DefaultNameLucy[] = _("LUCY");
 const u8 gText_DefaultNameHalie[] = _("HALIE");
-const u8 gText_ThisIsAPokemon[] = _("This is what we call a “POKéMON.”{PAUSE 96}\p");
+const u8 gText_ThisIsAPokemon[] = _("This is LOTAD.{PAUSE 96}\p");
 const u8 gText_5MarksPokemon[] = _("????? POKéMON");
 const u8 gText_UnkHeight[] = _("{CLEAR_TO 12}??'??”");
 const u8 gText_UnkWeight[] = _("????.? lbs.");
@@ -174,8 +175,8 @@ const u8 gText_Level[] = _("Lv. ");
 const u8 gText_IdNumberSlash[] = _("IDNo. /"); // Unused
 const u8 gText_Name[] = _("NAME");
 const u8 gText_IDNumber[] = _("IDNo.");
-const u8 gText_BirchInTrouble[] = _("PROF. BIRCH is in trouble!\nRelease a POKéMON and rescue him!");
-const u8 gText_ConfirmStarterChoice[] = _("Do you choose this POKéMON?");
+
+const u8 gText_ConfirmStarterChoice[] = _("Take this POKéMON out?");
 const u8 gText_Pokemon4[] = _("POKéMON"); // Unused
 const u8 gText_FlyToWhere[] = _("FLY to where?");
 const u8 gMenuText_Use[] = _("USE");
@@ -839,16 +840,48 @@ const u8 gText_B4F[] = _("B4F");
 const u8 gText_Rooftop[] = _("ROOFTOP");
 const u8 gText_ElevatorNowOn[] = _("Now on:");
 const u8 gText_BP[] = _("BP");
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_EnergyPowder50[] = _("COKE{CLEAR_TO 114}{FONT_SMALL}50");
+#else
 const u8 gText_EnergyPowder50[] = _("ENERGYPOWDER{CLEAR_TO 114}{FONT_SMALL}50");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_EnergyRoot80[] = _("WEED{CLEAR_TO 114}{FONT_SMALL}80");
+#else
 const u8 gText_EnergyRoot80[] = _("ENERGY ROOT{CLEAR_TO 114}{FONT_SMALL}80");
+#endif
 const u8 gText_HealPowder50[] = _("HEAL POWDER{CLEAR_TO 114}{FONT_SMALL}50");
 const u8 gText_RevivalHerb300[] = _("REVIVAL HERB{CLEAR_TO 108}{FONT_SMALL}300");
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Protein1000[] = _("ROIDS{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_Protein1000[] = _("PROTEIN{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Iron1000[] = _("PCP{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_Iron1000[] = _("IRON{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Carbos1000[] = _("METH{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_Carbos1000[] = _("CARBOS{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Calcium1000[] = _("LSD{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_Calcium1000[] = _("CALCIUM{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Zinc1000[] = _("SHROOMS{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_Zinc1000[] = _("ZINC{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_HPUp1000[] = _("KETAMINE{CLEAR_TO 99}{FONT_SMALL}1,000");
+#else
 const u8 gText_HPUp1000[] = _("HP UP{CLEAR_TO 99}{FONT_SMALL}1,000");
+#endif
 const u8 gText_PPUp3000[] = _("PP UP{CLEAR_TO 99}{FONT_SMALL}3,000");
 const u8 gText_RankingHall[] = _("RANKING HALL");
 const u8 gText_ExchangeService[] = _("EXCHANGE SERVICE");
@@ -1151,12 +1184,36 @@ const u8 gText_SnorlaxDoll128BP[] = _("SNORLAX DOLL{CLEAR_TO 88}128BP");
 const u8 gText_VenusaurDoll256BP[] = _("VENUSAUR DOLL{CLEAR_TO 88}256BP");
 const u8 gText_CharizardDoll256BP[] = _("CHARIZARD DOLL{CLEAR_TO 88}256BP");
 const u8 gText_BlastoiseDoll256BP[] = _("BLASTOISE DOLL{CLEAR_TO 88}256BP");
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Protein1BP[] = _("ROIDS{CLEAR_TO 100}1BP");
+#else
 const u8 gText_Protein1BP[] = _("PROTEIN{CLEAR_TO 100}1BP");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Calcium1BP[] = _("LSD{CLEAR_TO 100}1BP");
+#else
 const u8 gText_Calcium1BP[] = _("CALCIUM{CLEAR_TO 100}1BP");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Iron1BP[] = _("PCP{CLEAR_TO 100}1BP");
+#else
 const u8 gText_Iron1BP[] = _("IRON{CLEAR_TO 100}1BP");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Zinc1BP[] = _("SHROOMS{CLEAR_TO 100}1BP");
+#else
 const u8 gText_Zinc1BP[] = _("ZINC{CLEAR_TO 100}1BP");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_Carbos1BP[] = _("METH{CLEAR_TO 100}1BP");
+#else
 const u8 gText_Carbos1BP[] = _("CARBOS{CLEAR_TO 100}1BP");
+#endif
+#if CAMPAIGN_PRANK_MECHANICS
+const u8 gText_HpUp1BP[] = _("KETAMINE{CLEAR_TO 100}1BP");
+#else
 const u8 gText_HpUp1BP[] = _("HP UP{CLEAR_TO 100}1BP");
+#endif
 const u8 gText_Leftovers48BP[] = _("LEFTOVERS{CLEAR_TO 94}48BP");
 const u8 gText_WhiteHerb48BP[] = _("WHITE HERB{CLEAR_TO 94}48BP");
 const u8 gText_QuickClaw48BP[] = _("QUICK CLAW{CLEAR_TO 94}48BP");
@@ -1186,7 +1243,7 @@ const u8 gText_PsychUp48BP[] = _("PSYCH UP{CLEAR_TO 78}48BP");
 const u8 gText_IcePunch48BP[] = _("ICE PUNCH{CLEAR_TO 78}48BP");
 const u8 gText_ThunderPunch48BP[] = _("THUNDERPUNCH{CLEAR_TO 78}48BP");
 const u8 gText_FirePunch48BP[] = _("FIRE PUNCH{CLEAR_TO 78}48BP");
-const u8 gText_PkmnFainted_FldPsn[] = _("{STR_VAR_1} fainted…\p\n");
+const u8 gText_PkmnFainted_FldPsn[] = _("{STR_VAR_1} died…\p\n");
 const u8 gText_Marco[] = _("MARCO");
 const u8 gText_TrainerCardName[] = _("NAME: ");
 const u8 gText_TrainerCardIDNo[] = _("IDNo.");

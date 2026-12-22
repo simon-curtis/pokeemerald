@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_setup.h"
+#include "constants/region_map_sections.h"
 #include "battle_transition.h"
 #include "main.h"
 #include "task.h"
@@ -921,6 +922,10 @@ static void CB2_GiveStarter(void)
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
     ScriptGiveMon(starterMon, 5, ITEM_NONE, 0, 0, 0);
+    {
+        u8 metLocation = MAPSEC_LITTLEROOT_TOWN;
+        SetMonData(&gPlayerParty[0], MON_DATA_MET_LOCATION, &metLocation);
+    }
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);

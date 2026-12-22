@@ -1,4 +1,5 @@
 #include "global.h"
+#include "soulbond.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
@@ -71,11 +72,11 @@ static const u8 sText_AvoidedDamage[] = _("{B_DEF_NAME_WITH_PREFIX} avoided\ndam
 static const u8 sText_PkmnMakesGroundMiss[] = _("{B_DEF_NAME_WITH_PREFIX} makes GROUND\nmoves miss with {B_DEF_ABILITY}!");
 static const u8 sText_PkmnAvoidedAttack[] = _("{B_DEF_NAME_WITH_PREFIX} avoided\nthe attack!");
 static const u8 sText_ItDoesntAffect[] = _("It doesn't affect\n{B_DEF_NAME_WITH_PREFIX}…");
-static const u8 sText_AttackerFainted[] = _("{B_ATK_NAME_WITH_PREFIX}\nfainted!\p");
-static const u8 sText_TargetFainted[] = _("{B_DEF_NAME_WITH_PREFIX}\nfainted!\p");
+static const u8 sText_AttackerFainted[] = _("{B_ATK_NAME_WITH_PREFIX}\ndied!\p");
+static const u8 sText_TargetFainted[] = _("{B_DEF_NAME_WITH_PREFIX}\ndied!\p");
 static const u8 sText_PlayerGotMoney[] = _("{B_PLAYER_NAME} got ¥{B_BUFF1}\nfor winning!\p");
-static const u8 sText_PlayerWhiteout[] = _("{B_PLAYER_NAME} is out of\nusable POKéMON!\p");
-static const u8 sText_PlayerWhiteout2[] = _("{B_PLAYER_NAME} whited out!{PAUSE_UNTIL_PRESS}");
+static const u8 sText_PlayerWhiteout[] = _("{B_PLAYER_NAME} is out of\nliving POKéMON!\p");
+static const u8 sText_PlayerWhiteout2[] = _("The run is over.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_PreventsEscape[] = _("{B_SCR_ACTIVE_NAME_WITH_PREFIX} prevents\nescape with {B_SCR_ACTIVE_ABILITY}!\p");
 static const u8 sText_CantEscape2[] = _("Can't escape!\p");
 static const u8 sText_AttackerCantEscape[] = _("{B_ATK_NAME_WITH_PREFIX} can't escape!");
@@ -356,7 +357,7 @@ static const u8 sText_CoinsScattered[] = _("Coins scattered everywhere!");
 static const u8 sText_TooWeakForSubstitute[] = _("It was too weak to make\na SUBSTITUTE!");
 static const u8 sText_SharedPain[] = _("The battlers shared\ntheir pain!");
 static const u8 sText_BellChimed[] = _("A bell chimed!");
-static const u8 sText_FaintInThree[] = _("All affected POKéMON will\nfaint in three turns!");
+static const u8 sText_FaintInThree[] = _("All affected POKéMON will\ndie in three turns!");
 static const u8 sText_NoPPLeft[] = _("There's no PP left for\nthis move!\p");
 static const u8 sText_ButNoPPLeft[] = _("But there was no PP left\nfor the move!");
 static const u8 sText_PkmnIgnoresAsleep[] = _("{B_ATK_NAME_WITH_PREFIX} ignored\norders while asleep!");
@@ -514,6 +515,9 @@ static const u8 sText_Trainer2WinText[];
 static const u8 sText_TwoInGameTrainersDefeated[];
 static const u8 sText_Trainer2LoseText[];
 
+static const u8 sText_OnlyJoking[] = _("Only joking.");
+static const u8 sText_DynamiteBall[] = _("whoops! That was dynamite");
+
 const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT - BATTLESTRINGS_TABLE_START] =
 {
     [STRINGID_TRAINER1LOSETEXT - BATTLESTRINGS_TABLE_START] = sText_Trainer1LoseText,
@@ -535,6 +539,10 @@ const u8 *const gBattleStringsTable[BATTLESTRINGS_COUNT - BATTLESTRINGS_TABLE_ST
     [STRINGID_ATTACKERFAINTED - BATTLESTRINGS_TABLE_START] = sText_AttackerFainted,
     [STRINGID_TARGETFAINTED - BATTLESTRINGS_TABLE_START] = sText_TargetFainted,
     [STRINGID_PLAYERGOTMONEY - BATTLESTRINGS_TABLE_START] = sText_PlayerGotMoney,
+    [STRINGID_ONLYJOKING - BATTLESTRINGS_TABLE_START] = sText_OnlyJoking,
+    [STRINGID_DYNAMITEBALL - BATTLESTRINGS_TABLE_START] = sText_DynamiteBall,
+    [STRINGID_SOULBOND_WRONG_SPECIES - BATTLESTRINGS_TABLE_START] = gText_SoulbondWrongSpecies,
+    [STRINGID_SOULBOND_AREA_CAUGHT - BATTLESTRINGS_TABLE_START] = gText_SoulbondAreaCaught,
     [STRINGID_PLAYERWHITEOUT - BATTLESTRINGS_TABLE_START] = sText_PlayerWhiteout,
     [STRINGID_PLAYERWHITEOUT2 - BATTLESTRINGS_TABLE_START] = sText_PlayerWhiteout2,
     [STRINGID_PREVENTSESCAPE - BATTLESTRINGS_TABLE_START] = sText_PreventsEscape,
@@ -2245,6 +2253,17 @@ void BufferStringBattle(u16 stringID)
         break;
     }
 
+    if (stringID == STRINGID_ATTACKERFAINTED || stringID == STRINGID_TARGETFAINTED)
+    {
+        u8 battler = stringID == STRINGID_ATTACKERFAINTED ? gBattlerAttacker : gBattlerTarget;
+        if (GetBattlerSide(battler) == B_SIDE_PLAYER
+            && !(gBattleTypeFlags & (BATTLE_TYPE_RECORDED | BATTLE_TYPE_WALLY_TUTORIAL))
+            && !((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && (GetBattlerPosition(battler) & BIT_FLANK)))
+        {
+            SoulbondFormatDeathNotice(gDisplayedStringBattle, &gPlayerParty[gBattlerPartyIndexes[battler]].box, TRUE);
+            return;
+        }
+    }
     BattleStringExpandPlaceholdersToDisplayedString(stringPtr);
 }
 

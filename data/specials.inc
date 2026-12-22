@@ -540,3 +540,19 @@ gSpecials::
 	def_special RemoveRecordsWindow
 	def_special CloseDeptStoreElevatorWindow
 	def_special TrySetBattleTowerLinkType
+	def_special BufferPokemonCenterBill
+	def_special TryPayPokemonCenterBill
+	def_special TryStealHouseMoney
+	def_special BirchHatchScene
+	def_special BirchEvolutionScene
+	def_special BirchReleaseScene
+	def_special DownstairsDemonScare
+	def_special CheckForPartyWipe
+	def_special StartPointlessRoute101Flight
+	def_special ShowInsuranceTerms
+
+	def_special GiveBirchFromEgg
+
+	def_special TreatPartyInfections
+
+	def_special StoryCheckRoomCheckpoint

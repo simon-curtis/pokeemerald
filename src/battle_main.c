@@ -1,4 +1,5 @@
 #include "global.h"
+#include "soulbond.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_ai_script_commands.h"
@@ -3018,6 +3019,7 @@ void BeginBattleIntroDummy(void)
 
 void BeginBattleIntro(void)
 {
+    SoulbondRecordEncounter();
     BattleStartClearSetData();
     gBattleCommunication[1] = 0;
     gBattleMainFunc = BattleIntroGetMonsData;
@@ -3847,6 +3849,21 @@ static void TryDoEventsBeforeFirstTurn(void)
     if (gBattleControllerExecFlags)
         return;
 
+    // The first rival's opening is a prop: replace it before either side acts.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+        && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
+        && (gTrainerBattleOpponent_A == TRAINER_MAY_ROUTE_103_TREECKO
+            || gTrainerBattleOpponent_A == TRAINER_MAY_ROUTE_103_TORCHIC
+            || gTrainerBattleOpponent_A == TRAINER_MAY_ROUTE_103_MUDKIP
+            || gTrainerBattleOpponent_A == TRAINER_BRENDAN_ROUTE_103_TREECKO
+            || gTrainerBattleOpponent_A == TRAINER_BRENDAN_ROUTE_103_TORCHIC
+            || gTrainerBattleOpponent_A == TRAINER_BRENDAN_ROUTE_103_MUDKIP)
+        && gBattleMons[1].species == SPECIES_MEWTWO)
+    {
+        BattleScriptExecute(BattleScript_RivalOnlyJoking);
+        return;
+    }
+
     if (gBattleStruct->switchInAbilitiesCounter == 0)
     {
         for (i = 0; i < gBattlersCount; i++)
@@ -4266,6 +4283,16 @@ static void HandleTurnActionSelectionState(void)
                     MarkBattlerForControllerExec(gActiveBattler);
                     break;
                 case B_ACTION_SAFARI_BALL:
+                    i = SoulbondCheckCatch(&gEnemyParty[gBattlerPartyIndexes[BATTLE_OPPOSITE(gActiveBattler)]]);
+                    if (i != SOULBOND_CATCH_ALLOWED)
+                    {
+                        gSelectionBattleScripts[gActiveBattler] = i == SOULBOND_AREA_CAUGHT
+                            ? BattleScript_SelectSoulbondAreaCaught : BattleScript_SelectSoulbondWrongSpecies;
+                        gBattleCommunication[gActiveBattler] = STATE_SELECTION_SCRIPT;
+                        *(gBattleStruct->selectionScriptFinished + gActiveBattler) = FALSE;
+                        *(gBattleStruct->stateIdAfterSelScript + gActiveBattler) = STATE_BEFORE_ACTION_CHOSEN;
+                        return;
+                    }
                     if (IsPlayerPartyAndPokemonStorageFull())
                     {
                         gSelectionBattleScripts[gActiveBattler] = BattleScript_PrintFullBox;
@@ -5216,8 +5243,20 @@ static void WaitForEvoSceneToFinish(void)
 
 static void ReturnFromBattleToOverworld(void)
 {
+    // Includes the rescue and rival battles, which normally bypass whiteout.
+    // Steven uses a temporary party; check the full party after script restoration.
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_RECORDED | BATTLE_TYPE_WALLY_TUTORIAL))
+     && !((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER)
+          && gPartnerTrainerId == TRAINER_STEVEN_PARTNER)
+     && IsPlayerPartyDead())
+    {
+        DoSoftReset();
+        return;
+    }
+
     if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
     {
+        TryGivePartyInfection();
         RandomlyGivePartyPokerus(gPlayerParty);
         PartySpreadPokerus(gPlayerParty);
     }

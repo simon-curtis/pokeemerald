@@ -1,4 +1,5 @@
 #include "global.h"
+#include "money.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_tower.h"
@@ -4267,4 +4268,34 @@ void SetPlayerGotFirstFans(void)
 u8 Script_TryGainNewFanFromCounter(void)
 {
     return TryGainNewFanFromCounter(gSpecialVar_0x8004);
+}
+
+// 0: already emptied/invalid, 1: paid, 2: wallet cannot fit the whole stash.
+// Flags live in the normal save block, so leaving the map does not refill it.
+u16 TryStealHouseMoney(void)
+{
+    static const struct { u16 flag; u16 amount; } stashes[] =
+    {
+        { FLAG_LOOTED_BRENDAN_CUPBOARD, 250 },
+        { FLAG_LOOTED_BRENDAN_FRIDGE, 100 },
+        { FLAG_LOOTED_MAY_CUPBOARD, 350 },
+        { FLAG_LOOTED_MAY_FRIDGE, 150 },
+        { FLAG_LOOTED_BRENDAN_MATTRESS, 200 },
+        { FLAG_LOOTED_MAY_MATTRESS, 300 },
+        { FLAG_LOOTED_OLDALE_DISPLAY, 450 },
+        { FLAG_LOOTED_OLDALE_MEDICINE, 550 },
+        { FLAG_LOOTED_PETALBURG_HOLIDAY, 400 },
+        { FLAG_LOOTED_PETALBURG_BEDSIDE, 250 },
+    };
+    u16 index = gSpecialVar_0x8005;
+    u32 money;
+    if (index >= ARRAY_COUNT(stashes) || FlagGet(stashes[index].flag))
+        return 0;
+    money = GetMoney(&gSaveBlock1Ptr->money);
+    if (money > 999999 - stashes[index].amount)
+        return 2;
+    AddMoney(&gSaveBlock1Ptr->money, stashes[index].amount);
+    FlagSet(stashes[index].flag);
+    ConvertIntToDecimalStringN(gStringVar1, stashes[index].amount, STR_CONV_MODE_LEFT_ALIGN, 3);
+    return 1;
 }

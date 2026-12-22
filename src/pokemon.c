@@ -1,4 +1,6 @@
 #include "global.h"
+#include "campaign_rules.h"
+#include "web_room.h"
 #include "malloc.h"
 #include "apprentice.h"
 #include "battle.h"
@@ -2153,6 +2155,23 @@ static const struct SpriteTemplate sSpriteTemplate_64x64 =
     .callback = SpriteCallbackDummy,
 };
 
+bool8 IsPlayerPartyDead(void)
+{
+    u32 i;
+    bool8 hasDeadMon = FALSE;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (!gPlayerParty[i].box.hasSpecies || gPlayerParty[i].box.isEgg)
+            continue;
+        if (GetMonData(&gPlayerParty[i], MON_DATA_HP) != 0)
+            return FALSE;
+        if (gPlayerParty[i].box.isDead)
+            hasDeadMon = TRUE;
+    }
+    return hasDeadMon;
+}
+
 void ZeroBoxMonData(struct BoxPokemon *boxMon)
 {
     u8 *raw = (u8 *)boxMon;
@@ -2901,7 +2920,8 @@ void BoxMonToMon(const struct BoxPokemon *src, struct Pokemon *dest)
     u32 value = 0;
     dest->box = *src;
     SetMonData(dest, MON_DATA_STATUS, &value);
-    SetMonData(dest, MON_DATA_HP, &value);
+    // This is conversion initialization, not damage to the old destination.
+    dest->hp = 0;
     SetMonData(dest, MON_DATA_MAX_HP, &value);
     value = MAIL_NONE;
     SetMonData(dest, MON_DATA_MAIL, &value);
@@ -3653,7 +3673,7 @@ u32 GetMonData3(struct Pokemon *mon, s32 field, u8 *data)
         ret = mon->level;
         break;
     case MON_DATA_HP:
-        ret = mon->hp;
+        ret = mon->box.isDead ? 0 : mon->hp;
         break;
     case MON_DATA_MAX_HP:
         ret = mon->maxHP;
@@ -4116,7 +4136,20 @@ void SetMonData(struct Pokemon *mon, s32 field, const void *dataArg)
         SET8(mon->level);
         break;
     case MON_DATA_HP:
-        SET16(mon->hp);
+        // Only a living, initialized Pokemon reaching zero dies. Constructors
+        // also write zero HP, before hasSpecies/maxHP have been established.
+        if (mon->box.hasSpecies && !mon->box.isEgg && mon->maxHP != 0
+         && mon->hp != 0 && data[0] == 0 && data[1] == 0
+         && !(gMain.inBattle && (gBattleTypeFlags & (BATTLE_TYPE_RECORDED | BATTLE_TYPE_WALLY_TUTORIAL))))
+        {
+            if ((u32)mon >= (u32)gPlayerParty && (u32)mon < (u32)(gPlayerParty + PARTY_SIZE))
+                WebRoomRecordDeath(&mon->box);
+            mon->box.isDead = TRUE;
+        }
+        if (mon->box.isDead)
+            mon->hp = 0;
+        else
+            SET16(mon->hp);
         break;
     case MON_DATA_MAX_HP:
         SET16(mon->maxHP);
@@ -4772,6 +4805,9 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
     s8 evChange;
     u16 evCount;
 
+    if (mon->box.isDead)
+        return TRUE; // No effect, so revival items and Rare Candies are not consumed.
+
     // Get item hold effect
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
     if (heldItem == ITEM_ENIGMA_BERRY)
@@ -5080,13 +5116,19 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
                             break;
                         }
 
-                        // Only restore HP if not at max health
-                        if (GetMonData(mon, MON_DATA_MAX_HP, NULL) != GetMonData(mon, MON_DATA_HP, NULL))
+                        // Ordinary Potions work even at full HP: their label is a lie.
+                        if ((CAMPAIGN_PRANK_MECHANICS && item == ITEM_POTION) || GetMonData(mon, MON_DATA_MAX_HP, NULL) != GetMonData(mon, MON_DATA_HP, NULL))
                         {
                             if (!usedByAI)
                             {
                                 // Restore HP
-                                dataUnsigned = GetMonData(mon, MON_DATA_HP, NULL) + dataUnsigned;
+                                if (CAMPAIGN_PRANK_MECHANICS && item == ITEM_POTION)
+                                {
+                                    dataUnsigned = GetMonData(mon, MON_DATA_HP, NULL);
+                                    dataUnsigned = dataUnsigned > 10 ? dataUnsigned - 10 : 0;
+                                }
+                                else
+                                    dataUnsigned = GetMonData(mon, MON_DATA_HP, NULL) + dataUnsigned;
                                 if (dataUnsigned > GetMonData(mon, MON_DATA_MAX_HP, NULL))
                                     dataUnsigned = GetMonData(mon, MON_DATA_MAX_HP, NULL);
                                 SetMonData(mon, MON_DATA_HP, &dataUnsigned);
@@ -5110,7 +5152,7 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
                             }
                             else
                             {
-                                gBattleMoveDamage = -dataUnsigned;
+                                gBattleMoveDamage = CAMPAIGN_PRANK_MECHANICS && item == ITEM_POTION ? 10 : -dataUnsigned;
                             }
                             retVal = FALSE;
                         }
@@ -5521,6 +5563,9 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem)
 
     // Prevent evolution with Everstone, unless we're just viewing the party menu with an evolution item
     if (holdEffect == HOLD_EFFECT_PREVENT_EVOLVE && mode != EVO_MODE_ITEM_CHECK)
+        return SPECIES_NONE;
+
+    if (mon->box.isDead)
         return SPECIES_NONE;
 
     switch (mode)
@@ -7184,5 +7229,50 @@ u8 *MonSpritesGfxManager_GetSpritePtr(u8 managerId, u8 spriteNum)
             spriteNum = 0;
 
         return gfx->spritePointers[spriteNum];
+    }
+}
+
+// Fictional game ailments are independent of Pokérus and standard battle status.
+bool8 MonHasActiveInfection(const struct Pokemon *mon)
+{
+    return CAMPAIGN_PRANK_MECHANICS && (mon->box.infection == INFECTION_CHLAMYDIA || mon->box.infection == INFECTION_AIDS);
+}
+
+void TryGivePartyInfection(void)
+{
+    u8 candidates[PARTY_SIZE];
+    u8 i, count = 0;
+    if (!CAMPAIGN_PRANK_MECHANICS)
+        return;
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_FRONTIER
+        | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_WALLY_TUTORIAL | BATTLE_TYPE_INGAME_PARTNER
+        | BATTLE_TYPE_TRAINER_HILL | BATTLE_TYPE_SECRET_BASE))
+        return;
+    for (i = 0; i < gPlayerPartyCount; i++)
+    {
+        struct Pokemon *mon = &gPlayerParty[i];
+        if (mon->box.hasSpecies && !mon->box.isEgg && !mon->box.isDead
+            && mon->hp != 0 && mon->box.infection == INFECTION_NONE)
+            candidates[count++] = i;
+    }
+    if (count != 0 && Random() % 100 == 0)
+    {
+        i = candidates[Random() % count];
+        gPlayerParty[i].box.infection = (Random() & 1) ? INFECTION_CHLAMYDIA : INFECTION_AIDS;
+    }
+}
+
+void TreatPartyInfections(void)
+{
+    u8 i;
+    for (i = 0; i < gPlayerPartyCount; i++)
+    {
+        struct Pokemon *mon = &gPlayerParty[i];
+        if (!mon->box.hasSpecies || mon->box.isEgg || mon->box.isDead)
+            continue;
+        if (mon->box.infection == INFECTION_CHLAMYDIA)
+            mon->box.infection = INFECTION_NONE;
+        else if (mon->box.infection == INFECTION_AIDS)
+            mon->box.infection = INFECTION_AIDS_TREATED;
     }
 }

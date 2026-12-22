@@ -1,5 +1,6 @@
 #include "global.h"
 #include "item_use.h"
+#include "soulbond.h"
 #include "battle.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
@@ -937,6 +938,14 @@ void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
 
 void ItemUseInBattle_PokeBall(u8 taskId)
 {
+    u8 rule = SoulbondCheckCatch(&gEnemyParty[gBattlerPartyIndexes[BATTLE_OPPOSITE(gBattlerInMenuId)]]);
+    if (rule != SOULBOND_CATCH_ALLOWED)
+    {
+        DisplayItemMessage(taskId, FONT_NORMAL,
+            rule == SOULBOND_AREA_CAUGHT ? gText_SoulbondAreaCaught : gText_SoulbondWrongSpecies,
+            CloseItemMessage);
+        return;
+    }
     if (IsPlayerPartyAndPokemonStorageFull() == FALSE) // have room for mon?
     {
         RemoveBagItem(gSpecialVar_ItemId, 1);

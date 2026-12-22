@@ -403,7 +403,11 @@ const struct Item gItems[] =
 
     [ITEM_ENERGY_POWDER] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("COKE"),
+#else
         .name = _("ENERGYPOWDER"),
+#endif
         .itemId = ITEM_ENERGY_POWDER,
         .price = 500,
         .description = sEnergyPowderDesc,
@@ -416,7 +420,11 @@ const struct Item gItems[] =
 
     [ITEM_ENERGY_ROOT] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("WEED"),
+#else
         .name = _("ENERGY ROOT"),
+#endif
         .itemId = ITEM_ENERGY_ROOT,
         .price = 800,
         .description = sEnergyRootDesc,
@@ -804,7 +812,11 @@ const struct Item gItems[] =
 
     [ITEM_HP_UP] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("KETAMINE"),
+#else
         .name = _("HP UP"),
+#endif
         .itemId = ITEM_HP_UP,
         .price = 9800,
         .description = sHPUpDesc,
@@ -815,7 +827,11 @@ const struct Item gItems[] =
 
     [ITEM_PROTEIN] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("ROIDS"),
+#else
         .name = _("PROTEIN"),
+#endif
         .itemId = ITEM_PROTEIN,
         .price = 9800,
         .description = sProteinDesc,
@@ -826,7 +842,11 @@ const struct Item gItems[] =
 
     [ITEM_IRON] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("PCP"),
+#else
         .name = _("IRON"),
+#endif
         .itemId = ITEM_IRON,
         .price = 9800,
         .description = sIronDesc,
@@ -837,7 +857,11 @@ const struct Item gItems[] =
 
     [ITEM_CARBOS] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("METH"),
+#else
         .name = _("CARBOS"),
+#endif
         .itemId = ITEM_CARBOS,
         .price = 9800,
         .description = sCarbosDesc,
@@ -848,7 +872,11 @@ const struct Item gItems[] =
 
     [ITEM_CALCIUM] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("LSD"),
+#else
         .name = _("CALCIUM"),
+#endif
         .itemId = ITEM_CALCIUM,
         .price = 9800,
         .description = sCalciumDesc,
@@ -881,7 +909,11 @@ const struct Item gItems[] =
 
     [ITEM_ZINC] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("SHROOMS"),
+#else
         .name = _("ZINC"),
+#endif
         .itemId = ITEM_ZINC,
         .price = 9800,
         .description = sZincDesc,
@@ -916,7 +948,11 @@ const struct Item gItems[] =
 
     [ITEM_GUARD_SPEC] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("XANAX"),
+#else
         .name = _("GUARD SPEC."),
+#endif
         .itemId = ITEM_GUARD_SPEC,
         .price = 700,
         .description = sGuardSpecDesc,
@@ -929,7 +965,11 @@ const struct Item gItems[] =
 
     [ITEM_DIRE_HIT] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("CRACK"),
+#else
         .name = _("DIRE HIT"),
+#endif
         .itemId = ITEM_DIRE_HIT,
         .price = 650,
         .description = sDireHitDesc,
@@ -942,7 +982,11 @@ const struct Item gItems[] =
 
     [ITEM_X_ATTACK] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("BATH SALTS"),
+#else
         .name = _("X ATTACK"),
+#endif
         .itemId = ITEM_X_ATTACK,
         .price = 500,
         .description = sXAttackDesc,
@@ -955,7 +999,11 @@ const struct Item gItems[] =
 
     [ITEM_X_DEFEND] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("VALIUM"),
+#else
         .name = _("X DEFEND"),
+#endif
         .itemId = ITEM_X_DEFEND,
         .price = 550,
         .description = sXDefendDesc,
@@ -968,7 +1016,11 @@ const struct Item gItems[] =
 
     [ITEM_X_SPEED] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("SPEED"),
+#else
         .name = _("X SPEED"),
+#endif
         .itemId = ITEM_X_SPEED,
         .price = 350,
         .description = sXSpeedDesc,
@@ -981,7 +1033,11 @@ const struct Item gItems[] =
 
     [ITEM_X_ACCURACY] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("ADDERALL"),
+#else
         .name = _("X ACCURACY"),
+#endif
         .itemId = ITEM_X_ACCURACY,
         .price = 950,
         .description = sXAccuracyDesc,
@@ -994,7 +1050,11 @@ const struct Item gItems[] =
 
     [ITEM_X_SPECIAL] =
     {
+        #if CAMPAIGN_PRANK_MECHANICS
+        .name = _("MDMA"),
+#else
         .name = _("X SPECIAL"),
+#endif
         .itemId = ITEM_X_SPECIAL,
         .price = 350,
         .description = sXSpecialDesc,

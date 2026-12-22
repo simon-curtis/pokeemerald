@@ -1,4 +1,5 @@
 #include "global.h"
+#include "campaign_data.h"
 #include "pokemon.h"
 #include "egg_hatch.h"
 #include "pokedex.h"
@@ -33,6 +34,7 @@
 #include "naming_screen.h"
 #include "pokemon_storage_system.h"
 #include "field_screen_effect.h"
+#include "field_effect.h"
 #include "trade.h"
 #include "data.h"
 #include "battle.h" // to get rid of later
@@ -45,6 +47,12 @@
 
 #define EGG_X (DISPLAY_WIDTH / 2)
 #define EGG_Y (DISPLAY_HEIGHT / 2 - 5)
+
+enum { BIRCH_SCENE_NONE, BIRCH_SCENE_HATCH, BIRCH_SCENE_EVOLVE, BIRCH_SCENE_RELEASE };
+static EWRAM_DATA u8 sBirchSceneMode = BIRCH_SCENE_NONE;
+static void CB2_BirchLifecycle(void);
+static void FinishEggHatchScene(void);
+static void StartEggHatchScene(void);
 
 struct EggHatchData
 {
@@ -471,6 +479,30 @@ static void VBlankCB_EggHatch(void)
 
 void EggHatch(void)
 {
+    sBirchSceneMode = BIRCH_SCENE_NONE;
+    StartEggHatchScene();
+}
+
+void BirchHatchScene(void)
+{
+    sBirchSceneMode = BIRCH_SCENE_HATCH;
+    StartEggHatchScene();
+}
+
+void BirchEvolutionScene(void)
+{
+    sBirchSceneMode = BIRCH_SCENE_EVOLVE;
+    StartEggHatchScene();
+}
+
+void BirchReleaseScene(void)
+{
+    sBirchSceneMode = BIRCH_SCENE_RELEASE;
+    StartEggHatchScene();
+}
+
+static void StartEggHatchScene(void)
+{
     LockPlayerFieldControls();
     CreateTask(Task_EggHatch, 10);
     FadeScreen(FADE_TO_BLACK, 0);
@@ -496,7 +528,7 @@ static void CB2_LoadEggHatch(void)
 
         sEggHatchData = Alloc(sizeof(*sEggHatchData));
         AllocateMonSpritesGfx();
-        sEggHatchData->eggPartyId = gSpecialVar_0x8004;
+        sEggHatchData->eggPartyId = sBirchSceneMode ? 0 : gSpecialVar_0x8004;
         sEggHatchData->eggShardVelocityId = 0;
 
         SetVBlankCallback(VBlankCB_EggHatch);
@@ -543,15 +575,23 @@ static void CB2_LoadEggHatch(void)
         break;
     case 4:
         CopyBgTilemapBufferToVram(0);
-        AddHatchedMonToParty(sEggHatchData->eggPartyId);
+        if (!sBirchSceneMode)
+            AddHatchedMonToParty(sEggHatchData->eggPartyId);
         gMain.state++;
         break;
     case 5:
-        EggHatchCreateMonSprite(FALSE, 0, sEggHatchData->eggPartyId, &sEggHatchData->species);
+        if (!sBirchSceneMode)
+            EggHatchCreateMonSprite(FALSE, 0, sEggHatchData->eggPartyId, &sEggHatchData->species);
         gMain.state++;
         break;
     case 6:
-        sEggHatchData->monSpriteId = EggHatchCreateMonSprite(FALSE, 1, sEggHatchData->eggPartyId, &sEggHatchData->species);
+        if (sBirchSceneMode)
+        {
+            sEggHatchData->monSpriteId = AddNewGameBirchObject(EGG_X, EGG_Y, 6);
+            gSprites[sEggHatchData->monSpriteId].invisible = TRUE;
+        }
+        else
+            sEggHatchData->monSpriteId = EggHatchCreateMonSprite(FALSE, 1, sEggHatchData->eggPartyId, &sEggHatchData->species);
         gMain.state++;
         break;
     case 7:
@@ -563,7 +603,7 @@ static void CB2_LoadEggHatch(void)
         gMain.state++;
         break;
     case 8:
-        SetMainCallback2(CB2_EggHatch);
+        SetMainCallback2(sBirchSceneMode >= BIRCH_SCENE_EVOLVE ? CB2_BirchLifecycle : CB2_EggHatch);
         sEggHatchData->state = 0;
         break;
     }
@@ -639,8 +679,11 @@ static void CB2_EggHatch(void)
         // Wait for hatching animation to finish
         if (gSprites[sEggHatchData->eggSpriteId].callback == SpriteCallbackDummy)
         {
-            species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
-            DoMonFrontSpriteAnimation(&gSprites[sEggHatchData->monSpriteId], species, FALSE, 1);
+            if (!sBirchSceneMode)
+            {
+                species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
+                DoMonFrontSpriteAnimation(&gSprites[sEggHatchData->monSpriteId], species, FALSE, 1);
+            }
             sEggHatchData->state++;
         }
         break;
@@ -651,7 +694,12 @@ static void CB2_EggHatch(void)
         break;
     case 5:
         // "{mon} hatched from egg" message/fanfare
-        GetMonNickname2(&gPlayerParty[sEggHatchData->eggPartyId], gStringVar1);
+        if (sBirchSceneMode)
+        {
+            StringCopy(gStringVar1, gLegacyText_Birch);
+        }
+        else
+            GetMonNickname2(&gPlayerParty[sEggHatchData->eggPartyId], gStringVar1);
         StringExpandPlaceholders(gStringVar4, gText_HatchedFromEgg);
         EggHatchPrintMessage(sEggHatchData->windowId, gStringVar4, 0, 3, TEXT_SKIP_DRAW);
         PlayFanfare(MUS_EVOLVED);
@@ -668,6 +716,12 @@ static void CB2_EggHatch(void)
             sEggHatchData->state++;
         break;
     case 8:
+        if (sBirchSceneMode)
+        {
+            if (JOY_NEW(A_BUTTON | B_BUTTON))
+                sEggHatchData->state = 11;
+            break;
+        }
         // Ready the nickname prompt
         GetMonNickname2(&gPlayerParty[sEggHatchData->eggPartyId], gStringVar1);
         StringExpandPlaceholders(gStringVar4, gText_NicknameHatchPrompt);
@@ -707,12 +761,7 @@ static void CB2_EggHatch(void)
     case 12:
         if (!gPaletteFade.active)
         {
-            FreeMonSpritesGfx();
-            RemoveWindow(sEggHatchData->windowId);
-            UnsetBgTilemapBuffer(0);
-            UnsetBgTilemapBuffer(1);
-            Free(sEggHatchData);
-            SetMainCallback2(CB2_ReturnToField);
+            FinishEggHatchScene();
         }
         break;
     }
@@ -784,7 +833,8 @@ static void SpriteCB_Egg_Shake3(struct Sprite *sprite)
             u16 UNUSED species;
             sprite->callback = SpriteCB_Egg_WaitHatch;
             sprite->sTimer = 0;
-            species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
+            if (!sBirchSceneMode)
+                species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
             gSprites[sEggHatchData->monSpriteId].x2 = 0;
             gSprites[sEggHatchData->monSpriteId].y2 = 0;
         }
@@ -855,7 +905,8 @@ static void SpriteCB_Egg_Reveal(struct Sprite *sprite)
     {
         // Reveal hatched Pokémon
         gSprites[sEggHatchData->monSpriteId].invisible = FALSE;
-        StartSpriteAffineAnim(&gSprites[sEggHatchData->monSpriteId], BATTLER_AFFINE_EMERGE);
+        if (!sBirchSceneMode)
+            StartSpriteAffineAnim(&gSprites[sEggHatchData->monSpriteId], BATTLER_AFFINE_EMERGE);
     }
 
     // Fade back from white for reveal
@@ -943,4 +994,118 @@ u16 CountPartyAliveNonEggMons(void)
     u16 aliveNonEggMonsCount = CountStorageNonEggMons();
     aliveNonEggMonsCount += CountPartyAliveNonEggMonsExcept(PARTY_SIZE);
     return aliveNonEggMonsCount;
+}
+
+// These presentation-only scenes do not mutate the party. The opening script
+// delivers the real Birch gift before starting the hatch presentation.
+static void FinishEggHatchScene(void)
+{
+    if (sBirchSceneMode >= BIRCH_SCENE_EVOLVE)
+        FreeOamMatrix(gSprites[sEggHatchData->monSpriteId].oam.matrixNum);
+    FreeMonSpritesGfx();
+    RemoveWindow(sEggHatchData->windowId);
+    Free(GetBgTilemapBuffer(0));
+    Free(GetBgTilemapBuffer(1));
+    UnsetBgTilemapBuffer(0);
+    UnsetBgTilemapBuffer(1);
+    Free(sEggHatchData);
+    sEggHatchData = NULL;
+    sBirchSceneMode = BIRCH_SCENE_NONE;
+    SetMainCallback2(CB2_ReturnToField);
+}
+
+static void PrintBirchSceneMessage(const u8 *text)
+{
+    FillWindowPixelBuffer(sEggHatchData->windowId, PIXEL_FILL(0));
+    StringCopy(gStringVar4, text);
+    EggHatchPrintMessage(sEggHatchData->windowId, gStringVar4, 0, 3, TEXT_SKIP_DRAW);
+    PutWindowTilemap(sEggHatchData->windowId);
+    CopyWindowToVram(sEggHatchData->windowId, COPYWIN_FULL);
+}
+
+static void CB2_BirchLifecycle(void)
+{
+    struct Sprite *birch = &gSprites[sEggHatchData->monSpriteId];
+    u32 paletteMask = 1u << (16 + birch->oam.paletteNum);
+    u16 scale;
+    u8 timer;
+
+    switch (sEggHatchData->state)
+    {
+    case 0:
+        birch->invisible = FALSE;
+        birch->oam.affineMode = ST_OAM_AFFINE_NORMAL;
+        birch->oam.matrixNum = AllocOamMatrix();
+        birch->affineAnimPaused = TRUE;
+        SetOamMatrix(birch->oam.matrixNum, 256, 0, 0, 256);
+        ShowBg(0);
+        ShowBg(1);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        if (sBirchSceneMode == BIRCH_SCENE_EVOLVE)
+            PlayBGM(MUS_EVOLUTION);
+        sEggHatchData->state++;
+        break;
+    case 1:
+        if (!gPaletteFade.active)
+        {
+            PrintBirchSceneMessage(sBirchSceneMode == BIRCH_SCENE_EVOLVE ? gLegacyText_Evolving : gLegacyText_Releasing);
+            sEggHatchData->delayTimer = 0;
+            sEggHatchData->state++;
+        }
+        break;
+    case 2:
+        if (++sEggHatchData->delayTimer > 90)
+        {
+            sEggHatchData->delayTimer = 0;
+            if (sBirchSceneMode == BIRCH_SCENE_RELEASE)
+                PlaySE(SE_M_TELEPORT);
+            sEggHatchData->state++;
+        }
+        break;
+    case 3:
+        timer = ++sEggHatchData->delayTimer;
+        if (sBirchSceneMode == BIRCH_SCENE_EVOLVE)
+        {
+            scale = 320 + Sin((timer * 8) & 255, 64);
+            SetOamMatrix(birch->oam.matrixNum, scale, 0, 0, scale);
+            BlendPalettes(paletteMask, (timer / 8) & 1 ? 16 : 0, RGB_WHITE);
+            if (timer < 180)
+                break;
+            SetOamMatrix(birch->oam.matrixNum, 256, 0, 0, 256);
+            BlendPalettes(paletteMask, 0, RGB_WHITE);
+            PrintBirchSceneMessage(gLegacyText_Evolved);
+            PlayFanfare(MUS_EVOLVED);
+        }
+        else
+        {
+            scale = 256 + timer * 32;
+            SetOamMatrix(birch->oam.matrixNum, scale, 0, 0, scale);
+            BlendPalettes(paletteMask, timer < 32 ? timer / 2 : 16, RGB_WHITE);
+            if (timer < 60)
+                break;
+            birch->invisible = TRUE;
+            PrintBirchSceneMessage(gLegacyText_Released);
+        }
+        sEggHatchData->state++;
+        break;
+    case 4:
+        if (IsFanfareTaskInactive() && JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+            sEggHatchData->state++;
+        }
+        break;
+    case 5:
+        if (!gPaletteFade.active)
+        {
+            FinishEggHatchScene();
+            return;
+        }
+        break;
+    }
+    RunTasks();
+    RunTextPrinters();
+    AnimateSprites();
+    BuildOamBuffer();
+    UpdatePaletteFade();
 }

@@ -1,4 +1,6 @@
 #include "global.h"
+#include "soulbond.h"
+#include "main.h"
 #include "battle.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
@@ -16,6 +18,7 @@
 #include "trainer_hill.h"
 #include "constants/field_poison.h"
 #include "constants/party_menu.h"
+#include "constants/vars.h"
 
 static bool32 IsMonValidSpecies(struct Pokemon *pokemon)
 {
@@ -46,8 +49,7 @@ static void FaintFromFieldPoison(u8 partyIdx)
 
     AdjustFriendship(pokemon, FRIENDSHIP_EVENT_FAINT_FIELD_PSN);
     SetMonData(pokemon, MON_DATA_STATUS, &status);
-    GetMonData(pokemon, MON_DATA_NICKNAME, gStringVar1);
-    StringGet_Nickname(gStringVar1);
+    SoulbondFormatDeathNotice(gStringVar4, &pokemon->box, TRUE);
 }
 
 static bool32 MonFaintedFromPoison(u8 partyIdx)
@@ -73,7 +75,7 @@ static void Task_TryFieldPoisonWhiteOut(u8 taskId)
             if (MonFaintedFromPoison(tPartyIdx))
             {
                 FaintFromFieldPoison(tPartyIdx);
-                ShowFieldMessage(gText_PkmnFainted_FldPsn);
+                ShowFieldMessage(gStringVar4);
                 tState++;
                 return;
             }
@@ -86,6 +88,11 @@ static void Task_TryFieldPoisonWhiteOut(u8 taskId)
             tState--;
         break;
     case 2:
+        if (IsPlayerPartyDead())
+        {
+            DoSoftReset();
+            return;
+        }
         if (AllMonsFainted())
         {
             // Battle facilities have their own white out script to handle the challenge loss
@@ -136,6 +143,28 @@ s32 DoPoisonFieldEffect(void)
 
             SetMonData(pokemon, MON_DATA_HP, &hp);
             numPoisoned++;
+        }
+        // Share the existing field-damage/death flow, without making an
+        // infection removable by Antidotes or ordinary HP recovery.
+        if (VarGet(VAR_POISON_STEP_COUNTER) == 0 && IsMonValidSpecies(pokemon)
+            && !pokemon->box.isDead && MonHasActiveInfection(pokemon))
+        {
+            u32 damage = pokemon->box.infection == INFECTION_AIDS ? 2 : 1;
+            hp = GetMonData(pokemon, MON_DATA_HP);
+            if (hp != 0)
+            {
+                hp = hp > damage ? hp - damage : 0;
+                SetMonData(pokemon, MON_DATA_HP, &hp);
+                numPoisoned++;
+                if (hp == 0)
+                {
+                    // Queue the existing generic death notice, which clears
+                    // this transient status before checking for a party wipe.
+                    u32 status = STATUS1_POISON;
+                    SetMonData(pokemon, MON_DATA_STATUS, &status);
+                    numFainted++;
+                }
+            }
         }
         pokemon++;
     }

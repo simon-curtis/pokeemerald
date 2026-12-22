@@ -1,4 +1,6 @@
 #include "global.h"
+#include "campaign_rules.h"
+#include "soulbond.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -2299,9 +2301,15 @@ static void DisplayPartyPokemonNickname(struct Pokemon *mon, struct PartyMenuBox
 
 static void DisplayPartyPokemonLevelCheck(struct Pokemon *mon, struct PartyMenuBox *menuBox, u8 c)
 {
+    static const u8 sText_Dead[] = _("DEAD");
     if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
     {
         u8 ailment = GetMonAilment(mon);
+        if (mon->box.isDead)
+        {
+            DisplayPartyPokemonBarDetail(menuBox->windowId, sText_Dead, 0, &menuBox->infoRects->dimensions[4]);
+            return;
+        }
         if (ailment == AILMENT_NONE || ailment == AILMENT_PKRS)
         {
             if (c != 0)
@@ -3710,7 +3718,7 @@ static void CursorCb_FieldMove(u8 taskId)
 
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-    if (MenuHelpers_IsLinkActive() == TRUE || InUnionRoom() == TRUE)
+    if (gPlayerParty[gPartyMenu.slotId].box.isDead || MenuHelpers_IsLinkActive() == TRUE || InUnionRoom() == TRUE)
     {
         if (fieldMove == FIELD_MOVE_MILK_DRINK || fieldMove == FIELD_MOVE_SOFT_BOILED)
             DisplayPartyMenuStdMessage(PARTY_MSG_CANT_USE_HERE);
@@ -4202,7 +4210,7 @@ static void CreatePartyMonStatusSpriteParameterized(u16 species, u8 status, stru
 
 static void SetPartyMonAilmentGfx(struct Pokemon *mon, struct PartyMenuBox *menuBox)
 {
-    UpdatePartyMonAilmentGfx(GetMonAilment(mon), menuBox);
+    UpdatePartyMonAilmentGfx(mon->box.isDead ? AILMENT_NONE : GetMonAilment(mon), menuBox);
 }
 
 static void UpdatePartyMonAilmentGfx(u8 status, struct PartyMenuBox *menuBox)
@@ -4395,6 +4403,7 @@ static bool8 ExecuteTableBasedItemEffect_(u8 partyMonIndex, u16 item, u8 monMove
 
 void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
 {
+    static const u8 sText_UsedPotion[] = _("Used the POTION.");
     u16 hp = 0;
     struct Pokemon *mon = &gPlayerParty[gPartyMenu.slotId];
     u16 item = gSpecialVar_ItemId;
@@ -4440,6 +4449,22 @@ void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
         SetPartyMonAilmentGfx(mon, &sPartyMenuBoxes[gPartyMenu.slotId]);
         if (gSprites[sPartyMenuBoxes[gPartyMenu.slotId].statusSpriteId].invisible)
             DisplayPartyPokemonLevelCheck(mon, &sPartyMenuBoxes[gPartyMenu.slotId], 1);
+        if (CAMPAIGN_PRANK_MECHANICS && item == ITEM_POTION)
+        {
+            DisplayPartyPokemonHPCheck(mon, &sPartyMenuBoxes[gPartyMenu.slotId], 1);
+            DisplayPartyPokemonHPBarCheck(mon, &sPartyMenuBoxes[gPartyMenu.slotId]);
+            if (mon->box.isDead)
+            {
+                SoulbondFormatDeathNotice(gStringVar4, &mon->box, TRUE);
+                DisplayPartyMenuMessage(gStringVar4, FALSE);
+            }
+            else
+                DisplayPartyMenuMessage(sText_UsedPotion, FALSE);
+            ScheduleBgCopyTilemapToVram(2);
+            HandleBattleLowHpMusicChange();
+            gTasks[taskId].func = Task_ClosePartyMenuAfterText;
+            return;
+        }
         if (canHeal == TRUE)
         {
             if (hp == 0)
@@ -4473,6 +4498,11 @@ static void Task_ClosePartyMenuAfterText(u8 taskId)
 {
     if (IsPartyMenuTextPrinterActive() != TRUE)
     {
+        if (IsPlayerPartyDead())
+        {
+            DoSoftReset();
+            return;
+        }
         if (gPartyMenuUseExitCallback == FALSE)
             sPartyMenuInternal->exitCallback = NULL;
         Task_ClosePartyMenu(taskId);
