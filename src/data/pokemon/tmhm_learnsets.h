@@ -6560,10 +6560,22 @@ const union {
         .FLASH = TRUE,
     } },
 
-    [SPECIES_OLD_UNOWN_B] = { .learnset = {
+    [SPECIES_LEAFEON] = { .learnset = {
+        .TOXIC = TRUE, .HIDDEN_POWER = TRUE, .SUNNY_DAY = TRUE,
+        .HYPER_BEAM = TRUE, .PROTECT = TRUE, .GIGA_DRAIN = TRUE,
+        .FRUSTRATION = TRUE, .SOLAR_BEAM = TRUE, .RETURN = TRUE,
+        .DIG = TRUE, .SHADOW_BALL = TRUE, .DOUBLE_TEAM = TRUE,
+        .FACADE = TRUE, .REST = TRUE, .ATTRACT = TRUE,
+        .SECRET_POWER = TRUE, .CUT = TRUE, .STRENGTH = TRUE,
+        .FLASH = TRUE, .ROCK_SMASH = TRUE,
     } },
 
-    [SPECIES_OLD_UNOWN_C] = { .learnset = {
+    [SPECIES_BIRCH] = { .learnset = {
+        .BULK_UP = TRUE, .TAUNT = TRUE, .PROTECT = TRUE,
+        .FRUSTRATION = TRUE, .RETURN = TRUE, .BRICK_BREAK = TRUE,
+        .DOUBLE_TEAM = TRUE, .FACADE = TRUE, .REST = TRUE,
+        .ATTRACT = TRUE, .THIEF = TRUE, .SNATCH = TRUE,
+        .STRENGTH = TRUE, .ROCK_SMASH = TRUE,
     } },
 
     [SPECIES_OLD_UNOWN_D] = { .learnset = {

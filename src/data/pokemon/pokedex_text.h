@@ -2319,3 +2319,13 @@ const u8 gDeoxysPokedexText[] = _(
     "extraterrestrial virus exposed to a laser\n"
     "beam. Its body is configured for superior\n"
     "agility and speed.");
+
+const u8 gLeafeonPokedexText[] = _(
+    "Its leafy body turns sunlight into food.\n"
+    "It sometimes stands still for so long\n"
+    "that people water it.");
+
+const u8 gBirchPokedexText[] = _(
+    "A professor found inside an EGG.\n"
+    "He knows several facts about trees\n"
+    "and would like to go home.");

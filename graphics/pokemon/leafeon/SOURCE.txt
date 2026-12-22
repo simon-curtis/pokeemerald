@@ -1,0 +1,4 @@
+Imported unmodified from rh-hideout/pokeemerald-expansion
+Commit: c460a8661dfa0598ae25d42a968c690ecbf489c6
+https://github.com/rh-hideout/pokeemerald-expansion/tree/c460a8661dfa0598ae25d42a968c690ecbf489c6/graphics/pokemon/leafeon
+See upstream graphics credits and license.

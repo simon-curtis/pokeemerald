@@ -1536,6 +1536,7 @@ static const u8 sMonFrontAnimIdsTable[NUM_SPECIES - 1] =
     [SPECIES_GYARADOS - 1]    = ANIM_BOUNCE_ROTATE_TO_SIDES_SMALL,
     [SPECIES_LAPRAS - 1]      = ANIM_V_STRETCH,
     [SPECIES_DITTO - 1]       = ANIM_CIRCULAR_STRETCH_TWICE,
+    [SPECIES_LEAFEON - 1]     = ANIM_SHRINK_GROW,
     [SPECIES_EEVEE - 1]       = ANIM_V_STRETCH,
     [SPECIES_VAPOREON - 1]    = ANIM_V_STRETCH,
     [SPECIES_JOLTEON - 1]     = ANIM_V_SQUISH_AND_BOUNCE,
@@ -5700,6 +5701,8 @@ u16 HoennToNationalOrder(u16 hoennNum)
 
 u16 SpeciesToCryId(u16 species)
 {
+    if (species == SPECIES_LEAFEON - 1)
+        return SPECIES_EEVEE - 1;
     if (species <= SPECIES_CELEBI - 1)
         return species;
 

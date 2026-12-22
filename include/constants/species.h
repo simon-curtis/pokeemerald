@@ -255,6 +255,9 @@
 #define SPECIES_CELEBI 251
 
 #define SPECIES_OLD_UNOWN_B 252
+// Reuse an unused slot to keep all existing species and save IDs stable.
+#define SPECIES_LEAFEON SPECIES_OLD_UNOWN_B
+#define SPECIES_BIRCH SPECIES_OLD_UNOWN_C
 #define SPECIES_OLD_UNOWN_C 253
 #define SPECIES_OLD_UNOWN_D 254
 #define SPECIES_OLD_UNOWN_E 255

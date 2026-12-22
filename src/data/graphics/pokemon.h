@@ -2822,3 +2822,15 @@ const u8 gMonIcon_UnownExclamationMark[] = INCGFX_U8("graphics/pokemon/unown/exc
 const u32 gMonStillFrontPic_UnownQuestionMark[] = INCGFX_U32("graphics/pokemon/unown/question_mark/front.png", ".4bpp.lz");
 const u32 gMonBackPic_UnownQuestionMark[] = INCGFX_U32("graphics/pokemon/unown/question_mark/back.png", ".4bpp.lz");
 const u8 gMonIcon_UnownQuestionMark[] = INCGFX_U8("graphics/pokemon/unown/question_mark/icon.png", ".4bpp");
+
+const u32 gMonStillFrontPic_Leafeon[] = INCGFX_U32("graphics/pokemon/leafeon/anim_front.png", ".4bpp.lz", "-num_tiles 64");
+const u32 gMonPalette_Leafeon[] = INCGFX_U32("graphics/pokemon/leafeon/normal.pal", ".gbapal.lz");
+const u32 gMonBackPic_Leafeon[] = INCGFX_U32("graphics/pokemon/leafeon/back.png", ".4bpp.lz");
+const u32 gMonShinyPalette_Leafeon[] = INCGFX_U32("graphics/pokemon/leafeon/shiny.pal", ".gbapal.lz");
+const u8 gMonIcon_Leafeon[] = INCGFX_U8("graphics/pokemon/leafeon/icon.png", ".4bpp");
+const u8 gMonFootprint_Leafeon[] = INCGFX_U8("graphics/pokemon/leafeon/footprint.png", ".1bpp");
+
+const u32 gMonFrontPic_Birch[] = INCGFX_U32("graphics/pokemon/birch/front.png", ".4bpp.lz");
+const u32 gMonBackPic_Birch[] = INCGFX_U32("graphics/pokemon/birch/back.png", ".4bpp.lz");
+const u32 gMonPalette_Birch[] = INCGFX_U32("graphics/birch_speech/birch.png", ".gbapal.lz");
+const u8 gMonIcon_Birch[] = INCGFX_U8("graphics/pokemon/birch/icon.png", ".4bpp");

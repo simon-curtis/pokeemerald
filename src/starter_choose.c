@@ -1,4 +1,5 @@
 #include "global.h"
+#include "string_util.h"
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
@@ -112,9 +113,9 @@ static const u8 sStarterLabelCoords[STARTER_MON_COUNT][2] =
 
 static const u16 sStarterMon[STARTER_MON_COUNT] =
 {
-    SPECIES_TREECKO,
-    SPECIES_TORCHIC,
-    SPECIES_MUDKIP,
+    SPECIES_FLAREON,
+    SPECIES_LEAFEON,
+    SPECIES_VAPOREON,
 };
 
 static const struct BgTemplate sBgTemplates[3] =
@@ -350,7 +351,7 @@ static const struct SpriteTemplate sSpriteTemplate_StarterCircle =
 // .text
 u16 GetStarterPokemon(u16 chosenStarterId)
 {
-    if (chosenStarterId > STARTER_MON_COUNT)
+    if (chosenStarterId >= STARTER_MON_COUNT)
         chosenStarterId = 0;
     return sStarterMon[chosenStarterId];
 }

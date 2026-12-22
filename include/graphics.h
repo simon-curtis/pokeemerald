@@ -5070,4 +5070,18 @@ extern const u32 gMailTilemap_Retro[];
 extern const u8 gMonMarkingsMenu_Gfx[];
 extern const u16 gMonMarkingsMenu_Pal[];
 
+extern const u32 gMonStillFrontPic_Leafeon[];
+extern const u32 gMonFrontPic_Leafeon[];
+extern const u32 gMonBackPic_Leafeon[];
+extern const u32 gMonPalette_Leafeon[];
+extern const u32 gMonShinyPalette_Leafeon[];
+extern const u8 gMonIcon_Leafeon[];
+extern const u8 gMonFootprint_Leafeon[];
+
+
+extern const u32 gMonFrontPic_Birch[];
+extern const u32 gMonBackPic_Birch[];
+extern const u32 gMonPalette_Birch[];
+extern const u8 gMonIcon_Birch[];
+
 #endif //GUARD_GRAPHICS_H

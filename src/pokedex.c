@@ -4428,8 +4428,8 @@ bool16 HasAllMons(void)
             return FALSE;
     }
 
-    // -2 excludes Jirachi and Deoxys
-    for (i = JOHTO_DEX_COUNT; i < NATIONAL_DEX_COUNT - 2; i++)
+    // Keep the original completion requirement; exclude Jirachi, Deoxys and bonus species.
+    for (i = JOHTO_DEX_COUNT; i < NATIONAL_DEX_JIRACHI - 1; i++)
     {
         if (!GetSetPokedexFlag(i + 1, FLAG_GET_CAUGHT))
             return FALSE;
