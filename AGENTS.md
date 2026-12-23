@@ -13,3 +13,11 @@ bun run edges <this folder> --map <Name> --picture view.png --at 13,43  # the ga
 ```
 
 A map is done when the check lists nothing for it and you have looked at the pictures from its outermost walkable tiles.
+
+## Drawing tiles
+
+Before drawing, redrawing or judging a tile, read `docs/drawing-tiles.md` in the map builder's checkout (`~/git/map-builder`), or call its MCP tool `drawing_guide`. It gives the view and outlines of the original game with their measurements, and the order of work. Its tools `show_tileset`, `read_tiles`, `proof_tiles` and `draw_tiles` also run without MCP:
+
+```bash
+bun run perform <this folder> <operation> <input.json> --picture proof.png
+```
