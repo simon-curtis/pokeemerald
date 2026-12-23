@@ -26,7 +26,11 @@
 	@ Defines an object event template for map data, to be used by a normal object. Mirrors the struct layout of ObjectEventTemplate in include/global.fieldmap.h
 	.macro object_event index:req, gfx:req, x:req, y:req, elevation:req, movement_type:req, x_radius:req, y_radius:req, trainer_type:req, sight_radius_tree_etc:req, script:req, event_flag:req
 	.byte \index
+	.if \gfx >= OBJ_EVENT_GFX_MONS
+	.byte OBJ_EVENT_GFX_POKEMON
+	.else
 	.byte \gfx
+	.endif
 	.byte OBJ_KIND_NORMAL
 	.space 1  @ Padding
 	.2byte \x, \y
@@ -38,7 +42,11 @@
 	.2byte \sight_radius_tree_etc
 	.4byte \script
 	.2byte \event_flag
-	.space 2  @ Padding
+	.if \gfx >= OBJ_EVENT_GFX_MONS
+	.2byte \gfx - OBJ_EVENT_GFX_MONS
+	.else
+	.2byte 0
+	.endif
 	inc _num_npcs
 	.endm
 
