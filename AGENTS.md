@@ -14,9 +14,15 @@ bun run edges <this folder> --map <Name> --picture view.png --at 13,43  # the ga
 
 A map is done when the check lists nothing for it and you have looked at the pictures from its outermost walkable tiles.
 
-## Drawing tiles
+## Drawing anything
 
-Before drawing, redrawing or judging a tile, read `docs/drawing-tiles.md` in the map builder's checkout (`~/git/map-builder`), or call its MCP tool `drawing_guide`. It gives the view and outlines of the original game with their measurements, and the order of work. Its tools `show_tileset`, `read_tiles`, `proof_tiles` and `draw_tiles` also run without MCP:
+This holds for everything drawn for the game: tiles, objects, buildings, people, animals, items and pictures.
+
+1. **Read `docs/drawing-tiles.md` in the map builder's checkout (`~/git/map-builder`) from start to end before the first model**, or call its MCP tool `drawing_guide`. Whoever hands drawing to another agent hands over the guide with it.
+2. **Make every drawing as a model in Blender with the map builder's `render_models`.** Its camera, light, ramps, outlines and shade are the ones that passed review. A script of your own starts without any of that. When `render_models` cannot do what a drawing needs, say so to the person and settle it with them before you build something else.
+3. **Start from the models of Matins**, the finished example: `data/tilesets/secondary/matins/models.json` in `~/git/pokemon-vesper`. It holds them by name; `render_models` takes the ones you pick as `{"models": [...]}`.
+
+`render_models`, `show_tileset`, `read_tiles`, `lock_palette`, `proof_tiles` and `draw_tiles` also run without MCP:
 
 ```bash
 bun run perform <this folder> <operation> <input.json> --picture proof.png
